@@ -175,5 +175,13 @@ describe("Tokens index page", () => {
       {},
       expect.objectContaining({ preserveScroll: true }),
     );
+
+    const options = router.post.mock.calls[0][2] as { onFinish?: () => void };
+    options.onFinish?.();
+    await tick();
+
+    expect(
+      screen.queryByRole("dialog", { name: "Revoke token?" }),
+    ).not.toBeInTheDocument();
   });
 });

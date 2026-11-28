@@ -206,12 +206,14 @@
     {/if}
 
     {#if issued && issued.token !== dismissedToken}
-      <IssuedToken
-        name={issued.name}
-        token={issued.token}
-        note="You can copy it again from the list."
-        ondone={() => dismissIssued(issued.token)}
-      />
+      {#key issued.token}
+        <IssuedToken
+          name={issued.name}
+          token={issued.token}
+          note="You can copy it again from the list."
+          ondone={() => dismissIssued(issued.token)}
+        />
+      {/key}
     {/if}
 
     <div class="mt-6 grid gap-3">

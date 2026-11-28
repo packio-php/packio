@@ -249,7 +249,7 @@ Try Packio from a source checkout with the development stack. Most users should 
 3. Open `http://packio.localhost:8080` and register. The verification code arrives in Mailpit at `http://localhost:8025`.
 4. Create an organization, for example `acme`.
 5. Open Sources, click Add source, and choose GitHub. Under "or enter token manually", paste your GitHub token and click Save provider access, then Continue to add source. The list shows only repositories of the token owner, so pick one of your own public repositories that has a `composer.json` and version tags; if you have none, fork a small Composer package and untick "Copy the main branch only" in GitHub's fork dialog so the fork keeps its tags. Click Connect. A read-only token cannot create webhooks, so Packio shows a warning and does not follow new pushes on its own; synchronization from the source page still works. The source synchronizes in the background; its page shows the sync status and the packages found.
-6. Open Tokens (`/organization/acme/tokens`), enter a name, and click Issue token. Copy the token.
+6. Open Tokens (`/organization/acme/tokens`), click Create registry token, enter a name, and click Create token. Click Copy token in the result, or copy it later from the list.
 7. The Registry Setup page (`/organization/acme/registry/setup`) shows the registry host and repository URL; for `acme` the host is `acme.packio.localhost:8080`. In an empty project folder, run Composer in Docker (Linux; `--network host` lets the container reach the host's port 8080). Any local Composer 2 works too.
 
    ```bash

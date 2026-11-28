@@ -44,6 +44,7 @@ final class RegistryTokensPageFeatureTest extends FeatureTestCase
         $testResponse->assertInertiaProp('organization.slug', $organizationDto->slug);
         $testResponse->assertInertiaProp('can_manage_tokens', true);
         $testResponse->assertJsonPath('props.tokens.0.id', $token->id);
+        $testResponse->assertJsonPath('props.tokens.0.can_revoke', true);
     }
 
     #[Test]
@@ -97,6 +98,7 @@ final class RegistryTokensPageFeatureTest extends FeatureTestCase
         $testResponse->assertInertiaProp('can_manage_tokens', false);
         $testResponse->assertJsonPath('props.tokens.0.id', $token->id);
         $testResponse->assertJsonPath('props.tokens.0.plain_token', null);
+        $testResponse->assertJsonPath('props.tokens.0.can_revoke', false);
         self::assertStringNotContainsString($token->plainTextToken, $testResponse->body());
 
         $before = $this->countTokensInOrganization($organizationDto->id);
@@ -138,6 +140,38 @@ final class RegistryTokensPageFeatureTest extends FeatureTestCase
         ])->assertRedirect('/organization/' . $organizationDto->slug . '/tokens');
 
         self::assertSame(1, $this->countTokensInOrganization($organizationDto->id));
+
+        $json  = $this->get('/organization/' . $organizationDto->slug . '/tokens', [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ])->json();
+        $issued = $json['flash']['issued_registry_token'] ?? [];
+        self::assertSame('Deploy token', $issued['name'] ?? null);
+        self::assertSame($json['props']['tokens'][0]['id'], $issued['id'] ?? null);
+        self::assertSame($json['props']['tokens'][0]['plain_token'], $issued['token'] ?? null);
+        self::assertNotSame('', (string) ($issued['token'] ?? ''));
+        self::assertArrayNotHasKey('success', $json['flash'] ?? []);
+    }
+
+    #[Test]
+    public function itMarksOtherOwnersTokenAsNotRevocableForOwner(): void
+    {
+        $userDto         = $this->createUser();
+        $other           = $this->createUser();
+        $organizationDto = $this->createOrganization($userDto);
+        $this->addMember($organizationDto, $other);
+        $this->getService(IdentityCommandService::class)->issueRegistryTokenForUser(
+            $organizationDto->id,
+            $other->id,
+            'Other token',
+        );
+
+        $this->logIn($userDto->email, self::PASSWORD);
+
+        $this->get('/organization/' . $organizationDto->slug . '/tokens', [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ])->assertJsonPath('props.tokens.0.can_revoke', false);
     }
 
     #[Test]

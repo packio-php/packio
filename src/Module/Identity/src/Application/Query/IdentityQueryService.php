@@ -197,6 +197,7 @@ final readonly class IdentityQueryService implements IdentityCredentialsInterfac
             organizationId: $registryAccessToken->organizationId(),
             maskedToken: $registryAccessToken->maskedToken(),
             plainToken: $plainToken ?? '',
+            ownerUserId: $registryAccessToken->ownerUserId(),
             isOwnerBanned: $isOwnerBanned,
         );
     }

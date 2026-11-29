@@ -7,12 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-11-29
+
 ### Changed
 
 - Webhook deliveries on the source page are a compact table with expandable rows.
 - Organization settings are a single column with an instance dialog and row menu, organization deletion in a dialog and a read-only view for members.
 - The members page is a single column, and an invitation link is created and copied in place.
 - The Composer setup and registry tokens pages use the same narrower column as the organization pages.
+
+### Fixed
+
+- Flash messages are as wide as the page content.
 
 ## [0.7.2] - 2026-11-29
 

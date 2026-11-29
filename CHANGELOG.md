@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-29
+
 ### Changed
 
 - The Composer setup page is a compact three-step guide (authentication for local development or CI, repository, install) with a collapsible Public repository block; copy buttons show Copied or Copy failed.

@@ -380,7 +380,7 @@ describe("Source details page", () => {
       expect(
         screen.getByText("Not registered at provider"),
       ).toBeInTheDocument();
-      expect(screen.getByText(/No deliveries yet/)).toBeInTheDocument();
+      expect(screen.getByText("No recent deliveries")).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Register webhook at provider" }),
       ).toBeInTheDocument();
@@ -497,7 +497,7 @@ describe("Source details page", () => {
       renderActions({}, { audit: [] });
       await fireEvent.click(screen.getByRole("tab", { name: "Audit log" }));
       expect(
-        screen.getByText("No audit entries for this source yet."),
+        screen.getByText("No recent audit entries for this source."),
       ).toBeInTheDocument();
     });
 
@@ -628,7 +628,6 @@ describe("Source details page", () => {
         deliveries.id,
       );
       expect(screen.getByText("Bad signature")).toBeInTheDocument();
-      expect(screen.getByText("d-1")).toBeInTheDocument();
       expect(screen.getByText("Source synchronized")).not.toBeVisible();
 
       await fireEvent.click(audit);
@@ -659,7 +658,7 @@ describe("Source details page", () => {
       renderActivity({}, { webhook_events: [] });
 
       expect(screen.getByRole("tabpanel")).toHaveTextContent(
-        "No deliveries yet",
+        "No recent deliveries",
       );
       expect(screen.queryByText("Last delivery:")).toBeNull();
     });
@@ -669,17 +668,49 @@ describe("Source details page", () => {
 
       expect(screen.getByText("Last delivery:")).toBeInTheDocument();
       expect(screen.queryByText(/recent/)).toBeNull();
-      expect(screen.getAllByText(/rejected/)).toHaveLength(2);
+      expect(screen.getByText(/Rejected at/)).toBeInTheDocument();
+      expect(
+        screen.getByRole("table", { name: "Webhook deliveries" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("d-1")).toBeNull();
     });
 
-    it("shows Reprocess to managers only", () => {
+    it("makes the audit panel focusable only when there are tabs", async () => {
       const { unmount } = renderActivity();
+      await fireEvent.click(screen.getByRole("tab", { name: "Audit log" }));
+      expect(screen.getByRole("tabpanel")).toHaveAttribute("tabindex", "0");
+      unmount();
+
+      const { container } = renderActivity({ provider: "generic_git" });
+      expect(
+        container.querySelector("#activity-panel-audit"),
+      ).not.toHaveAttribute("tabindex");
+    });
+
+    it("keeps an expanded delivery open after a partial reload", async () => {
+      const { rerender } = renderActivity();
+      await fireEvent.click(screen.getByRole("button", { name: "push" }));
+      expect(screen.getByText("d-1")).toBeInTheDocument();
+
+      await rerender({ webhook_events: events.map((e) => ({ ...e })) });
+
+      expect(screen.getByRole("button", { name: "push" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(screen.getByText("d-1")).toBeInTheDocument();
+    });
+
+    it("shows Reprocess to managers only", async () => {
+      const { unmount } = renderActivity();
+      await fireEvent.click(screen.getByRole("button", { name: "push" }));
       expect(
         screen.getByRole("button", { name: "Reprocess" }),
       ).toBeInTheDocument();
       unmount();
 
       renderActivity({}, { can_manage_sources: false });
+      await fireEvent.click(screen.getByRole("button", { name: "push" }));
       expect(screen.queryByRole("button", { name: "Reprocess" })).toBeNull();
     });
 

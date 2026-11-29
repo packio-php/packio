@@ -101,7 +101,7 @@ describe("Self-hosted instances section", () => {
     const row = (await screen.findByText("Company GitLab")).closest("li")!;
     expect(within(row).getByText("gitlab.example.com")).toBeInTheDocument();
     expect(within(row).getByText("GitLab Self-Hosted")).toBeInTheDocument();
-    expect(within(row).getByText("Active")).toBeInTheDocument();
+    expect(within(row).getByText("Active")).toHaveClass("ui-badge-accent");
     expect(within(row).getByText("OAuth + token")).toBeInTheDocument();
     expect(within(row).getByRole("button", { name: "Edit" })).toBeVisible();
 
@@ -110,7 +110,9 @@ describe("Self-hosted instances section", () => {
     expect(
       within(disabledRow).getByText("Forgejo Self-Hosted"),
     ).toBeInTheDocument();
-    expect(within(disabledRow).getByText("Disabled")).toBeInTheDocument();
+    expect(within(disabledRow).getByText("Disabled")).toHaveClass(
+      "ui-badge-muted",
+    );
   });
 
   it("shows an unparsable base URL as is", async () => {

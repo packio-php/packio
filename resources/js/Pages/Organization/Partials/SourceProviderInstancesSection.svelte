@@ -391,15 +391,24 @@
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <!-- basis 14rem: below that the action buttons wrap to their own line -->
                 <div class="min-w-0 flex-[1_1_14rem]">
-                  <p class="wrap-anywhere font-medium ui-title">
-                    {instance.label}
-                  </p>
-                  <p class="flex flex-wrap gap-x-2 text-xs ui-muted">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="wrap-anywhere font-medium ui-title">
+                      {instance.label}
+                    </p>
+                    <span
+                      class={`rounded-full px-3 py-1 text-xs font-medium ${
+                        instance.status === "active"
+                          ? "ui-badge-accent"
+                          : "ui-badge-muted"
+                      }`}
+                    >
+                      {statusLabel(instance.status)}
+                    </span>
+                  </div>
+                  <p class="mt-1 flex flex-wrap gap-x-2 text-xs ui-muted">
                     <span class="break-all">{host(instance.base_url)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{typeLabel(types, instance.provider_type)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{statusLabel(instance.status)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{authModeLabels[instance.auth_mode]}</span>
                   </p>

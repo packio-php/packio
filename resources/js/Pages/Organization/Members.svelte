@@ -238,8 +238,8 @@
   <title>Members</title>
 </svelte:head>
 
-<AppShell title="Members" {auth}>
-  <div class="mx-auto grid w-full max-w-4xl gap-6">
+<AppShell title="Members" {auth} width="4xl">
+  <div class="grid gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-baseline gap-3">
         <h2

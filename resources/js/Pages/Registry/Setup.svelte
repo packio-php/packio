@@ -106,8 +106,8 @@
   <title>Setup</title>
 </svelte:head>
 
-<AppShell title="Setup" {auth}>
-  <section class="mx-auto grid w-full max-w-4xl gap-6">
+<AppShell title="Setup" {auth} width="4xl">
+  <section class="grid gap-6">
     <div>
       <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
         Composer setup

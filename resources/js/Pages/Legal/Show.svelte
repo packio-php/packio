@@ -16,8 +16,8 @@
   <title>{title}</title>
 </svelte:head>
 
-<AppShell {title} {auth}>
-  <Card className="mx-auto w-full max-w-3xl p-8">
+<AppShell {title} {auth} width="3xl">
+  <Card className="p-8">
     <div class="ui-markdown">
       <!-- HTML is sanitized during markdown conversion on the backend. -->
       <!-- eslint-disable-next-line svelte/no-at-html-tags -->

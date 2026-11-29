@@ -131,8 +131,8 @@
   <title>Registry tokens</title>
 </svelte:head>
 
-<AppShell title="Registry tokens" {auth}>
-  <div class="mx-auto grid w-full max-w-4xl gap-6">
+<AppShell title="Registry tokens" {auth} width="4xl">
+  <div class="grid gap-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
         <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">

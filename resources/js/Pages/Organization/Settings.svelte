@@ -27,6 +27,7 @@
     settings?: OrganizationSettingsPayload | null;
     errors?: ValidationErrors;
     old?: { name?: string; anonymous_access?: string };
+    can_manage?: boolean;
     members_count?: number;
     source_provider_instances_enabled?: boolean;
     self_hosted_source_providers?: { key: string; label: string }[];
@@ -193,10 +194,6 @@
           <p>
             <span class="font-medium ui-title">Created at:</span>
             {formatDate(settings?.created_at)}
-          </p>
-          <p>
-            <span class="font-medium ui-title">Updated at:</span>
-            {formatDate(settings?.updated_at)}
           </p>
         </div>
       </Card>

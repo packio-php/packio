@@ -6,6 +6,7 @@ namespace Packio\Organization\Infrastructure\Handler;
 
 use Laminas\Diactoros\Response\RedirectResponse;
 use Packio\Application\Inertia\InertiaNotificationMessenger;
+use Packio\Application\Inertia\ValidationRedirectState;
 use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Application\Routing\Attribute\ValidateMappedRequest;
 use Packio\Application\Routing\Attribute\ValidationFailed;
@@ -37,13 +38,14 @@ use function in_array;
 #[ValidationFailed(
     redirectTo: '/organization/{organization}/settings',
     message: 'Invalid request data.',
-    notify: ValidationNotify::Toast,
+    notify: ValidationNotify::None,
 )]
 final readonly class OrganizationSettingsDeleteHandler implements RequestHandlerInterface
 {
     public function __construct(
         private OrganizationApiFacadeInterface $organizationApiFacade,
-        private InertiaNotificationMessenger $inertiaNotificationMessenger
+        private InertiaNotificationMessenger $inertiaNotificationMessenger,
+        private ValidationRedirectState $validationRedirectState = new ValidationRedirectState()
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -56,7 +58,9 @@ final readonly class OrganizationSettingsDeleteHandler implements RequestHandler
 
         // Business confirmation depends on the resolved organization, not only on the mapped DTO.
         if ($form->confirmationName !== $organizationDto->name) {
-            $this->inertiaNotificationMessenger->flash($request, 'error', 'Type the exact organization name to confirm deletion.');
+            $this->validationRedirectState->errors($request, [
+                'confirmation_name' => ['Type the exact organization name to confirm deletion.'],
+            ]);
 
             return new RedirectResponse('/organization/' . $organizationDto->slug . '/settings');
         }

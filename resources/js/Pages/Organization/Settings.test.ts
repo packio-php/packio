@@ -30,7 +30,6 @@ const settings = {
   route_key: "acme",
   anonymous_access: false,
   created_at: "2024-01-01T00:00:00",
-  updated_at: "2024-01-02T00:00:00",
 };
 
 const gitlabInstance: SourceProviderInstancePayload = {

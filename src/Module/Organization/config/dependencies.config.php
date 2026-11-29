@@ -204,6 +204,7 @@ return [
             OrganizationApiFacadeInterface::class,
             SourceApiFacadeInterface::class,
             SourceProviderMetadataCatalog::class,
+            OrganizationPolicy::class,
         ],
         OrganizationCreateHandler::class               => [
             OrganizationApiFacadeInterface::class,

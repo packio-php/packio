@@ -394,7 +394,6 @@ export interface OrganizationSettingsPayload {
   created_at?: string;
   name: string;
   route_key: string;
-  updated_at?: string;
 }
 
 export interface OrganizationInvitationAcceptPayload {

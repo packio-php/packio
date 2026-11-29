@@ -1130,6 +1130,25 @@ final class OrganizationFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itRejectsEmptyConfirmationWhenDeletingOrganization(): void
+    {
+        $userDto         = $this->createVerifiedUser('owner');
+        $organizationDto = $this->createOrganization($userDto, 'delete-org-empty-' . $this->suffix());
+
+        $this->logIn($userDto->email);
+        $this->withCsrf()->post(
+            '/organization/' . $organizationDto->slug . '/settings/delete',
+            [
+                'confirmationName' => '',
+            ],
+        )->assertRedirect('/organization/' . $organizationDto->slug . '/settings');
+
+        /** @var OrganizationApiFacadeInterface $organizations */
+        $organizations = $this->getService(OrganizationApiFacadeInterface::class);
+        self::assertNotNull($organizations->findOrganization($organizationDto->id));
+    }
+
+    #[Test]
     public function itRejectsNonOwnerDeletingOrganization(): void
     {
         [$owner, $member, $organization] = $this->createOrganizationWithOwnerAndMember();

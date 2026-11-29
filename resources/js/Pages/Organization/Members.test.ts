@@ -18,6 +18,7 @@ const organization = {
 const invitations: OrganizationInvitationListItem[] = [
   {
     accept_url: "https://registry.test/invitations/inv-1",
+    created_at: "2026-08-01T00:00:00+00:00",
     expires_at: "2026-09-01T00:00:00+00:00",
     id: "inv-1",
     invited_by: "admin@example.test",
@@ -26,6 +27,7 @@ const invitations: OrganizationInvitationListItem[] = [
   },
   {
     accept_url: "https://registry.test/invitations/inv-2",
+    created_at: "2026-08-01T00:00:00+00:00",
     expires_at: "2026-09-01T00:00:00+00:00",
     id: "inv-2",
     invited_by: "admin@example.test",
@@ -132,6 +134,7 @@ describe("Organization members page", () => {
         can_manage_members: true,
         invitations: [
           {
+            created_at: "2026-08-01T00:00:00+00:00",
             expires_at: "2026-09-01T00:00:00+00:00",
             id: "inv-3",
             invited_by: "admin@example.test",

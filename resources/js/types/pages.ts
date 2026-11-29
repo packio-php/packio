@@ -381,6 +381,7 @@ export interface OrganizationMemberListItem {
 export interface OrganizationInvitationListItem {
   /** Missing when the stored token cannot be decrypted. */
   accept_url?: string;
+  created_at: string;
   expires_at: string;
   id: string;
   invited_by: string;

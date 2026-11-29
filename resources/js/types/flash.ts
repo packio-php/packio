@@ -1,6 +1,7 @@
 import type { ToastPayload } from "@/types/toast";
 
 export interface PackioFlashPayload {
+  created_invitation?: { id: string };
   error?: string;
   issued_registry_token?: { id: string; name: string; token: string };
   issued_api_token?: { name: string; token: string };

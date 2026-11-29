@@ -15,6 +15,8 @@ use Packio\Organization\Infrastructure\Request\InvitationCreateRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Sirix\InertiaPsr15\Middleware\InertiaMiddleware;
+use Sirix\InertiaPsr15\Service\InertiaInterface;
 use Sirix\Mezzio\Authentication\Attribute\Authenticated;
 use Sirix\Mezzio\Rbac\Attribute\Can;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Post;
@@ -31,7 +33,7 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 #[ValidationFailed(
     redirectTo: '/organization/{organization}/members',
     message: 'Invalid request data.',
-    notify: ValidationNotify::Toast,
+    notify: ValidationNotify::None,
 )]
 final readonly class OrganizationInvitationCreateHandler implements RequestHandlerInterface
 {
@@ -48,7 +50,14 @@ final readonly class OrganizationInvitationCreateHandler implements RequestHandl
         /** @var InvitationCreateRequest $form */
         $form = $request->getAttribute(InvitationCreateRequest::class);
 
-        $this->organizationApiFacade->createInvitationInContext($actorContext, $form->role);
+        $organizationInvitationDto = $this->organizationApiFacade->createInvitationInContext($actorContext, $form->role);
+        $inertia                   = $request->getAttribute(InertiaMiddleware::INERTIA_ATTRIBUTE);
+        if ($inertia instanceof InertiaInterface) {
+            $inertia->flash('created_invitation', [
+                'id' => $organizationInvitationDto->id,
+            ]);
+        }
+
         $this->inertiaNotificationMessenger->flash($request, 'success', 'Invitation created.');
 
         return new RedirectResponse('/organization/' . $organizationDto->slug . '/members');

@@ -409,6 +409,27 @@ final class OrganizationFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itReportsInvalidInvitationRoleOnTheRoleField(): void
+    {
+        $userDto         = $this->createVerifiedUser('owner');
+        $organizationDto = $this->createOrganization($userDto, 'invite-bad-role-' . $this->suffix());
+
+        $this->logIn($userDto->email);
+        $this->withCsrf()->post('/organization/' . $organizationDto->slug . '/invitations', [
+            'role' => 'admin',
+        ])->assertRedirect('/organization/' . $organizationDto->slug . '/members');
+
+        $this->get('/organization/' . $organizationDto->slug . '/members', [
+            'X-Inertia' => 'true',
+        ])
+            ->assertStatus(200)
+            ->assertInertiaComponent('Organization/Members')
+            ->assertJsonPath('props.errors.role.0', 'Role is not in the list of acceptable values.')
+            ->assertJsonPath('props.invitations', [])
+        ;
+    }
+
+    #[Test]
     public function itHidesInvitationLinksFromRegularMembers(): void
     {
         [$owner, $member, $organization] = $this->createOrganizationWithOwnerAndMember();

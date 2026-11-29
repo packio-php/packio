@@ -60,6 +60,7 @@ final class OrganizationMembersViewQueryTest extends IntegrationTestCase
                     self::assertStringContainsString('/organization/invite/orgi_', $props['invitations'][0]['accept_url']);
                     self::assertArrayNotHasKey('token', $props['invitations'][0]);
                     self::assertStringStartsWith('User ', $props['invitations'][0]['invited_by']);
+                    self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/', $props['invitations'][0]['created_at']);
                     self::assertStringStartsWith('User ', $props['members'][0]['display_name']);
                 }
 

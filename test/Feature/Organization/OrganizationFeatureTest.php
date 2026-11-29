@@ -419,14 +419,19 @@ final class OrganizationFeatureTest extends FeatureTestCase
             'role' => 'admin',
         ])->assertRedirect('/organization/' . $organizationDto->slug . '/members');
 
-        $this->get('/organization/' . $organizationDto->slug . '/members', [
+        $testResponse = $this->get('/organization/' . $organizationDto->slug . '/members', [
             'X-Inertia' => 'true',
-        ])
+        ]);
+        $testResponse
             ->assertStatus(200)
             ->assertInertiaComponent('Organization/Members')
             ->assertJsonPath('props.errors.role.0', 'Role is not in the list of acceptable values.')
             ->assertJsonPath('props.invitations', [])
         ;
+        $json = $testResponse->json();
+        self::assertArrayNotHasKey('error', $json['flash'] ?? []);
+        self::assertEmpty($json['flash']['toasts'] ?? []);
+        self::assertEmpty($json['props']['flash']['toasts'] ?? []);
     }
 
     #[Test]

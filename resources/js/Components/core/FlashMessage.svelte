@@ -54,8 +54,8 @@
 {/if}
 
 <style>
+  /* No max-width here: unlayered component CSS would override the page width utility. */
   .flash-message {
-    max-width: 100%;
     min-width: 0;
     overflow-wrap: anywhere;
     word-break: break-word;

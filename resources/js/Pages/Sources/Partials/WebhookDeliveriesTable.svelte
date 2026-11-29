@@ -33,7 +33,7 @@
   }
 </script>
 
-<TableFrame ariaLabel="Webhook deliveries" className="max-h-[33rem]">
+<TableFrame ariaLabel="Webhook deliveries">
   <thead>
     <tr>
       <th class="px-4 py-2" scope="col">Event</th>

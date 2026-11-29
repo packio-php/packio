@@ -49,7 +49,7 @@
   };
 
   let providerInstances: SourceProviderInstancePayload[] = $state([]);
-  let providerInstancesLoading = $state(false);
+  let providerInstancesLoading = $state(true);
   let loadError = $state("");
   // undefined: closed; null: adding; an instance: editing it.
   let dialogInstance = $state<SourceProviderInstancePayload | null | undefined>(
@@ -84,6 +84,7 @@
   async function loadProviderInstances(): Promise<void> {
     const org = organizationSlug;
     if (!org) {
+      providerInstancesLoading = false;
       return;
     }
 
@@ -517,7 +518,7 @@
 
   <ConfirmationModal
     open={providerInstancePendingDelete !== null}
-    eyebrow="Source provider instance"
+    eyebrow="Self-hosted instance"
     title={canDeleteProviderInstanceNormally()
       ? `Delete ${pendingNoun} instance?`
       : canDeleteProviderInstanceWithInactiveAuthorizations()

@@ -8,7 +8,7 @@ const labels: Record<string, string> = {
 
 // Unknown statuses are shown as they came from the server.
 export function webhookStatusLabel(status: string): string {
-  return labels[status] ?? status;
+  return Object.hasOwn(labels, status) ? labels[status] : status;
 }
 
 export function isWebhookFailure(status: string): boolean {

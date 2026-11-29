@@ -14,6 +14,7 @@ describe("webhookStatusLabel", () => {
 
   it("returns an unknown status as is", () => {
     expect(webhookStatusLabel("brand_new")).toBe("brand_new");
+    expect(webhookStatusLabel("constructor")).toBe("constructor");
   });
 
   it("flags only rejected and sync_schedule_failed as failures", () => {

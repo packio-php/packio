@@ -151,9 +151,11 @@
             </Button>
           </div>
 
-          <div class="grid min-h-0 gap-5 overflow-y-auto">
-            {@render children?.()}
-          </div>
+          {#if children}
+            <div class="grid min-h-0 gap-5 overflow-y-auto">
+              {@render children()}
+            </div>
+          {/if}
 
           <div
             bind:this={actions}

@@ -2,6 +2,7 @@
   export type InstanceType = { key: string; label: string };
 
   // Labels for types switched off in this environment: their instances still show up.
+  // shortcut: labels duplicate the backend catalog, move them into settings props if more types appear
   const knownTypes: InstanceType[] = [
     { key: "gitlab_self_hosted", label: "GitLab Self-Hosted" },
     { key: "forgejo_self_hosted", label: "Forgejo Self-Hosted" },

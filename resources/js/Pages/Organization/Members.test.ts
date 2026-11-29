@@ -428,6 +428,9 @@ describe("Organization members page", () => {
     expect(
       screen.getByText(/an owner created\. The link cannot be shown\./),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Invitation created" }),
+    ).toHaveFocus();
     await fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await tick();
     expect(screen.getByRole("button", { name: "Create invite" })).toHaveFocus();

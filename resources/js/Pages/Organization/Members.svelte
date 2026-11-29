@@ -84,6 +84,11 @@
       : `/organization/${organization.slug}${path}`;
   }
 
+  let fallbackCreated = $state<HTMLElement>();
+
+  // The form closes after creating, so move focus to the result block.
+  $effect(() => fallbackCreated?.focus());
+
   async function openInviteForm(): Promise<void> {
     inviteFormOpen = true;
     await tick();
@@ -392,6 +397,10 @@
               />
             {:else}
               <div
+                bind:this={fallbackCreated}
+                tabindex="-1"
+                role="group"
+                aria-label="Invitation created"
                 class="mt-6 grid gap-3 rounded-2xl border px-4 py-4 theme-border"
               >
                 <p class="text-sm ui-title">

@@ -171,6 +171,12 @@ describe("ConfirmationModal", () => {
     );
   });
 
+  it("renders no body wrapper without children", () => {
+    render(ConfirmationModal, { props: { open: true } });
+
+    expect(document.querySelector(".min-h-0.overflow-y-auto")).toBeNull();
+  });
+
   it("keeps the actions outside the scrollable body", () => {
     render(ConfirmationModal, {
       props: { open: true, children: field },

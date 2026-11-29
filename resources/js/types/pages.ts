@@ -324,7 +324,6 @@ export interface ProfilePayload {
   has_password: boolean;
   id: string;
   roles: string[];
-  updated_at?: string | null;
 }
 
 export interface ProfileOAuthAccountPayload {
@@ -526,6 +525,7 @@ export interface PackageReleasePayload {
 }
 
 export interface RegistryTokenPayload {
+  can_revoke?: boolean;
   created_at: string;
   id: string;
   last_used_at?: string | null;
@@ -733,9 +733,11 @@ export interface SourceDetailsPayload {
   last_successful_sync_at?: string | null;
   last_sync_error?: string | null;
   last_sync_status: string;
+  sync_job_status?: "pending" | "running" | null;
   name: string;
   packages_active: boolean;
   provider?: string;
+  provider_instance_id?: string | null;
   provider_label?: string;
   status?: "active" | "deleting";
   type: string;

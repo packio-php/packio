@@ -18,6 +18,7 @@ final readonly class RegistryAccessTokenResult
         public string $organizationId,
         public string $maskedToken,
         public string $plainToken,
+        public string $ownerUserId,
         public bool $isOwnerBanned = false,
     ) {}
 }

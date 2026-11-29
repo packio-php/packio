@@ -19,5 +19,6 @@ final readonly class RegistryAccessTokenDto
         public string $maskedToken,
         public ?string $plainToken = null,
         public bool $isOwnerBanned = false,
+        public string $ownerUserId = '',
     ) {}
 }

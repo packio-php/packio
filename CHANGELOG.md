@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-29
+
+### Changed
+
+- The Composer setup page is a compact three-step guide (authentication for local development or CI, repository, install) with a collapsible Public repository block; copy buttons show Copied or Copy failed.
+- The registry tokens page is redesigned: one list with masked token, created and last-used dates, a Create registry token form, a Composer setup link, a result block with the new token and Copy token (the new token is no longer shown in a success message) and a confirmation before revoking; Revoke is offered only for tokens you issued.
+- The package catalog is compact, with an always-visible search, a Filters panel and applied-filter chips.
+- The package page shows a summary with the `composer require` command, expandable version rows with confirmed hide/restore, and a collapsible Source details block.
+- The profile page is redesigned: on wide screens the account card with sign-in methods and sign-in history form the wider left column and API tokens the right one, so growing the token list does not move the history, and the header shows "Personal account".
+- API token expiration offers 1 month, 3 months, 6 months and 1 year presets, a custom date, or an explicit "No expiration".
+- A new API token is shown once, with a Copy token button.
+- The password form opens inline in the Password row of Sign-in methods.
+- Disconnecting a connected OAuth account asks for confirmation, and the last sign-in method cannot be disconnected.
+- Sign-in history shows the five latest sign-ins with a Show all button, with the browser time zone labelled.
+- The Sources list is compact, with an always-visible search, a Filters panel, applied-filter chips and separate source state and sync result; the source page shows a summary with Re-sync, settings and webhook side by side, an Activity card with webhook deliveries and audit log tabs, and confirmed source actions.
+- Manage provider access on a source page opens the access dialog for that source's provider and returns to the source.
+- The Add source and Manage provider access dialogs are a single compact column with a Provider select, an access status line and a footer that stays visible; repositories load with a retry on error, a repository URL can be entered manually, and rarely used options sit under Advanced settings.
+- Saved provider access is listed compactly with a collapsible Add provider access form; access added from the Add source dialog returns to it.
+
+### Fixed
+
+- An API token expiration chosen on the profile page is now saved in the browser's time zone, instead of possibly shifting by the server's offset.
+- Re-sync is not offered again while a sync of the source is queued or running, and the source page refreshes its status until the sync finishes.
+- A failed provider access save shows the error in the form and keeps the entered values, and a partly failed source connection keeps the failed repositories selected for a retry.
+- The Sources dialogs keep keyboard focus inside while open and return it to the button that opened them, and pagination buttons have accessible labels.
+
 ## [0.7.0] - 2026-11-26
 
 ### Added

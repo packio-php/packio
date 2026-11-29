@@ -388,9 +388,12 @@
         >
           {#each providerInstances as instance (instance.id)}
             <li class="grid gap-2 px-4 py-3">
-              <div class="flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <p class="truncate font-medium ui-title">{instance.label}</p>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- basis 14rem: below that the action buttons wrap to their own line -->
+                <div class="min-w-0 flex-[1_1_14rem]">
+                  <p class="wrap-anywhere font-medium ui-title">
+                    {instance.label}
+                  </p>
                   <p class="flex flex-wrap gap-x-2 text-xs ui-muted">
                     <span class="break-all">{host(instance.base_url)}</span>
                     <span aria-hidden="true">·</span>
@@ -401,7 +404,7 @@
                     <span>{authModeLabels[instance.auth_mode]}</span>
                   </p>
                 </div>
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="ml-auto flex shrink-0 items-center gap-2">
                   <Button
                     className="rounded-full px-4 py-2 text-sm"
                     type="button"

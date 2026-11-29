@@ -273,7 +273,7 @@
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
-                    <p class="ui-title break-words font-semibold">
+                    <p class="ui-title wrap-anywhere font-semibold">
                       {member.display_name}
                     </p>
                     <span
@@ -293,7 +293,7 @@
                       </span>
                     {/if}
                   </div>
-                  <p class="ui-muted mt-1 break-words text-sm">
+                  <p class="ui-muted mt-1 wrap-anywhere text-sm">
                     {member.email}
                   </p>
                   <p class="ui-muted mt-1 text-xs">
@@ -453,7 +453,7 @@
                         invite.expires_at,
                       )}
                     </p>
-                    <p class="ui-muted mt-1 break-words text-xs">
+                    <p class="ui-muted mt-1 wrap-anywhere text-xs">
                       invited by {invite.invited_by}
                     </p>
                   </div>

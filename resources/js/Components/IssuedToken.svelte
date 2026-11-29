@@ -42,7 +42,7 @@
   tabindex="-1"
   role="group"
   aria-labelledby={titleId}
-  class="mt-6 grid gap-3 rounded-2xl border px-4 py-4 theme-border"
+  class="mt-6 grid gap-3 first:mt-0 rounded-2xl border px-4 py-4 theme-border"
 >
   <p id={titleId} class="text-sm font-medium ui-title">
     {title ?? `Token "${name}" created.`}

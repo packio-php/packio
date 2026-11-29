@@ -10,7 +10,6 @@
   import CopyButton from "@/Components/ui/CopyButton.svelte";
   import Input from "@/Components/ui/Input.svelte";
   import InsetCard from "@/Components/ui/InsetCard.svelte";
-  import SectionHeading from "@/Components/ui/SectionHeading.svelte";
   import { browserTimeZone, formatDate } from "@/lib/date";
   import { hasFieldErrors } from "@/lib/validationErrors";
   import type { AuthPayload } from "@/types/auth";
@@ -133,130 +132,138 @@
 </svelte:head>
 
 <AppShell title="Registry tokens" {auth}>
-  <Card className="mx-auto w-full max-w-4xl rounded-[1.75rem] p-6">
-    <SectionHeading
-      title="Registry tokens"
-      titleTag="h2"
-      description="Access to this organization's registry for Composer."
-    />
+  <div class="mx-auto grid w-full max-w-4xl gap-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
+          Registry tokens
+        </h2>
+        <p class="mt-2 text-sm ui-muted">
+          Access to this organization's registry for Composer.
+        </p>
+      </div>
 
-    <div class="mt-6 flex flex-wrap items-center gap-3">
-      {#if can_manage_tokens}
-        <Button
-          id="registry-token-create"
-          type="button"
-          variant="primary"
-          onclick={openForm}
+      <div class="flex flex-wrap items-center gap-3">
+        {#if can_manage_tokens}
+          <Button
+            id="registry-token-create"
+            type="button"
+            variant="primary"
+            onclick={openForm}
+          >
+            Create registry token
+          </Button>
+        {/if}
+        <a
+          class="ui-button-secondary inline-flex h-11 items-center rounded-lg px-5 text-sm font-semibold"
+          href={withOrganization("/registry/setup")}
         >
-          Create registry token
-        </Button>
-      {/if}
-      <a
-        class="ui-button-secondary inline-flex h-11 items-center rounded-lg px-5 text-sm font-semibold"
-        href={withOrganization("/registry/setup")}
-      >
-        Composer setup
-      </a>
+          Composer setup
+        </a>
+      </div>
     </div>
-    {#if !can_manage_tokens}
-      <p class="mt-3 text-sm ui-muted">
-        Owner membership is required to create or revoke registry tokens.
-      </p>
-    {/if}
 
-    {#if formOpen}
-      <form
-        class="mt-6 grid gap-4 rounded-2xl border p-4 theme-border"
-        onsubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <label class="grid gap-2">
-          <span class="text-sm font-medium ui-title">Token name</span>
-          <Input
-            bind:value={tokenName}
-            bind:element={nameInput}
-            name="name"
-            placeholder="CI deploy token"
-            invalid={hasFieldErrors(errors, "name")}
-          />
-          <FieldErrors {errors} field="name" />
-        </label>
-        <!-- One grid item with the actions: the always-present live region adds no gap while empty. -->
-        <div>
-          <div role="alert" class="not-empty:mb-4">
-            <FieldErrors {errors} field="registry_token" />
-          </div>
-          <div class="flex flex-wrap gap-3">
-            <Button
-              className="w-fit rounded-full px-5"
-              type="submit"
-              variant="primary"
-              disabled={submitting}
-            >
-              Create token
-            </Button>
-            <Button type="button" variant="secondary" onclick={closeForm}>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      </form>
-    {/if}
+    <Card className="grid w-full gap-6 rounded-[1.75rem] p-6">
+      {#if !can_manage_tokens}
+        <p class="text-sm ui-muted">
+          Owner membership is required to create or revoke registry tokens.
+        </p>
+      {/if}
 
-    {#if issued && issued.token !== dismissedToken}
-      {#key issued.token}
-        <IssuedToken
-          name={issued.name}
-          token={issued.token}
-          note="You can copy it again from the list."
-          ondone={() => dismissIssued(issued.token)}
-        />
-      {/key}
-    {/if}
-
-    <div class="mt-6 grid gap-3">
-      {#if tokens.length === 0}
-        <p class="text-sm ui-muted">No registry tokens yet</p>
-      {:else}
-        {#each tokens as token (token.id)}
-          <InsetCard as="article" className="p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="grid min-w-0 gap-1">
-                <p class="break-words font-semibold ui-title">{token.name}</p>
-                <code class="break-all font-mono text-xs ui-muted">
-                  {token.masked_token}
-                </code>
-                <p class="text-xs ui-muted">
-                  Created {formatDate(token.created_at)} ·
-                  {token.last_used_at
-                    ? `Last used ${formatDate(token.last_used_at)}`
-                    : "Never used"}
-                </p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                {#if token.plain_token}
-                  <CopyButton value={token.plain_token} label="Copy token" />
-                {/if}
-                {#if token.can_revoke}
-                  <Button
-                    className="w-fit"
-                    variant="chipDanger"
-                    type="button"
-                    onclick={() => (tokenPendingRevoke = token)}
-                  >
-                    Revoke
-                  </Button>
-                {/if}
-              </div>
+      {#if formOpen}
+        <form
+          class="grid gap-4 rounded-2xl border p-4 theme-border"
+          onsubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <label class="grid gap-2">
+            <span class="text-sm font-medium ui-title">Token name</span>
+            <Input
+              bind:value={tokenName}
+              bind:element={nameInput}
+              name="name"
+              placeholder="CI deploy token"
+              invalid={hasFieldErrors(errors, "name")}
+            />
+            <FieldErrors {errors} field="name" />
+          </label>
+          <!-- One grid item with the actions: the always-present live region adds no gap while empty. -->
+          <div>
+            <div role="alert" class="not-empty:mb-4">
+              <FieldErrors {errors} field="registry_token" />
             </div>
-          </InsetCard>
-        {/each}
-        <p class="text-xs ui-muted">Time zone: {browserTimeZone()}</p>
+            <div class="flex flex-wrap gap-3">
+              <Button
+                className="w-fit rounded-full px-5"
+                type="submit"
+                variant="primary"
+                disabled={submitting}
+              >
+                Create token
+              </Button>
+              <Button type="button" variant="secondary" onclick={closeForm}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </form>
       {/if}
-    </div>
-  </Card>
+
+      {#if issued && issued.token !== dismissedToken}
+        {#key issued.token}
+          <IssuedToken
+            name={issued.name}
+            token={issued.token}
+            note="You can copy it again from the list."
+            ondone={() => dismissIssued(issued.token)}
+          />
+        {/key}
+      {/if}
+
+      <div class="grid gap-3">
+        {#if tokens.length === 0}
+          <p class="text-sm ui-muted">No registry tokens yet</p>
+        {:else}
+          {#each tokens as token (token.id)}
+            <InsetCard as="article" className="p-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="grid min-w-0 gap-1">
+                  <p class="break-words font-semibold ui-title">{token.name}</p>
+                  <code class="break-all font-mono text-xs ui-muted">
+                    {token.masked_token}
+                  </code>
+                  <p class="text-xs ui-muted">
+                    Created {formatDate(token.created_at)} ·
+                    {token.last_used_at
+                      ? `Last used ${formatDate(token.last_used_at)}`
+                      : "Never used"}
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  {#if token.plain_token}
+                    <CopyButton value={token.plain_token} label="Copy token" />
+                  {/if}
+                  {#if token.can_revoke}
+                    <Button
+                      className="w-fit"
+                      variant="chipDanger"
+                      type="button"
+                      onclick={() => (tokenPendingRevoke = token)}
+                    >
+                      Revoke
+                    </Button>
+                  {/if}
+                </div>
+              </div>
+            </InsetCard>
+          {/each}
+          <p class="text-xs ui-muted">Time zone: {browserTimeZone()}</p>
+        {/if}
+      </div>
+    </Card>
+  </div>
 
   <ConfirmationModal
     open={tokenPendingRevoke !== null}

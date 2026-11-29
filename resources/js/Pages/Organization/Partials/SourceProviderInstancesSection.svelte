@@ -351,15 +351,10 @@
 
 <div class="grid gap-6">
   <Card className="rounded-[1.75rem] p-6">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <SectionHeading
-        eyebrow="Source provider instances"
-        title="Self-hosted instances"
-        description="Register organization instances for OAuth and token-based source access."
-        className="max-w-xl"
-      />
+    <div class="flex items-start justify-between gap-4">
+      <SectionHeading title="Self-hosted instances" className="min-w-0" />
       <Button
-        className="rounded-full px-5"
+        className="shrink-0 rounded-full px-5"
         type="button"
         variant="primary"
         onclick={() => (dialogInstance = null)}
@@ -367,6 +362,9 @@
         Add instance
       </Button>
     </div>
+    <p class="mt-3 text-[15px] leading-7 text-[var(--page-muted)]">
+      Register organization instances for OAuth and token-based source access.
+    </p>
 
     <div class="mt-6">
       {#if providerInstancesLoading}

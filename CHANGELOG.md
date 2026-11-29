@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-11-29
+
+The same application as 0.7.1. The 0.7.1 tag has no published images: its release check failed on a test that was not updated for the new Add source dialog.
+
 ## [0.7.1] - 2026-11-29
 
 ### Changed

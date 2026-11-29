@@ -128,14 +128,17 @@ test.describe("signed in", () => {
 
   async function addSource(page: Page, repository: string): Promise<string> {
     await open(page, `${app}/organization/${slug}/sources`);
-    await page.getByRole("button", { name: "Add source" }).click();
-    await page.getByRole("button", { name: /Generic Git/ }).click();
-    await page.locator('input[name="repository_url"]').fill(repository);
-    await page
+    // The empty catalog shows a second Add source button.
+    await page.getByRole("button", { name: "Add source" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Add source" });
+    await dialog.getByLabel("Provider").selectOption("generic_git");
+    await dialog.locator('input[name="repository_url"]').fill(repository);
+    await dialog.getByRole("button", { name: "Advanced settings" }).click();
+    await dialog
       .locator('input[name="composer_json_path"]')
       .fill("composer.json");
-    await page.locator('select[name="visibility"]').selectOption("private");
-    await page.getByRole("button", { name: /^Connect 1 source$/ }).click();
+    await dialog.locator('select[name="visibility"]').selectOption("private");
+    await dialog.getByRole("button", { name: "Connect source" }).click();
     await page.waitForURL((url) => url.pathname.endsWith("/sources"));
     let id: string | undefined;
     await expect(async () => {

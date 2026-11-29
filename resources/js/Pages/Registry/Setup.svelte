@@ -108,7 +108,7 @@
 </svelte:head>
 
 <AppShell title="Setup" {auth}>
-  <section class="grid gap-4">
+  <section class="mx-auto grid w-full max-w-4xl gap-4">
     <SectionHeading
       title="Composer setup"
       description={`Install packages from ${organization?.name ?? resolvedBranding.name} with Composer.`}

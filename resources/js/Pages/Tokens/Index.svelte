@@ -133,7 +133,7 @@
 </svelte:head>
 
 <AppShell title="Registry tokens" {auth}>
-  <Card className="rounded-[1.75rem] p-6">
+  <Card className="mx-auto w-full max-w-4xl rounded-[1.75rem] p-6">
     <SectionHeading
       title="Registry tokens"
       titleTag="h2"

@@ -822,8 +822,7 @@
           hidden={activeTab !== "deliveries"}
         >
           {#if webhook_events.length === 0}
-            <!-- 30 days: the documented webhook:events:prune retention (docs/commands.md) -->
-            <p class="text-sm ui-muted">No deliveries in the last 30 days</p>
+            <p class="text-sm ui-muted">No recent deliveries</p>
           {:else}
             <WebhookDeliveriesTable
               events={webhook_events}

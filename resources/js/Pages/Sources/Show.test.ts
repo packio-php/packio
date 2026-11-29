@@ -380,9 +380,7 @@ describe("Source details page", () => {
       expect(
         screen.getByText("Not registered at provider"),
       ).toBeInTheDocument();
-      expect(
-        screen.getByText("No deliveries in the last 30 days"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("No recent deliveries")).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Register webhook at provider" }),
       ).toBeInTheDocument();
@@ -660,7 +658,7 @@ describe("Source details page", () => {
       renderActivity({}, { webhook_events: [] });
 
       expect(screen.getByRole("tabpanel")).toHaveTextContent(
-        "No deliveries in the last 30 days",
+        "No recent deliveries",
       );
       expect(screen.queryByText("Last delivery:")).toBeNull();
     });

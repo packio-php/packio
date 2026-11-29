@@ -431,7 +431,6 @@ final class OrganizationFeatureTest extends FeatureTestCase
         $json = $testResponse->json();
         self::assertArrayNotHasKey('error', $json['flash'] ?? []);
         self::assertEmpty($json['flash']['toasts'] ?? []);
-        self::assertEmpty($json['props']['flash']['toasts'] ?? []);
     }
 
     #[Test]

@@ -45,6 +45,7 @@ final class OrganizationInvitationCreateHandlerTest extends TestCase
         self::assertSame([
             'id' => 'inv-1',
         ], $testInertia->flash['created_invitation']);
+        self::assertSame('Invitation created.', $testInertia->flash['success']);
         self::assertStringNotContainsString('secret-token', json_encode($testInertia->flash, JSON_THROW_ON_ERROR));
     }
 }

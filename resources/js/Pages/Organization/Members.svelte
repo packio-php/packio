@@ -41,7 +41,7 @@
   let inviteFormOpen = $state(false);
   let inviteSubmitting = $state(false);
   let dismissedInvitationId = $state("");
-  let invitationsSection: HTMLElement | undefined = $state();
+  let invitePanel: HTMLElement | undefined = $state();
   let heading: HTMLElement | undefined = $state();
   let membersList: HTMLElement | undefined = $state();
 
@@ -92,7 +92,7 @@
   async function openInviteForm(): Promise<void> {
     inviteFormOpen = true;
     await tick();
-    invitationsSection?.scrollIntoView?.({ block: "nearest" });
+    invitePanel?.scrollIntoView?.({ block: "nearest" });
     document.getElementById("invite-role")?.focus();
   }
 
@@ -239,13 +239,14 @@
 </svelte:head>
 
 <AppShell title="Members" {auth}>
-  <Card className="mx-auto w-full max-w-4xl rounded-[1.75rem] p-6">
+  <div class="mx-auto grid w-full max-w-4xl gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-baseline gap-3">
         <h2
           bind:this={heading}
           tabindex="-1"
-          class="ui-title text-2xl font-semibold outline-none"
+          class="text-3xl font-semibold outline-none"
+          style="color: var(--page-ink);"
         >
           Members
         </h2>
@@ -263,235 +264,241 @@
       {/if}
     </div>
 
-    {#if members.length === 0}
-      <p class="mt-6 text-sm ui-muted">No organization members found.</p>
-    {:else}
-      <ul bind:this={membersList} class="mt-6 grid gap-3">
-        {#each members as member (member.id)}
-          <li>
-            <InsetCard className="p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <p class="ui-title wrap-anywhere font-semibold">
-                      {member.display_name}
-                    </p>
-                    <span
-                      class={`rounded-full px-3 py-1 text-xs font-medium ${
-                        member.role === "owner"
-                          ? "ui-badge-gold"
-                          : "ui-badge-muted"
-                      }`}
-                    >
-                      {member.role === "owner" ? "Owner" : "Member"}
-                    </span>
-                    {#if member.is_current_user}
-                      <span
-                        class="ui-badge-accent rounded-full px-3 py-1 text-xs font-medium"
-                      >
-                        You
-                      </span>
-                    {/if}
-                  </div>
-                  <p class="ui-muted mt-1 wrap-anywhere text-sm">
-                    {member.email}
-                  </p>
-                  <p class="ui-muted mt-1 text-xs">
-                    Joined {formatDate(member.created_at)}
-                  </p>
-                </div>
-
-                <div class="flex flex-wrap gap-2">
-                  {#if member.can_promote}
-                    <Button
-                      className="rounded-full px-3 py-1.5 text-xs"
-                      type="button"
-                      variant="chip"
-                      onclick={() => openRoleChange(member, "owner")}
-                    >
-                      Make owner
-                    </Button>
-                  {/if}
-                  {#if member.can_demote}
-                    <Button
-                      className="rounded-full px-3 py-1.5 text-xs"
-                      type="button"
-                      variant="chip"
-                      onclick={() => openRoleChange(member, "member")}
-                    >
-                      Make member
-                    </Button>
-                  {/if}
-                  {#if member.can_remove}
-                    <Button
-                      className="rounded-full px-3 py-1.5 text-xs"
-                      type="button"
-                      variant="chipDanger"
-                      onclick={() => (memberPendingRemove = member)}
-                    >
-                      Remove member
-                    </Button>
-                  {/if}
-                </div>
-              </div>
-            </InsetCard>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-
-    {#if can_manage_members}
-      <section bind:this={invitationsSection} class="mt-10">
-        <h3 class="ui-title text-lg font-semibold">Invitations</h3>
-
-        {#if inviteFormOpen}
-          <form
-            class="mt-4 grid gap-4 rounded-2xl border p-4 theme-border"
-            onsubmit={(event) => {
-              event.preventDefault();
-              createInvite();
-            }}
-          >
-            <label class="grid w-fit gap-2">
-              <span class="text-sm font-medium ui-title">Role</span>
-              <Select bind:value={inviteRole} id="invite-role" name="role">
-                <option value="member">Member</option>
-                <option value="owner">Owner</option>
-              </Select>
-              <FieldErrors {errors} field="role" />
-            </label>
-            {#if inviteRole === "owner"}
-              <p class="text-sm ui-muted">
-                Owners can manage members and invitations.
-              </p>
-            {/if}
-            <div class="flex flex-wrap gap-3">
-              <Button
-                className="w-fit rounded-full px-5"
-                type="submit"
-                variant="primary"
-                disabled={inviteSubmitting}
-              >
-                Create invitation link
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onclick={closeInviteForm}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        {/if}
-
-        {#if createdInvitation}
-          {#key createdInvitation.id}
-            {#if createdInvitation.accept_url}
-              <IssuedToken
-                title={`Invitation link for ${createdInvitation.role === "owner" ? "an owner" : "a member"} created.`}
-                token={createdInvitation.accept_url}
-                note="You can copy it again from the list."
-                copyLabel="Copy invitation link"
-                ondone={() => dismissCreated(createdInvitation.id)}
-              />
-            {:else}
-              <div
-                bind:this={fallbackCreated}
-                tabindex="-1"
-                role="group"
-                aria-label="Invitation created"
-                class="mt-6 grid gap-3 rounded-2xl border px-4 py-4 theme-border"
-              >
-                <p class="text-sm ui-title">
-                  Invitation for {createdInvitation.role === "owner"
-                    ? "an owner"
-                    : "a member"} created. The link cannot be shown. Revoke this invitation
-                  and create a new one.
+    <Card className="w-full rounded-[1.75rem] p-6">
+      {#if inviteFormOpen || createdInvitation}
+        <div bind:this={invitePanel} class="mb-6 grid gap-4">
+          {#if inviteFormOpen}
+            <form
+              class="grid gap-4 rounded-2xl border p-4 theme-border"
+              onsubmit={(event) => {
+                event.preventDefault();
+                createInvite();
+              }}
+            >
+              <label class="grid w-fit gap-2">
+                <span class="text-sm font-medium ui-title">Role</span>
+                <Select bind:value={inviteRole} id="invite-role" name="role">
+                  <option value="member">Member</option>
+                  <option value="owner">Owner</option>
+                </Select>
+                <FieldErrors {errors} field="role" />
+              </label>
+              {#if inviteRole === "owner"}
+                <p class="text-sm ui-muted">
+                  Owners can manage members and invitations.
                 </p>
+              {/if}
+              <div class="flex flex-wrap gap-3">
                 <Button
-                  className="w-fit"
+                  className="w-fit rounded-full px-5"
+                  type="submit"
+                  variant="primary"
+                  disabled={inviteSubmitting}
+                >
+                  Create invitation link
+                </Button>
+                <Button
                   type="button"
                   variant="secondary"
-                  onclick={() => dismissCreated(createdInvitation.id)}
+                  onclick={closeInviteForm}
                 >
-                  Done
+                  Cancel
                 </Button>
               </div>
-            {/if}
-          {/key}
-        {/if}
+            </form>
+          {/if}
 
-        <div class="mt-4 grid gap-3">
-          {#if invitations.length === 0}
-            <p class="text-sm ui-muted">No invitations yet</p>
-          {:else}
-            {#each invitations as invite (invite.id)}
+          {#if createdInvitation}
+            {#key createdInvitation.id}
+              {#if createdInvitation.accept_url}
+                <IssuedToken
+                  title={`Invitation link for ${createdInvitation.role === "owner" ? "an owner" : "a member"} created.`}
+                  token={createdInvitation.accept_url}
+                  note="You can copy it again from the list."
+                  copyLabel="Copy invitation link"
+                  ondone={() => dismissCreated(createdInvitation.id)}
+                />
+              {:else}
+                <div
+                  bind:this={fallbackCreated}
+                  tabindex="-1"
+                  role="group"
+                  aria-label="Invitation created"
+                  class="grid gap-3 rounded-2xl border px-4 py-4 theme-border"
+                >
+                  <p class="text-sm ui-title">
+                    Invitation for {createdInvitation.role === "owner"
+                      ? "an owner"
+                      : "a member"} created. The link cannot be shown. Revoke this
+                    invitation and create a new one.
+                  </p>
+                  <Button
+                    className="w-fit"
+                    type="button"
+                    variant="secondary"
+                    onclick={() => dismissCreated(createdInvitation.id)}
+                  >
+                    Done
+                  </Button>
+                </div>
+              {/if}
+            {/key}
+          {/if}
+        </div>
+      {/if}
+
+      {#if members.length === 0}
+        <p class="text-sm ui-muted">No organization members found.</p>
+      {:else}
+        <ul bind:this={membersList} class="grid gap-3">
+          {#each members as member (member.id)}
+            <li>
               <InsetCard className="p-4">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span
-                        class="ui-code rounded-full px-3 py-1 text-xs font-medium"
-                      >
-                        {invite.role === "owner" ? "Owner" : "Member"}
-                      </span>
+                      <p class="ui-title wrap-anywhere font-semibold">
+                        {member.display_name}
+                      </p>
                       <span
                         class={`rounded-full px-3 py-1 text-xs font-medium ${
-                          invite.status === "pending"
-                            ? "ui-badge-accent"
-                            : invite.status === "accepted"
-                              ? "ui-badge-gold"
-                              : "ui-badge-muted"
+                          member.role === "owner"
+                            ? "ui-badge-gold"
+                            : "ui-badge-muted"
                         }`}
                       >
-                        {statusLabels[invite.status]}
+                        {member.role === "owner" ? "Owner" : "Member"}
                       </span>
+                      {#if member.is_current_user}
+                        <span
+                          class="ui-badge-accent rounded-full px-3 py-1 text-xs font-medium"
+                        >
+                          You
+                        </span>
+                      {/if}
                     </div>
-                    <p class="ui-muted mt-2 text-xs">
-                      Created {formatDate(invite.created_at)} · Expires {formatDate(
-                        invite.expires_at,
-                      )}
+                    <p class="ui-muted mt-1 wrap-anywhere text-sm">
+                      {member.email}
                     </p>
-                    <p class="ui-muted mt-1 wrap-anywhere text-xs">
-                      invited by {invite.invited_by}
+                    <p class="ui-muted mt-1 text-xs">
+                      Joined {formatDate(member.created_at)}
                     </p>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    {#if invite.status === "pending"}
-                      {#if invite.accept_url}
-                        <CopyButton
-                          value={invite.accept_url}
-                          label="Copy invitation link"
-                        />
-                      {/if}
+
+                  <div class="flex flex-wrap gap-2">
+                    {#if member.can_promote}
                       <Button
                         className="rounded-full px-3 py-1.5 text-xs"
                         type="button"
                         variant="chip"
-                        onclick={() => (invitePendingRevoke = invite)}
+                        onclick={() => openRoleChange(member, "owner")}
                       >
-                        Revoke
+                        Make owner
                       </Button>
-                    {:else}
+                    {/if}
+                    {#if member.can_demote}
                       <Button
                         className="rounded-full px-3 py-1.5 text-xs"
                         type="button"
                         variant="chip"
-                        onclick={() => (invitePendingDelete = invite)}
+                        onclick={() => openRoleChange(member, "member")}
                       >
-                        Delete
+                        Make member
+                      </Button>
+                    {/if}
+                    {#if member.can_remove}
+                      <Button
+                        className="rounded-full px-3 py-1.5 text-xs"
+                        type="button"
+                        variant="chipDanger"
+                        onclick={() => (memberPendingRemove = member)}
+                      >
+                        Remove member
                       </Button>
                     {/if}
                   </div>
                 </div>
               </InsetCard>
-            {/each}
-          {/if}
-        </div>
-      </section>
-    {/if}
-  </Card>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      {#if can_manage_members}
+        <section class="mt-10">
+          <h3 class="ui-title text-lg font-semibold">Invitations</h3>
+
+          <div class="mt-4 grid gap-3">
+            {#if invitations.length === 0}
+              <p class="text-sm ui-muted">No invitations yet</p>
+            {:else}
+              {#each invitations as invite (invite.id)}
+                <InsetCard className="p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="ui-code rounded-full px-3 py-1 text-xs font-medium"
+                        >
+                          {invite.role === "owner" ? "Owner" : "Member"}
+                        </span>
+                        <span
+                          class={`rounded-full px-3 py-1 text-xs font-medium ${
+                            invite.status === "pending"
+                              ? "ui-badge-accent"
+                              : invite.status === "accepted"
+                                ? "ui-badge-gold"
+                                : "ui-badge-muted"
+                          }`}
+                        >
+                          {statusLabels[invite.status]}
+                        </span>
+                      </div>
+                      <p class="ui-muted mt-2 text-xs">
+                        Created {formatDate(invite.created_at)} · Expires {formatDate(
+                          invite.expires_at,
+                        )}
+                      </p>
+                      <p class="ui-muted mt-1 wrap-anywhere text-xs">
+                        invited by {invite.invited_by}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      {#if invite.status === "pending"}
+                        {#if invite.accept_url}
+                          <CopyButton
+                            value={invite.accept_url}
+                            label="Copy invitation link"
+                          />
+                        {/if}
+                        <Button
+                          className="rounded-full px-3 py-1.5 text-xs"
+                          type="button"
+                          variant="chip"
+                          onclick={() => (invitePendingRevoke = invite)}
+                        >
+                          Revoke
+                        </Button>
+                      {:else}
+                        <Button
+                          className="rounded-full px-3 py-1.5 text-xs"
+                          type="button"
+                          variant="chip"
+                          onclick={() => (invitePendingDelete = invite)}
+                        >
+                          Delete
+                        </Button>
+                      {/if}
+                    </div>
+                  </div>
+                </InsetCard>
+              {/each}
+            {/if}
+          </div>
+        </section>
+      {/if}
+    </Card>
+  </div>
 
   <ConfirmationModal
     open={memberPendingRemove !== null}

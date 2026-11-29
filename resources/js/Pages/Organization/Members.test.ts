@@ -329,6 +329,39 @@ describe("Organization members page", () => {
     );
   });
 
+  it("opens the invitation form above the member list", async () => {
+    render(Members, {
+      props: {
+        organization,
+        members: [
+          {
+            can_demote: false,
+            can_promote: false,
+            can_remove: false,
+            can_update_role: false,
+            display_name: "Bob",
+            email: "bob@example.test",
+            id: "m-1",
+            is_current_user: false,
+            role: "member",
+          },
+        ],
+        can_manage_members: true,
+        invitations: [],
+      },
+    });
+
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Create invite" }),
+    );
+    await tick();
+    const role = screen.getByRole("combobox", { name: "Role" });
+    expect(
+      role.compareDocumentPosition(screen.getByText("Bob")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("opens the invitation form with focus on Role and an owner hint", async () => {
     render(Members, {
       props: { organization, members: [], can_manage_members: true },

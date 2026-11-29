@@ -142,6 +142,9 @@ describe("Organization settings page", () => {
       props: { organization, settings, can_manage: true, members_count: 3 },
     });
 
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Organization settings" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Status")).not.toBeInTheDocument();
     expect(screen.queryByText(/Updated/)).not.toBeInTheDocument();
     expect(screen.getByText(/Created/)).toBeInTheDocument();
@@ -168,6 +171,38 @@ describe("Organization settings page", () => {
     });
 
     expect(container.querySelector("section")).toHaveClass("lg:grid-cols-2");
+  });
+
+  it("hides a stale confirmation error when the dialog is reopened", async () => {
+    render(Settings, {
+      props: {
+        organization,
+        settings,
+        can_manage: true,
+        errors: { confirmation_name: ["The name does not match."] },
+      },
+    });
+    const opener = screen.getByRole("button", { name: "Delete organization" });
+    await fireEvent.click(opener);
+    expect(
+      screen.queryByText("The name does not match."),
+    ).not.toBeInTheDocument();
+    await fireEvent.input(screen.getByLabelText("Confirmation name"), {
+      target: { value: "Acme" },
+    });
+    await fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Delete organization",
+      }),
+    );
+    expect(screen.getByText("The name does not match.")).toBeInTheDocument();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Keep organization" }),
+    );
+    await fireEvent.click(opener);
+    expect(
+      screen.queryByText("The name does not match."),
+    ).not.toBeInTheDocument();
   });
 
   it("shows a read-only view to members without instances or danger zone", () => {
@@ -233,15 +268,15 @@ describe("Organization settings page", () => {
     await fireEvent.click(opener);
 
     const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText("The name does not match."),
-    ).toBeInTheDocument();
     await fireEvent.input(within(dialog).getByLabelText("Confirmation name"), {
       target: { value: "Acme" },
     });
     await fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete organization" }),
     );
+    expect(
+      within(dialog).getByText("The name does not match."),
+    ).toBeInTheDocument();
     const options = vi.mocked(router.post).mock.calls.at(-1)?.[2] as {
       onFinish: () => void;
     };

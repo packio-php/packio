@@ -143,7 +143,7 @@
   onConfirm={save}
   onCancel={onclose}
 >
-  <div class="-mx-1 grid gap-4 px-1 pb-1">
+  <div class="grid gap-4 px-1 pb-1">
     {#if error}
       <p class="text-sm" role="alert" style="color: var(--flash-error-text);">
         {error}

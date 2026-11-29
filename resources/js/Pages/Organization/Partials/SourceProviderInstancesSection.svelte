@@ -362,11 +362,8 @@
         Add instance
       </Button>
     </div>
-    <p class="mt-3 text-[15px] leading-7 text-[var(--page-muted)]">
-      Register organization instances for OAuth and token-based source access.
-    </p>
 
-    <div class="mt-6">
+    <div class="mt-4">
       {#if providerInstancesLoading}
         <p class="text-sm ui-muted">Loading instances...</p>
       {:else if loadError}

@@ -125,7 +125,7 @@ describe("Organization settings page", () => {
     expect(screen.getByText("Used in registry URLs")).toBeInTheDocument();
   });
 
-  it("uses two columns when instances are shown", () => {
+  it("keeps one column when instances are shown", () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({
       ok: true,
       status: 200,
@@ -140,7 +140,12 @@ describe("Organization settings page", () => {
       },
     });
 
-    expect(container.querySelector("section")).toHaveClass("lg:grid-cols-2");
+    expect(container.querySelector("section")).not.toHaveClass(
+      "lg:grid-cols-2",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Self-hosted instances" }),
+    ).toBeInTheDocument();
   });
 
   it("hides a stale confirmation error when the dialog is reopened", async () => {

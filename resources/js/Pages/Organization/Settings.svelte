@@ -115,18 +115,12 @@
 </svelte:head>
 
 <AppShell title="Organization settings" {auth}>
-  <div
-    class={showInstances ? "grid gap-6" : "mx-auto grid w-full max-w-3xl gap-6"}
-  >
+  <div class="mx-auto grid w-full max-w-4xl gap-6">
     <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
       Organization settings
     </h2>
 
-    <section
-      class={showInstances
-        ? "grid items-start gap-6 lg:grid-cols-2"
-        : "grid items-start gap-6"}
-    >
+    <section class="grid gap-6">
       <Card className="rounded-[1.75rem] p-6">
         <SectionHeading title="General" className="mb-4" />
 
@@ -234,14 +228,16 @@
     </section>
 
     {#if can_manage}
-      <Card className="rounded-[1.75rem] p-6">
+      <Card className="rounded-[1.75rem] px-6 py-4">
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <SectionHeading
-            eyebrow="Danger zone"
-            title="Delete organization permanently"
-            description="Removes the organization and its data without recovery."
-            className="max-w-xl"
-          />
+          <div class="min-w-0">
+            <h2 class="text-lg font-semibold" style="color: var(--page-ink);">
+              Danger zone
+            </h2>
+            <p class="text-sm text-[var(--page-muted)]">
+              Deletes the organization and its data without recovery.
+            </p>
+          </div>
           <Button
             className="rounded-full px-5"
             variant="danger"

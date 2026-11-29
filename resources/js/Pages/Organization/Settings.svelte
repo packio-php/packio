@@ -173,9 +173,9 @@
                   Anonymous access
                 </span>
                 <span class="text-sm ui-muted">
-                  Guests can install public packages without a registry token.
-                  When off, all registry endpoints require authentication,
-                  including public packages.
+                  Anyone can install public packages without a registry token.
+                  When off, public packages cannot be installed at all, even
+                  with a token. Private packages always need a token.
                 </span>
               </span>
             </label>

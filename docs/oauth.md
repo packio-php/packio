@@ -233,7 +233,7 @@ This lets the same Packio user connect the same provider identity globally and f
 ### Deleting a self-hosted provider instance
 
 An inactive `ProviderAuthorization` still belongs to its self-hosted
-(GitLab or Forgejo) instance and remains a deletion dependency. Organization Settings lists the
+(GitLab or Forgejo) instance and remains a deletion dependency. Organization settings lists the
 sources, active authorizations, and inactive authorizations before attempting
 to delete an instance. It exposes only safe summary data and never OAuth
 tokens, client secrets, or authorization configuration.

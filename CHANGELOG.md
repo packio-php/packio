@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Webhook deliveries on the source page are a compact table with expandable rows.
+- Organization settings use a two-column layout with an instance dialog and row menu, organization deletion in a dialog and a read-only view for members.
+- The members page is a single column, and an invitation link is created and copied in place.
+
 ## [0.7.2] - 2026-11-29
 
 The same application as 0.7.1. The 0.7.1 tag has no published images: its release check failed on a test that was not updated for the new Add source dialog.

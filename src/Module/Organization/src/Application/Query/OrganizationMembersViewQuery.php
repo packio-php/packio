@@ -81,6 +81,7 @@ final readonly class OrganizationMembersViewQuery
                 'status'     => $invitation->status(),
                 'invited_by' => $invitedBy,
                 'token'      => $this->organizationInvitationTokens->decrypt($invitation->token()),
+                'created_at' => $invitation->getCreatedAt()->format(DATE_ATOM),
                 'expires_at' => $invitation->expiresAt()?->format(DATE_ATOM) ?? '',
             ];
         }

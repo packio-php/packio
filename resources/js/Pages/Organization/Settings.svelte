@@ -6,7 +6,7 @@
   import Card from "@/Components/ui/Card.svelte";
   import ConfirmationModal from "@/Components/ui/ConfirmationModal.svelte";
   import Input from "@/Components/ui/Input.svelte";
-  import InsetCard from "@/Components/ui/InsetCard.svelte";
+  import Link from "@/Components/core/Link.svelte";
   import SourceProviderInstancesSection from "./Partials/SourceProviderInstancesSection.svelte";
   import SectionHeading from "@/Components/ui/SectionHeading.svelte";
   import { hasFieldErrors } from "@/lib/validationErrors";
@@ -27,6 +27,7 @@
     settings?: OrganizationSettingsPayload | null;
     errors?: ValidationErrors;
     old?: { name?: string; anonymous_access?: string };
+    can_manage?: boolean;
     members_count?: number;
     source_provider_instances_enabled?: boolean;
     self_hosted_source_providers?: { key: string; label: string }[];
@@ -39,19 +40,30 @@
     settings = null,
     errors = {},
     old = {},
+    can_manage = false,
     members_count = 0,
     source_provider_instances_enabled = false,
     self_hosted_source_providers = [],
   }: Props = $props();
 
-  let organizationDeleteFormElement: HTMLFormElement | null = $state(null);
   let organizationDeleteConfirmOpen = $state(false);
   let organizationDeleting = $state(false);
+  let confirmationName = $state("");
+  // Server errors are props; hide a stale one until the next delete attempt.
+  let confirmationErrorHidden = $state(false);
+  let saving = $state(false);
   let resolvedBranding = $derived(mergeBranding(branding ?? {}));
-  let organizationName = $derived(old?.name ?? settings?.name ?? "");
-  let anonymousAccessChecked = $derived(
+  // svelte-ignore state_referenced_locally
+  let organizationName = $state(old?.name ?? settings?.name ?? "");
+  // svelte-ignore state_referenced_locally
+  let anonymousAccess = $state(
     (old?.anonymous_access ?? (settings?.anonymous_access ? "1" : "")) === "1",
   );
+  let dirty = $derived(
+    organizationName !== (settings?.name ?? "") ||
+      anonymousAccess !== !!settings?.anonymous_access,
+  );
+  let showInstances = $derived(source_provider_instances_enabled && can_manage);
 
   function withOrganization(path: string): string {
     if (!organization?.slug) {
@@ -64,217 +76,223 @@
   }
 
   function submit(event: Event): void {
+    event.preventDefault();
+    if (saving || !dirty) {
+      return;
+    }
+
     const form = event.currentTarget as HTMLFormElement;
 
     router.post(form.action, Object.fromEntries(new FormData(form)), {
       preserveScroll: true,
+      preserveState: "errors",
+      onStart: () => (saving = true),
+      onFinish: () => (saving = false),
     });
-  }
-
-  function requestOrganizationDelete(): void {
-    organizationDeleteConfirmOpen = true;
   }
 
   function confirmOrganizationDelete(): void {
-    const form = organizationDeleteFormElement;
-    if (!form || organizationDeleting) {
+    if (organizationDeleting) {
       return;
     }
 
-    organizationDeleting = true;
-    router.post(form.action, Object.fromEntries(new FormData(form)), {
-      preserveScroll: true,
-      onFinish: () => {
-        organizationDeleting = false;
-        organizationDeleteConfirmOpen = false;
+    confirmationErrorHidden = false;
+    router.post(
+      withOrganization("/settings/delete"),
+      { confirmation_name: confirmationName },
+      {
+        preserveScroll: true,
+        preserveState: "errors",
+        onStart: () => (organizationDeleting = true),
+        onFinish: () => (organizationDeleting = false),
       },
-    });
+    );
   }
 </script>
 
 <svelte:head>
-  <title>Organization Settings</title>
+  <title>Organization settings</title>
 </svelte:head>
 
-<AppShell title="Organization Settings" {auth}>
-  <section
-    class={source_provider_instances_enabled
-      ? "grid items-start gap-6 xl:grid-cols-[0.9fr_1.1fr]"
-      : "mx-auto grid w-full max-w-3xl items-start gap-6"}
-  >
-    <div class="grid gap-6">
-      <Card className="rounded-[1.75rem] p-6">
-        <SectionHeading
-          eyebrow="Organization settings"
-          title={settings?.name || organization?.name || "Organization"}
-          description="Manage tenant-level behavior. Organization slug remains immutable to keep package and registry URLs stable."
-          className="max-w-2xl"
-        />
+<AppShell title="Organization settings" {auth}>
+  <div class="mx-auto grid w-full max-w-4xl gap-6">
+    <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
+      Organization settings
+    </h2>
 
-        <form
-          class="mt-6 grid gap-5"
-          method="POST"
-          action={withOrganization("/settings")}
-          onsubmit={(event) => {
-            event.preventDefault();
-            submit(event);
-          }}
-        >
-          <InsetCard className="p-5">
-            <label class="grid gap-2">
-              <span class="text-sm font-medium ui-title">
+    <section class="grid gap-6">
+      <Card className="rounded-[1.75rem] p-6">
+        <SectionHeading title="General" className="mb-4" />
+
+        {#if can_manage}
+          <form
+            class="grid gap-5"
+            method="POST"
+            action={withOrganization("/settings")}
+            onsubmit={submit}
+          >
+            <div class="grid gap-2">
+              <label
+                for="organization-name"
+                class="text-sm font-medium ui-title"
+              >
                 Organization name
-              </span>
+              </label>
               <Input
+                id="organization-name"
                 name="name"
                 maxlength={50}
                 required
-                value={organizationName}
+                bind:value={organizationName}
                 invalid={hasFieldErrors(errors, "name")}
               />
               <FieldErrors {errors} field="name" />
-            </label>
+            </div>
 
-            <label class="mt-4 grid gap-2">
-              <span class="text-sm font-medium ui-title"> Route key </span>
-              <Input
-                className="opacity-80"
-                value={settings?.route_key || organization?.slug || ""}
-                readonly
-              />
-            </label>
+            <div class="grid gap-1">
+              <span class="text-sm font-medium ui-title">Route key</span>
+              <span class="ui-code w-fit rounded-xl px-3 py-1 text-sm">
+                {settings?.route_key || organization?.slug || ""}
+              </span>
+              <span class="text-xs ui-muted">Used in registry URLs</span>
+            </div>
 
-            <label
-              class="ui-code mt-5 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm"
-            >
+            <label class="flex items-start gap-3">
               <input
                 type="checkbox"
+                role="switch"
                 name="anonymous_access"
                 value="1"
-                checked={anonymousAccessChecked}
+                class="mt-1"
+                checked={anonymousAccess}
+                onchange={(event) =>
+                  (anonymousAccess = event.currentTarget.checked)}
               />
-              <span> Anonymous access </span>
+              <span class="grid gap-1">
+                <span class="text-sm font-medium ui-title">
+                  Anonymous access
+                </span>
+                <span class="text-sm ui-muted">
+                  Anyone can install public packages without a registry token.
+                  When off, public packages cannot be installed at all, even
+                  with a token. Private packages always need a token.
+                </span>
+              </span>
             </label>
 
-            <p class="mt-3 text-sm ui-muted">
-              Anonymous access allows guests to install public packages without
-              a registry token. When disabled, all registry endpoints require
-              authentication, including packages marked public.
-            </p>
-          </InsetCard>
+            <Button
+              className="w-fit rounded-full px-5"
+              type="submit"
+              variant="primary"
+              disabled={!dirty || saving}
+            >
+              Save settings
+            </Button>
+          </form>
+        {:else}
+          <dl class="grid gap-3 text-sm">
+            <div>
+              <dt class="ui-muted">Organization name</dt>
+              <dd class="ui-title">{settings?.name ?? organization?.name}</dd>
+            </div>
+            <div>
+              <dt class="ui-muted">Route key</dt>
+              <dd class="ui-title">
+                {settings?.route_key || organization?.slug || ""}
+              </dd>
+            </div>
+            <div>
+              <dt class="ui-muted">Anonymous access</dt>
+              <dd class="ui-title">
+                {settings?.anonymous_access ? "Enabled" : "Disabled"}
+              </dd>
+            </div>
+          </dl>
+        {/if}
 
-          <Button
-            className="w-fit rounded-full px-5"
-            type="submit"
-            variant="primary"
-          >
-            Save settings
-          </Button>
-        </form>
+        <p class="mt-5 text-sm ui-muted">
+          Created {formatDate(settings?.created_at)} ·
+          <Link href={withOrganization("/members")} class="underline">
+            Members ({members_count})
+          </Link>
+        </p>
       </Card>
 
-      <Card className="rounded-[1.75rem] p-6">
-        <SectionHeading eyebrow="Status" className="mb-4" />
-        <div class="mt-4 grid gap-4 md:grid-cols-2">
-          <InsetCard className="p-4">
-            <p class="ui-eyebrow">Members</p>
-            <p class="ui-title mt-2 text-3xl font-semibold">
-              {members_count}
-            </p>
-          </InsetCard>
-          <InsetCard className="p-4">
-            <p class="ui-eyebrow">Anonymous access</p>
-            <p class="ui-title mt-2 text-xl font-semibold">
-              {settings?.anonymous_access ? "enabled" : "disabled"}
-            </p>
-          </InsetCard>
-        </div>
-        <div class="mt-4 grid gap-2 text-sm ui-muted">
-          <p>
-            <span class="font-medium ui-title">Created at:</span>
-            {formatDate(settings?.created_at)}
-          </p>
-          <p>
-            <span class="font-medium ui-title">Updated at:</span>
-            {formatDate(settings?.updated_at)}
-          </p>
-        </div>
-      </Card>
-
-      <Card className="rounded-[1.75rem] p-6">
-        <SectionHeading
-          eyebrow="Danger zone"
-          title="Delete organization permanently"
-          description="This action removes the organization and its tenant data without recovery. Confirm with the exact organization name."
-          className="max-w-xl"
+      {#if showInstances}
+        <SourceProviderInstancesSection
+          organizationSlug={organization?.slug ?? ""}
+          appBaseUrl={resolvedBranding.appBaseUrl}
+          providers={self_hosted_source_providers}
         />
+      {/if}
+    </section>
 
-        <form
-          bind:this={organizationDeleteFormElement}
-          class="mt-6 grid gap-4"
-          method="POST"
-          action={withOrganization("/settings/delete")}
-          onsubmit={(event) => {
-            event.preventDefault();
-            requestOrganizationDelete();
-          }}
-        >
-          <label class="grid gap-2">
-            <span class="text-sm font-medium ui-title">
-              Confirmation name
-            </span>
-            <Input
-              name="confirmation_name"
-              placeholder={settings?.name || organization?.name || ""}
-              required
-            />
-          </label>
-          <p class="text-sm ui-muted">
-            Data is removed permanently: memberships, invitations, registry
-            tokens, sources, packages, releases, and webhook history for this
-            organization.
-          </p>
+    {#if can_manage}
+      <Card className="rounded-[1.75rem] px-6 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="min-w-0">
+            <h2 class="text-lg font-semibold" style="color: var(--page-ink);">
+              Danger zone
+            </h2>
+            <p class="text-sm text-[var(--page-muted)]">
+              Deletes the organization and its data without recovery.
+            </p>
+          </div>
           <Button
-            className="w-fit rounded-full px-5"
-            type="submit"
+            className="rounded-full px-5"
             variant="danger"
+            onclick={() => {
+              confirmationName = "";
+              confirmationErrorHidden = true;
+              organizationDeleteConfirmOpen = true;
+            }}
           >
             Delete organization
           </Button>
-        </form>
+        </div>
       </Card>
-    </div>
 
-    {#if source_provider_instances_enabled}
-      <SourceProviderInstancesSection
-        organizationSlug={organization?.slug ?? ""}
-        appBaseUrl={resolvedBranding.appBaseUrl}
-        providers={self_hosted_source_providers}
-      />
+      <ConfirmationModal
+        open={organizationDeleteConfirmOpen}
+        eyebrow="Organization"
+        title="Delete organization?"
+        description="This removes the organization and its data without recovery."
+        confirmLabel="Delete organization"
+        cancelLabel="Keep organization"
+        confirming={organizationDeleting}
+        confirmDisabled={confirmationName !== settings?.name}
+        initialFocus="#confirmation-name"
+        onCancel={() => {
+          organizationDeleteConfirmOpen = false;
+          confirmationErrorHidden = true;
+        }}
+        onConfirm={confirmOrganizationDelete}
+      >
+        <div class="grid gap-4">
+          <p class="font-medium ui-title">{settings?.name}</p>
+          <p class="text-sm ui-muted">
+            Permanently removed: members, invitations, registry tokens, sources,
+            packages, releases, and webhook history.
+          </p>
+          <div class="grid gap-2">
+            <label for="confirmation-name" class="text-sm font-medium ui-title">
+              Confirmation name
+            </label>
+            <Input
+              id="confirmation-name"
+              name="confirmation_name"
+              autocomplete="off"
+              placeholder={settings?.name ?? ""}
+              bind:value={confirmationName}
+              invalid={!confirmationErrorHidden &&
+                hasFieldErrors(errors, "confirmation_name")}
+            />
+            {#if !confirmationErrorHidden}
+              <FieldErrors {errors} field="confirmation_name" />
+            {/if}
+          </div>
+        </div>
+      </ConfirmationModal>
     {/if}
-  </section>
-
-  <ConfirmationModal
-    open={organizationDeleteConfirmOpen}
-    eyebrow="Organization"
-    title="Delete organization permanently?"
-    description="This removes the organization and its tenant data without recovery."
-    confirmLabel="Delete organization"
-    cancelLabel="Keep organization"
-    confirming={organizationDeleting}
-    onCancel={() => (organizationDeleteConfirmOpen = false)}
-    onConfirm={confirmOrganizationDelete}
-  >
-    <div class="ui-inset grid gap-2 rounded-xl border p-4">
-      <p class="font-medium ui-title">
-        {settings?.name || organization?.name || "Organization"}
-      </p>
-      <p class="break-all text-xs ui-muted">
-        {settings?.route_key || organization?.slug || ""}
-      </p>
-      <p class="text-sm ui-muted">
-        The confirmation name from the form will be submitted with this request.
-      </p>
-    </div>
-  </ConfirmationModal>
+  </div>
 </AppShell>

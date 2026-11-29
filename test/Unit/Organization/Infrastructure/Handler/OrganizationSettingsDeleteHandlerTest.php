@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace PackioTest\Unit\Organization\Infrastructure\Handler;
 
 use Laminas\Diactoros\ServerRequest;
+use Mezzio\Session\Session;
+use Mezzio\Session\SessionMiddleware;
 use Packio\Application\Inertia\InertiaNotificationMessenger;
+use Packio\Application\Inertia\ValidationRedirectState;
 use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Organization\Api\Dto\OrganizationDeletionInitiationOutcome;
 use Packio\Organization\Api\Dto\OrganizationDeletionInitiationResult;
@@ -51,5 +54,38 @@ final class OrganizationSettingsDeleteHandlerTest extends TestCase
         foreach (OrganizationDeletionInitiationOutcome::cases() as $outcome) {
             yield $outcome->value => [$outcome];
         }
+    }
+
+    #[DataProvider('wrongNames')]
+    public function testWrongNameIsReportedOnTheFieldWithoutFlash(string $name): void
+    {
+        $facade = $this->createMock(OrganizationApiFacadeInterface::class);
+        $facade->expects(self::never())->method('deleteOrganizationInContextWithOutcome');
+        $testInertia   = new TestInertia();
+        $session       = new Session([]);
+        $serverRequest = new ServerRequest()->withAttribute(RequestContextAttributes::CURRENT_ORGANIZATION, new OrganizationDto('org', 'org', 'Org'))
+            ->withAttribute(RequestContextAttributes::ORGANIZATION_ACTOR_CONTEXT, new ActorContext('org', 'actor', 'owner'))
+            ->withAttribute(OrganizationDeleteRequest::class, new OrganizationDeleteRequest($name))
+            ->withAttribute(InertiaMiddleware::INERTIA_ATTRIBUTE, $testInertia)
+            ->withAttribute(SessionMiddleware::SESSION_ATTRIBUTE, $session)
+        ;
+        $response = new OrganizationSettingsDeleteHandler($facade, new InertiaNotificationMessenger())->handle($serverRequest);
+
+        self::assertSame('/organization/org/settings', $response->getHeaderLine('Location'));
+        self::assertSame([], $testInertia->flash);
+        self::assertSame(
+            [
+                'confirmation_name' => ['Type the exact organization name to confirm deletion.'],
+            ],
+            new ValidationRedirectState()->consumeErrors($serverRequest),
+        );
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function wrongNames(): iterable
+    {
+        yield 'wrong' => ['Other'];
+
+        yield 'empty' => [''];
     }
 }

@@ -45,6 +45,7 @@ final class OrganizationMembersViewQueryTest extends TestCase
         }
         $organizationInvitation = new OrganizationInvitation('org', 'target', 'token/value', expiresAt: new Chronos('2099-01-01'));
         $organizationInvitation->setIdentifier(Uuid::uuid7());
+        $organizationInvitation->setCreatedAt(new Chronos('2026-02-03T04:05:06+00:00'));
         $members = $this->createMock(OrganizationMemberRepositoryInterface::class);
         $members->expects(self::once())->method('findByOrganization')->with('org')->willReturn($memberships);
         $invitations = $this->createMock(OrganizationInvitationRepositoryInterface::class);
@@ -69,6 +70,7 @@ final class OrganizationMembersViewQueryTest extends TestCase
         self::assertSame('Unknown', $organizationMembersView->invitations[0]['invited_by']);
         self::assertSame('token/value', $organizationMembersView->invitations[0]['token']);
         self::assertSame('pending', $organizationMembersView->invitations[0]['status']);
+        self::assertSame('2026-02-03T04:05:06+00:00', $organizationMembersView->invitations[0]['created_at']);
         if (2 === count($memberships)) {
             self::assertSame('Other owner', $organizationMembersView->members[1]['display_name']);
             self::assertSame('other@example.test', $organizationMembersView->members[1]['email']);
@@ -101,6 +103,7 @@ final class OrganizationMembersViewQueryTest extends TestCase
         $organizationMember->setCreatedAt(new Chronos('2026-01-01'));
         $organizationInvitation = new OrganizationInvitation('org', 'former-member', 'invite-token');
         $organizationInvitation->setIdentifier(Uuid::uuid7());
+        $organizationInvitation->setCreatedAt(new Chronos('2026-01-01'));
         $members = $this->createMock(OrganizationMemberRepositoryInterface::class);
         $members->expects(self::once())->method('findByOrganization')->with('org')->willReturn([$organizationMember]);
         $invitations = $this->createMock(OrganizationInvitationRepositoryInterface::class);

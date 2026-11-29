@@ -409,6 +409,31 @@ final class OrganizationFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itReportsInvalidInvitationRoleOnTheRoleField(): void
+    {
+        $userDto         = $this->createVerifiedUser('owner');
+        $organizationDto = $this->createOrganization($userDto, 'invite-bad-role-' . $this->suffix());
+
+        $this->logIn($userDto->email);
+        $this->withCsrf()->post('/organization/' . $organizationDto->slug . '/invitations', [
+            'role' => 'admin',
+        ])->assertRedirect('/organization/' . $organizationDto->slug . '/members');
+
+        $testResponse = $this->get('/organization/' . $organizationDto->slug . '/members', [
+            'X-Inertia' => 'true',
+        ]);
+        $testResponse
+            ->assertStatus(200)
+            ->assertInertiaComponent('Organization/Members')
+            ->assertJsonPath('props.errors.role.0', 'Role is not in the list of acceptable values.')
+            ->assertJsonPath('props.invitations', [])
+        ;
+        $json = $testResponse->json();
+        self::assertArrayNotHasKey('error', $json['flash'] ?? []);
+        self::assertEmpty($json['flash']['toasts'] ?? []);
+    }
+
+    #[Test]
     public function itHidesInvitationLinksFromRegularMembers(): void
     {
         [$owner, $member, $organization] = $this->createOrganizationWithOwnerAndMember();
@@ -1121,6 +1146,25 @@ final class OrganizationFeatureTest extends FeatureTestCase
             '/organization/' . $organizationDto->slug . '/settings/delete',
             [
                 'confirmationName' => 'wrong',
+            ],
+        )->assertRedirect('/organization/' . $organizationDto->slug . '/settings');
+
+        /** @var OrganizationApiFacadeInterface $organizations */
+        $organizations = $this->getService(OrganizationApiFacadeInterface::class);
+        self::assertNotNull($organizations->findOrganization($organizationDto->id));
+    }
+
+    #[Test]
+    public function itRejectsEmptyConfirmationWhenDeletingOrganization(): void
+    {
+        $userDto         = $this->createVerifiedUser('owner');
+        $organizationDto = $this->createOrganization($userDto, 'delete-org-empty-' . $this->suffix());
+
+        $this->logIn($userDto->email);
+        $this->withCsrf()->post(
+            '/organization/' . $organizationDto->slug . '/settings/delete',
+            [
+                'confirmationName' => '',
             ],
         )->assertRedirect('/organization/' . $organizationDto->slug . '/settings');
 

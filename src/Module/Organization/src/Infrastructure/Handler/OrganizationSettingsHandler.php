@@ -8,6 +8,7 @@ use Common\Provider\SourceProviderMetadataCatalog;
 use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Application\Middleware\RequireExistingOrganizationMiddleware;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
+use Packio\Organization\Api\Policy\OrganizationPolicy;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -37,6 +38,7 @@ final readonly class OrganizationSettingsHandler implements RequestHandlerInterf
         private OrganizationApiFacadeInterface $organizationApiFacade,
         private SourceApiFacadeInterface $sourceApiFacade,
         private SourceProviderMetadataCatalog $sourceProviderMetadataCatalog,
+        private OrganizationPolicy $organizationPolicy,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -52,8 +54,8 @@ final readonly class OrganizationSettingsHandler implements RequestHandlerInterf
                 'anonymous_access' => $organizationDto->anonymousAccess,
                 'active'           => $organizationDto->active,
                 'created_at'       => $organizationDto->createdAt,
-                'updated_at'       => $organizationDto->updatedAt,
             ],
+            'can_manage'                        => $this->organizationPolicy->canManage($organizationDto, RequestContextAttributes::currentMembership($request)),
             'members_count'                     => $this->organizationApiFacade->membersCount($organizationDto->id),
             'source_provider_instances_enabled' => [] !== $selfHosted,
             'self_hosted_source_providers'      => $selfHosted,

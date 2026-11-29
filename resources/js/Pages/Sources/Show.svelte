@@ -19,6 +19,8 @@
   import { formatDate } from "@/lib/date";
   import type { AppPageProps } from "@/types/app";
   import { auditEventLabel } from "./auditEventLabel";
+  import { webhookStatusLabel } from "./webhookStatusLabel";
+  import WebhookDeliveriesTable from "./Partials/WebhookDeliveriesTable.svelte";
   import {
     sourceStateLabel,
     sourceStateTone,
@@ -644,7 +646,9 @@
             {#if lastDelivery}
               <p>
                 <span class="font-medium ui-title">Last delivery:</span>
-                {lastDelivery.status} at {formatDate(lastDelivery.created_at)}
+                {webhookStatusLabel(lastDelivery.status)} at {formatDate(
+                  lastDelivery.created_at,
+                )}
               </p>
             {/if}
             {#if can_manage_sources && source.supports_auto_registration && !source.webhook_registered}
@@ -818,69 +822,34 @@
           hidden={activeTab !== "deliveries"}
         >
           {#if webhook_events.length === 0}
-            <p class="text-sm ui-muted">No deliveries yet</p>
+            <p class="text-sm ui-muted">No recent deliveries</p>
           {:else}
-            <ul class="grid max-h-[33rem] gap-2 overflow-y-auto">
-              {#each webhook_events as event (event.delivery_id)}
-                <li>
-                  <InsetCard className="px-4 py-2.5 text-sm">
-                    <div class="flex items-start justify-between gap-3">
-                      <div class="min-w-0">
-                        <p class="font-medium ui-title">
-                          {event.event} · {event.status}
-                        </p>
-                        <p class="ui-muted mt-1 text-xs break-all">
-                          {event.delivery_id}
-                        </p>
-                      </div>
-                      {#if canReprocessWebhookEvent(event)}
-                        <form
-                          method="POST"
-                          action={withOrganization(
-                            `/sources/webhooks/${source.id}/${event.delivery_id}/reprocess`,
-                          )}
-                          onsubmit={(event) => {
-                            event.preventDefault();
-                            submit(
-                              event as SubmitEvent & {
-                                currentTarget: EventTarget & HTMLFormElement;
-                              },
-                            );
-                          }}
-                        >
-                          <Button
-                            className="rounded-full px-3 py-1.5 text-xs"
-                            type="submit"
-                            variant="secondary"
-                          >
-                            Reprocess
-                          </Button>
-                        </form>
-                      {/if}
-                    </div>
-                    {#if event.message}
-                      <p class="ui-muted mt-2 break-words">{event.message}</p>
-                    {/if}
-                    <p class="ui-muted mt-2 text-xs">
-                      received {formatDate(event.created_at)}
-                    </p>
-                  </InsetCard>
-                </li>
-              {/each}
-            </ul>
+            <WebhookDeliveriesTable
+              events={webhook_events}
+              canReprocess={canReprocessWebhookEvent}
+              reprocessAction={(event) =>
+                withOrganization(
+                  `/sources/webhooks/${source.id}/${event.delivery_id}/reprocess`,
+                )}
+              {submit}
+            />
           {/if}
         </div>
       {/if}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (role is tabpanel whenever tabindex is set) -->
       <div
         role={supportsWebhookProcessing ? "tabpanel" : undefined}
         id="activity-panel-audit"
         aria-labelledby={supportsWebhookProcessing
           ? "activity-tab-audit"
           : undefined}
+        tabindex={supportsWebhookProcessing ? 0 : undefined}
         hidden={activeTab !== "audit"}
       >
         {#if audit.length === 0}
-          <p class="text-sm ui-muted">No audit entries for this source yet.</p>
+          <p class="text-sm ui-muted">
+            No recent audit entries for this source.
+          </p>
         {:else}
           <ul class="grid gap-2">
             {#each audit as entry (entry.id)}

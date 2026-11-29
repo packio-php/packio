@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ConfirmationModal from "./ConfirmationModal.svelte";
+
+const field = createRawSnippet(() => ({
+  render: () => '<input id="name-field" aria-label="Name" />',
+}));
 
 describe("ConfirmationModal", () => {
   afterEach(() => {
@@ -137,5 +141,54 @@ describe("ConfirmationModal", () => {
     outside.focus();
     await fireEvent.keyDown(window, { key: "Tab" });
     expect(document.activeElement).toBe(close);
+  });
+
+  it("focuses the element matching initialFocus", async () => {
+    const { rerender } = render(ConfirmationModal, {
+      props: { open: false, children: field, initialFocus: "#name-field" },
+    });
+
+    await rerender({
+      open: true,
+      children: field,
+      initialFocus: "#name-field",
+    });
+    await tick();
+
+    expect(document.activeElement).toBe(document.getElementById("name-field"));
+  });
+
+  it("falls back to Cancel when initialFocus matches nothing", async () => {
+    const { rerender } = render(ConfirmationModal, {
+      props: { open: false },
+    });
+
+    await rerender({ open: true, initialFocus: "#missing" });
+    await tick();
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Cancel" }),
+    );
+  });
+
+  it("renders no body wrapper without children", () => {
+    render(ConfirmationModal, { props: { open: true } });
+
+    expect(document.querySelector(".min-h-0.overflow-y-auto")).toBeNull();
+  });
+
+  it("keeps the actions outside the scrollable body", () => {
+    render(ConfirmationModal, {
+      props: { open: true, children: field },
+    });
+
+    const body = document.getElementById("name-field")!.parentElement!;
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(body).not.toContainElement(
+      screen.getByRole("button", { name: "Cancel" }),
+    );
+    expect(body).not.toContainElement(
+      screen.getByRole("button", { name: "Close confirmation" }),
+    );
   });
 });

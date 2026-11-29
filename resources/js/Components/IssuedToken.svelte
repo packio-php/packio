@@ -6,10 +6,19 @@
     name: string;
     token: string;
     note: string;
+    title?: string;
+    copyLabel?: string;
     ondone: () => void;
   }
 
-  let { name, token, note, ondone }: Props = $props();
+  let {
+    name,
+    token,
+    note,
+    title,
+    copyLabel = "Copy token",
+    ondone,
+  }: Props = $props();
 
   const titleId = $props.id();
   let status = $state("");
@@ -36,14 +45,15 @@
   class="mt-6 grid gap-3 rounded-2xl border px-4 py-4 theme-border"
 >
   <p id={titleId} class="text-sm font-medium ui-title">
-    Token "{name}" created. {note}
+    {title ?? `Token "${name}" created.`}
+    {note}
   </p>
   <code class="break-all rounded-xl px-3 py-2 font-mono text-xs select-all">
     {token}
   </code>
   <div class="flex flex-wrap items-center gap-3">
     <Button type="button" variant="primary" onclick={copyToken}>
-      Copy token
+      {copyLabel}
     </Button>
     <Button type="button" variant="secondary" onclick={ondone}>Done</Button>
     <span class="text-sm ui-muted" aria-live="polite">{status}</span>

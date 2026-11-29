@@ -1,21 +1,20 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { Ellipsis } from "@lucide/svelte";
   import { apiClient, Endpoints } from "@/lib/api";
   import Button from "@/Components/ui/Button.svelte";
   import Card from "@/Components/ui/Card.svelte";
   import ConfirmationModal from "@/Components/ui/ConfirmationModal.svelte";
-  import CopyButton from "@/Components/ui/CopyButton.svelte";
-  import Select from "@/Components/ui/Select.svelte";
-  import Input from "@/Components/ui/Input.svelte";
-  import InsetCard from "@/Components/ui/InsetCard.svelte";
   import SectionHeading from "@/Components/ui/SectionHeading.svelte";
-  import FieldErrors from "@/Components/forms/FieldErrors.svelte";
-  import { hasFieldErrors } from "@/lib/validationErrors";
+  import SourceProviderInstanceDialog, {
+    authModeLabels,
+    typeLabel,
+    typeNoun,
+  } from "./SourceProviderInstanceDialog.svelte";
   import { toast } from "@/lib/toast";
   import type {
     SourceProviderInstanceDependenciesPayload,
     SourceProviderInstancePayload,
-    ValidationErrors,
   } from "@/types/pages";
 
   interface Props {
@@ -31,20 +30,6 @@
       ? providers
       : [{ key: "gitlab_self_hosted", label: "GitLab Self-Hosted" }],
   );
-  let selectedType = $state("");
-  const providerType = $derived(selectedType || types[0].key);
-  // With several types the form stays hidden until one is chosen.
-  const typeChosen = $derived(selectedType !== "" || types.length === 1);
-  const redirectUri = $derived(
-    `${appBaseUrl.replace(/\/+$/, "")}/auth/oauth/${providerType}/source-callback`,
-  );
-  function typeLabel(key: string): string {
-    return types.find((type) => type.key === key)?.label ?? key;
-  }
-  // "GitLab Self-Hosted" -> "GitLab" for sentences
-  function typeNoun(key: string): string {
-    return typeLabel(key).replace(/ Self-Hosted$/, "");
-  }
 
   type ProviderInstanceResponse = {
     instance: SourceProviderInstancePayload;
@@ -65,67 +50,35 @@
 
   let providerInstances: SourceProviderInstancePayload[] = $state([]);
   let providerInstancesLoading = $state(false);
-  let providerInstanceSaving = $state(false);
+  let loadError = $state("");
+  // undefined: closed; null: adding; an instance: editing it.
+  let dialogInstance = $state<SourceProviderInstancePayload | null | undefined>(
+    undefined,
+  );
+  let menuFor = $state("");
+  let actionError = $state<{ id: string; message: string } | null>(null);
+  let pendingDisable = $state<SourceProviderInstancePayload | null>(null);
+  let disabling = $state(false);
+  let disableError = $state("");
   let providerInstanceDeleting = $state(false);
-  let providerInstancePendingDelete: SourceProviderInstancePayload | null =
-    $state(null);
+  let deleteError = $state("");
+  let providerInstancePendingDelete =
+    $state<SourceProviderInstancePayload | null>(null);
   let providerInstanceDependencies =
     $state<SourceProviderInstanceDependenciesPayload | null>(null);
-  let providerInstanceFormElement: HTMLFormElement | null = $state(null);
-  let providerInstanceErrors: ValidationErrors = $state({});
-  let editingProviderInstanceId = $state("");
-  let providerInstanceForm = $state({
-    label: "",
-    baseUrl: "",
-    clientId: "",
-    clientSecret: "",
-    authMode: "oauth2_and_token",
-  });
-  const usesOAuth = $derived(providerInstanceForm.authMode !== "token");
-  function authModeLabel(
-    authMode: SourceProviderInstancePayload["auth_mode"],
+
+  function statusLabel(
+    status: SourceProviderInstancePayload["status"],
   ): string {
-    switch (authMode) {
-      case "oauth2":
-        return "OAuth";
-      case "token":
-        return "Manual token";
-      case "oauth2_and_token":
-        return "OAuth + token";
+    return status === "active" ? "Active" : "Disabled";
+  }
+
+  function host(baseUrl: string): string {
+    try {
+      return new URL(baseUrl).host;
+    } catch {
+      return baseUrl;
     }
-  }
-  function resetProviderInstanceForm(): void {
-    providerInstanceErrors = {};
-    editingProviderInstanceId = "";
-    selectedType = "";
-    providerInstanceForm = {
-      label: "",
-      baseUrl: "",
-      clientId: "",
-      clientSecret: "",
-      authMode: "oauth2_and_token",
-    };
-  }
-
-  async function editProviderInstance(
-    instance: SourceProviderInstancePayload,
-  ): Promise<void> {
-    providerInstanceErrors = {};
-    editingProviderInstanceId = instance.id;
-    selectedType = instance.provider_type;
-    providerInstanceForm = {
-      label: instance.label,
-      baseUrl: instance.base_url,
-      clientId: instance.client_id ?? "",
-      clientSecret: "",
-      authMode: instance.auth_mode,
-    };
-
-    await tick();
-    providerInstanceFormElement?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
   }
 
   async function loadProviderInstances(): Promise<void> {
@@ -135,6 +88,7 @@
     }
 
     providerInstancesLoading = true;
+    loadError = "";
     const result = await apiClient.get<ProviderInstancesResponse>(
       Endpoints.sources.providerInstances(org),
     );
@@ -145,66 +99,87 @@
       return;
     }
 
-    toast.error(result.error);
+    loadError = result.error;
   }
 
-  async function saveProviderInstance(): Promise<void> {
-    const org = organizationSlug;
-    if (!org || providerInstanceSaving) {
-      return;
+  function instanceSaved(saved: SourceProviderInstancePayload): void {
+    providerInstances = providerInstances.some((item) => item.id === saved.id)
+      ? providerInstances.map((item) => (item.id === saved.id ? saved : item))
+      : [...providerInstances, saved];
+    dialogInstance = undefined;
+  }
+
+  function menuTrigger(id: string): HTMLElement | null {
+    return document.querySelector<HTMLElement>(
+      `[data-instance-menu="${id}"] > button[aria-haspopup]`,
+    );
+  }
+
+  async function openMenu(id: string): Promise<void> {
+    menuFor = id;
+    await tick();
+    menuItems()[0]?.focus();
+  }
+
+  function menuItems(): HTMLElement[] {
+    return [
+      ...document.querySelectorAll<HTMLElement>(
+        `[data-instance-menu="${menuFor}"] [role="menuitem"]`,
+      ),
+    ];
+  }
+
+  // Closes the menu and puts focus back on its button, so dialogs opened from it return there.
+  function closeMenu(): void {
+    const trigger = menuTrigger(menuFor);
+    menuFor = "";
+    trigger?.focus();
+  }
+
+  function handleMenuKeydown(event: KeyboardEvent): void {
+    const items = menuItems();
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next = {
+      ArrowDown: items[(index + 1) % items.length],
+      ArrowUp: items[(index - 1 + items.length) % items.length],
+      Home: items[0],
+      End: items.at(-1),
+    }[event.key];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    } else if (event.key === "Escape") {
+      // The page has no other Escape handler while a menu is open.
+      event.preventDefault();
+      closeMenu();
+    } else if (event.key === "Tab") {
+      menuFor = "";
     }
+  }
 
-    providerInstanceSaving = true;
-    providerInstanceErrors = {};
-    const payload = {
-      providerType,
-      label: providerInstanceForm.label,
-      baseUrl: providerInstanceForm.baseUrl,
-      // Hidden OAuth fields must not send stale values in token mode.
-      // On edit the stored client ID is kept; only a new token instance sends none.
-      clientId:
-        usesOAuth || editingProviderInstanceId
-          ? providerInstanceForm.clientId
-          : "",
-      clientSecret: usesOAuth ? providerInstanceForm.clientSecret : "",
-      authMode: providerInstanceForm.authMode,
-    };
-    const result = editingProviderInstanceId
-      ? await apiClient.patch<ProviderInstanceResponse>(
-          Endpoints.sources.providerInstance(org, editingProviderInstanceId),
-          payload,
-        )
-      : await apiClient.post<ProviderInstanceResponse>(
-          Endpoints.sources.providerInstances(org),
-          payload,
-        );
-    providerInstanceSaving = false;
-
-    if (result.ok) {
-      const saved = result.data.instance;
-      providerInstances = editingProviderInstanceId
-        ? providerInstances.map((instance) =>
-            instance.id === saved.id ? saved : instance,
-          )
-        : [...providerInstances, saved];
-      resetProviderInstanceForm();
-      toast.success(`${typeNoun(saved.provider_type)} instance saved.`);
-      return;
+  function chooseAction(
+    instance: SourceProviderInstancePayload,
+    action: "toggle" | "delete",
+  ): void {
+    closeMenu();
+    actionError = null;
+    if (action === "delete") {
+      void deleteProviderInstance(instance);
+    } else if (instance.status === "active") {
+      disableError = "";
+      pendingDisable = instance;
+    } else {
+      void setProviderInstanceStatus(instance, true);
     }
-
-    const messages = (result.data as { messages?: ValidationErrors } | null)
-      ?.messages;
-    providerInstanceErrors = messages ?? {};
-    toast.error(result.error);
   }
 
   async function setProviderInstanceStatus(
     instance: SourceProviderInstancePayload,
     active: boolean,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const org = organizationSlug;
     if (!org) {
-      return;
+      return false;
     }
 
     const result = await apiClient.post<ProviderInstanceResponse>(
@@ -217,10 +192,28 @@
       providerInstances = providerInstances.map((item) =>
         item.id === instance.id ? result.data.instance : item,
       );
+      return true;
+    }
+
+    if (active) {
+      actionError = { id: instance.id, message: result.error };
+    } else {
+      disableError = result.error;
+    }
+    return false;
+  }
+
+  async function confirmDisable(): Promise<void> {
+    if (!pendingDisable || disabling) {
       return;
     }
 
-    toast.error(result.error);
+    disabling = true;
+    const done = await setProviderInstanceStatus(pendingDisable, false);
+    disabling = false;
+    if (done) {
+      pendingDisable = null;
+    }
   }
 
   async function deleteProviderInstance(
@@ -236,19 +229,17 @@
     );
 
     if (!result.ok) {
-      toast.error(result.error);
+      actionError = { id: instance.id, message: result.error };
       return;
     }
 
+    deleteError = "";
     providerInstancePendingDelete = instance;
     providerInstanceDependencies = result.data;
   }
 
   const pendingNoun = $derived(
-    typeNoun(
-      (providerInstancePendingDelete as SourceProviderInstancePayload | null)
-        ?.provider_type ?? providerType,
-    ),
+    typeNoun(types, providerInstancePendingDelete?.provider_type ?? ""),
   );
 
   function canDeleteProviderInstanceNormally(): boolean {
@@ -296,6 +287,7 @@
     }
 
     providerInstanceDeleting = true;
+    deleteError = "";
     const result = canDeleteProviderInstanceNormally()
       ? await apiClient.delete<{ deleted: boolean }>(
           Endpoints.sources.providerInstance(org, instance.id),
@@ -314,18 +306,17 @@
       providerInstances = providerInstances.filter(
         (item) => item.id !== instance.id,
       );
-      if (editingProviderInstanceId === instance.id) {
-        resetProviderInstanceForm();
-      }
       providerInstancePendingDelete = null;
       providerInstanceDependencies = null;
       if ("deleted_inactive_authorizations_count" in result.data) {
         const cleanupResult = result.data as ProviderInstanceCleanupResponse;
         toast.success(
-          `Deleted ${cleanupResult.deleted_inactive_authorizations_count} inactive authorization(s), ${cleanupResult.deleted_source_oauth_accounts_count} OAuth account(s), and the ${typeNoun(instance.provider_type)} instance.`,
+          `Deleted ${cleanupResult.deleted_inactive_authorizations_count} inactive authorization(s), ${cleanupResult.deleted_source_oauth_accounts_count} OAuth account(s), and the ${typeNoun(types, instance.provider_type)} instance.`,
         );
       } else {
-        toast.success(`${typeNoun(instance.provider_type)} instance deleted.`);
+        toast.success(
+          `${typeNoun(types, instance.provider_type)} instance deleted.`,
+        );
       }
       return;
     }
@@ -336,233 +327,193 @@
       if (dependencies) {
         providerInstanceDependencies = dependencies;
       }
-      toast.error(result.error);
+      deleteError = result.error;
     }
   }
-  // The list shows every type; the selected type only affects the form.
   $effect(() => {
     void loadProviderInstances();
   });
 </script>
 
+<svelte:document
+  onclick={(event) => {
+    if (
+      menuFor &&
+      !(event.target as Element | null)?.closest(
+        `[data-instance-menu="${menuFor}"]`,
+      )
+    ) {
+      menuFor = "";
+    }
+  }}
+/>
+
 <div class="grid gap-6">
   <Card className="rounded-[1.75rem] p-6">
-    <SectionHeading
-      eyebrow="Source provider instances"
-      title={types.length > 1
-        ? "Self-hosted instances"
-        : `${typeNoun(providerType)} self-hosted`}
-      description="Register organization instances for OAuth and token-based source access."
-      className="max-w-xl"
-    />
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <SectionHeading
+        eyebrow="Source provider instances"
+        title="Self-hosted instances"
+        description="Register organization instances for OAuth and token-based source access."
+        className="max-w-xl"
+      />
+      <Button
+        className="rounded-full px-5"
+        type="button"
+        variant="primary"
+        onclick={() => (dialogInstance = null)}
+      >
+        Add instance
+      </Button>
+    </div>
 
-    <form
-      bind:this={providerInstanceFormElement}
-      class="mt-6 grid scroll-mt-[calc(var(--admin-header-h,5rem)+1rem)] gap-4"
-      onsubmit={(event) => {
-        event.preventDefault();
-        saveProviderInstance();
-      }}
-    >
-      {#if types.length > 1}
-        <label class="grid gap-2">
-          <span class="text-sm font-medium ui-title">Instance type</span>
-          <Select
-            bind:value={selectedType}
-            name="provider_type"
-            disabled={editingProviderInstanceId !== ""}
-          >
-            <option value="" disabled>Select instance type</option>
-            {#each types as type (type.key)}
-              <option value={type.key}>{type.label}</option>
-            {/each}
-          </Select>
-        </label>
-      {/if}
-
-      {#if typeChosen}
-        <div class="grid gap-4 md:grid-cols-2">
-          <label class="grid gap-2">
-            <span class="text-sm font-medium ui-title">Label</span>
-            <Input
-              name="label"
-              bind:value={providerInstanceForm.label}
-              placeholder={`Company ${typeNoun(providerType)}`}
-              required
-            />
-          </label>
-          <label class="grid gap-2">
-            <span class="text-sm font-medium ui-title">Base URL</span>
-            <Input
-              name="base_url"
-              type="url"
-              bind:value={providerInstanceForm.baseUrl}
-              placeholder={`https://${providerType === "forgejo_self_hosted" ? "forgejo" : "gitlab"}.company.com`}
-              invalid={hasFieldErrors(providerInstanceErrors, "baseUrl")}
-              required
-            />
-            <FieldErrors errors={providerInstanceErrors} field="baseUrl" />
-          </label>
-        </div>
-
-        {#if usesOAuth}
-          <div class="grid gap-4 md:grid-cols-2">
-            <label class="grid gap-2">
-              <span class="text-sm font-medium ui-title">OAuth client ID</span>
-              <Input
-                name="client_id"
-                bind:value={providerInstanceForm.clientId}
-                autocomplete="off"
-                placeholder="Application ID"
-              />
-            </label>
-            <label class="grid gap-2">
-              <span class="text-sm font-medium ui-title">
-                OAuth client secret
-              </span>
-              <Input
-                name="client_secret"
-                type="password"
-                bind:value={providerInstanceForm.clientSecret}
-                autocomplete="off"
-                placeholder={editingProviderInstanceId
-                  ? "Leave blank to keep current secret"
-                  : "Application secret"}
-              />
-            </label>
-          </div>
-        {/if}
-
-        <label class="grid gap-2">
-          <span class="text-sm font-medium ui-title">Authorization mode</span>
-          <Select bind:value={providerInstanceForm.authMode} name="auth_mode">
-            <option value="oauth2_and_token">OAuth and manual token</option>
-            <option value="oauth2">OAuth only</option>
-            <option value="token">Manual token only</option>
-          </Select>
-        </label>
-
-        {#if usesOAuth}
-          <div class="grid gap-2">
-            <span class="text-sm font-medium ui-title">
-              OAuth redirect URI
-            </span>
-            <div
-              class="ui-code flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3"
-            >
-              <code class="min-w-0 flex-1 break-all text-xs">
-                {redirectUri}
-              </code>
-              <CopyButton value={redirectUri} label="Copy OAuth redirect URI" />
-            </div>
-            <p class="text-xs ui-muted">
-              Add this callback URL to the {typeNoun(providerType)} OAuth application
-              for every self-hosted instance.
-            </p>
-          </div>
-        {/if}
-
-        <div class="flex flex-wrap gap-3">
-          <Button
-            className="rounded-full px-5"
-            type="submit"
-            variant="primary"
-            disabled={providerInstanceSaving}
-          >
-            {providerInstanceSaving
-              ? "Saving..."
-              : editingProviderInstanceId
-                ? "Update instance"
-                : "Add instance"}
-          </Button>
-          {#if editingProviderInstanceId}
-            <Button
-              className="rounded-full px-5"
-              type="button"
-              variant="secondary"
-              onclick={resetProviderInstanceForm}
-            >
-              Cancel edit
-            </Button>
-          {/if}
-        </div>
-      {/if}
-    </form>
-
-    <div class="mt-6 grid gap-3">
+    <div class="mt-6">
       {#if providerInstancesLoading}
         <p class="text-sm ui-muted">Loading instances...</p>
+      {:else if loadError}
+        <div class="flex flex-wrap items-center gap-3" role="alert">
+          <p class="text-sm" style="color: var(--flash-error-text);">
+            {loadError}
+          </p>
+          <Button
+            className="rounded-full px-4 py-2 text-sm"
+            type="button"
+            variant="secondary"
+            onclick={loadProviderInstances}
+          >
+            Retry
+          </Button>
+        </div>
       {:else if providerInstances.length === 0}
-        <p class="text-sm ui-muted">No instances configured yet.</p>
+        <p class="text-sm ui-muted">No self-hosted instances yet</p>
       {:else}
-        {#each providerInstances as instance (instance.id)}
-          <InsetCard className="p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <p class="font-medium ui-title">{instance.label}</p>
-                  <span
-                    class={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                      instance.status === "active"
-                        ? "ui-badge-accent"
-                        : "ui-badge-muted"
-                    }`}
-                  >
-                    {instance.status}
-                  </span>
-                  <span
-                    class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
-                  >
-                    {authModeLabel(instance.auth_mode)}
-                  </span>
-                  <span
-                    class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
-                  >
-                    {typeLabel(instance.provider_type)}
-                  </span>
+        <ul
+          class="ui-inset divide-y divide-(--panel-border) rounded-2xl border theme-border"
+        >
+          {#each providerInstances as instance (instance.id)}
+            <li class="grid gap-2 px-4 py-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="truncate font-medium ui-title">{instance.label}</p>
+                  <p class="flex flex-wrap gap-x-2 text-xs ui-muted">
+                    <span class="break-all">{host(instance.base_url)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{typeLabel(types, instance.provider_type)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{statusLabel(instance.status)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{authModeLabels[instance.auth_mode]}</span>
+                  </p>
                 </div>
-                <p class="mt-1 break-all text-xs ui-muted">
-                  {instance.base_url}
+                <div class="flex shrink-0 items-center gap-2">
+                  <Button
+                    className="rounded-full px-4 py-2 text-sm"
+                    type="button"
+                    variant="secondary"
+                    onclick={() => (dialogInstance = instance)}
+                  >
+                    Edit
+                  </Button>
+                  <div class="relative" data-instance-menu={instance.id}>
+                    <Button
+                      type="button"
+                      variant="iconSmall"
+                      aria-label={`Actions for ${instance.label}`}
+                      aria-haspopup="menu"
+                      aria-expanded={menuFor === instance.id}
+                      onclick={() =>
+                        menuFor === instance.id
+                          ? (menuFor = "")
+                          : openMenu(instance.id)}
+                    >
+                      <Ellipsis
+                        aria-hidden="true"
+                        class="h-4 w-4"
+                        strokeWidth={2}
+                      />
+                    </Button>
+                    {#if menuFor === instance.id}
+                      <div
+                        class="absolute right-0 top-[calc(100%+0.4rem)] z-20 min-w-36 overflow-hidden rounded-2xl border shadow-xl"
+                        style="border-color: var(--panel-border); background-color: var(--surface);"
+                        role="menu"
+                        tabindex="-1"
+                        aria-label={`Actions for ${instance.label}`}
+                        onkeydown={handleMenuKeydown}
+                      >
+                        <button
+                          class="block w-full cursor-pointer px-4 py-2.5 text-left text-sm"
+                          type="button"
+                          role="menuitem"
+                          tabindex="-1"
+                          onclick={() => chooseAction(instance, "toggle")}
+                        >
+                          {instance.status === "active" ? "Disable" : "Enable"}
+                        </button>
+                        <button
+                          class="block w-full cursor-pointer px-4 py-2.5 text-left text-sm"
+                          style="color: var(--flash-error-text);"
+                          type="button"
+                          role="menuitem"
+                          tabindex="-1"
+                          onclick={() => chooseAction(instance, "delete")}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    {/if}
+                  </div>
+                </div>
+              </div>
+              {#if actionError?.id === instance.id}
+                <p
+                  class="text-sm"
+                  role="alert"
+                  style="color: var(--flash-error-text);"
+                >
+                  {actionError.message}
                 </p>
-              </div>
-              <div
-                class="grid w-full grid-cols-3 gap-2 sm:w-auto sm:flex sm:flex-wrap"
-              >
-                <Button
-                  className="w-full rounded-full px-2 py-2 text-sm sm:w-auto sm:px-4"
-                  type="button"
-                  variant="primary"
-                  onclick={() => editProviderInstance(instance)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  className="w-full rounded-full px-2 py-2 text-sm sm:w-auto sm:px-3"
-                  type="button"
-                  variant="secondary"
-                  onclick={() =>
-                    setProviderInstanceStatus(
-                      instance,
-                      instance.status !== "active",
-                    )}
-                >
-                  {instance.status === "active" ? "Disable" : "Enable"}
-                </Button>
-                <Button
-                  className="w-full rounded-full px-2 py-2 text-sm sm:w-auto sm:px-4"
-                  type="button"
-                  variant="danger"
-                  onclick={() => deleteProviderInstance(instance)}
-                >
-                  Delete
-                </Button>
-              </div>
-            </div>
-          </InsetCard>
-        {/each}
+              {/if}
+            </li>
+          {/each}
+        </ul>
       {/if}
     </div>
   </Card>
+
+  {#if dialogInstance !== undefined}
+    <SourceProviderInstanceDialog
+      {organizationSlug}
+      {appBaseUrl}
+      {types}
+      instance={dialogInstance}
+      onsaved={instanceSaved}
+      onclose={() => (dialogInstance = undefined)}
+    />
+  {/if}
+
+  <ConfirmationModal
+    open={pendingDisable !== null}
+    eyebrow="Self-hosted instance"
+    title="Disable instance?"
+    description="New sources and OAuth connections through this instance stop working. Existing OAuth access stops at its next token refresh and then needs reauthorization after the instance is enabled again. Sources and their settings are kept."
+    confirmLabel="Disable instance"
+    confirming={disabling}
+    onCancel={() => (pendingDisable = null)}
+    onConfirm={confirmDisable}
+  >
+    {#if pendingDisable}
+      {#if disableError}
+        <p class="text-sm" role="alert" style="color: var(--flash-error-text);">
+          {disableError}
+        </p>
+      {/if}
+      <div class="ui-inset grid gap-1 rounded-xl border p-4">
+        <p class="font-medium ui-title">{pendingDisable.label}</p>
+        <p class="break-all text-xs ui-muted">{pendingDisable.base_url}</p>
+      </div>
+    {/if}
+  </ConfirmationModal>
 
   <ConfirmationModal
     open={providerInstancePendingDelete !== null}
@@ -587,9 +538,15 @@
     onCancel={() => {
       providerInstancePendingDelete = null;
       providerInstanceDependencies = null;
+      deleteError = "";
     }}
     onConfirm={confirmDeleteProviderInstance}
   >
+    {#if deleteError}
+      <p class="text-sm" role="alert" style="color: var(--flash-error-text);">
+        {deleteError}
+      </p>
+    {/if}
     {#if providerInstancePendingDelete}
       <div class="ui-inset grid gap-2 rounded-xl border p-4">
         <p class="font-medium ui-title">
@@ -602,12 +559,12 @@
           <span
             class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
           >
-            {providerInstancePendingDelete.status}
+            {statusLabel(providerInstancePendingDelete.status)}
           </span>
           <span
             class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
           >
-            {authModeLabel(providerInstancePendingDelete.auth_mode)}
+            {authModeLabels[providerInstancePendingDelete.auth_mode]}
           </span>
         </div>
       </div>

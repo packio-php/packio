@@ -3,7 +3,7 @@
   import Button from "@/Components/ui/Button.svelte";
 
   interface Props {
-    name: string;
+    name?: string;
     token: string;
     note: string;
     title?: string;
@@ -12,7 +12,7 @@
   }
 
   let {
-    name,
+    name = "",
     token,
     note,
     title,

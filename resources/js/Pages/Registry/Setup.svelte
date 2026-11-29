@@ -2,7 +2,6 @@
   import AppShell from "@/Layouts/AppShell.svelte";
   import Card from "@/Components/ui/Card.svelte";
   import Link from "@/Components/core/Link.svelte";
-  import SectionHeading from "@/Components/ui/SectionHeading.svelte";
   import SnippetBlock from "@/Components/ui/SnippetBlock.svelte";
   import Badge from "@/Components/ui/Badge.svelte";
   import CopyButton from "@/Components/ui/CopyButton.svelte";
@@ -107,12 +106,16 @@
   <title>Setup</title>
 </svelte:head>
 
-<AppShell title="Setup" {auth}>
-  <section class="grid gap-4">
-    <SectionHeading
-      title="Composer setup"
-      description={`Install packages from ${organization?.name ?? resolvedBranding.name} with Composer.`}
-    />
+<AppShell title="Setup" {auth} width="4xl">
+  <section class="grid gap-6">
+    <div>
+      <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
+        Composer setup
+      </h2>
+      <p class="mt-2 text-sm ui-muted">
+        Install packages from {organization?.name ?? resolvedBranding.name} with Composer.
+      </p>
+    </div>
 
     <Card className="rounded-[1.9rem] p-6">
       <ol class="grid gap-6">

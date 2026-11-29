@@ -44,22 +44,25 @@ final class OrganizationMembersViewQueryTest extends IntegrationTestCase
         $handler       = $this->getService(OrganizationMembersHandler::class);
         $database      = $this->getService('dbal');
         self::assertInstanceOf(DatabaseManager::class, $database);
+        $createdAtById = [];
         foreach ([0, 1, 100] as $size) {
             for ($i = 0; $i < $size; ++$i) {
                 $user   = $users->save(new User("user-{$size}-{$i}@example.test", "User {$i}"));
                 $userId = $user->getIdentifier()->toString();
                 $members->save(OrganizationMember::join($id, $userId));
-                $invitations->save(OrganizationInvitation::invite($id, $userId));
+                $saved                                               = $invitations->save(OrganizationInvitation::invite($id, $userId));
+                $createdAtById[$saved->getIdentifier()->toString()]  = $saved->getCreatedAt()->format(DATE_ATOM);
             }
             $total   = 100 === $size ? 101 : $size;
             $inertia = $this->createMock(InertiaInterface::class);
-            $inertia->expects(self::once())->method('render')->with('Organization/Members', self::callback(static function(array $props) use ($total): bool {
+            $inertia->expects(self::once())->method('render')->with('Organization/Members', self::callback(static function(array $props) use ($total, &$createdAtById): bool {
                 self::assertCount($total, $props['members']);
                 self::assertCount($total, $props['invitations']);
                 if ($total > 0) {
                     self::assertStringContainsString('/organization/invite/orgi_', $props['invitations'][0]['accept_url']);
                     self::assertArrayNotHasKey('token', $props['invitations'][0]);
                     self::assertStringStartsWith('User ', $props['invitations'][0]['invited_by']);
+                    self::assertSame($createdAtById[$props['invitations'][0]['id']], $props['invitations'][0]['created_at']);
                     self::assertStringStartsWith('User ', $props['members'][0]['display_name']);
                 }
 

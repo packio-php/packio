@@ -9,8 +9,10 @@ use Laminas\Diactoros\Response\EmptyResponse;
 use Laminas\Diactoros\ServerRequest;
 use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
+use Packio\Organization\Api\Policy\OrganizationPolicy;
 use Packio\Organization\Infrastructure\Handler\OrganizationSettingsHandler;
 use Packio\Shared\Api\Dto\OrganizationDto;
+use Packio\Shared\Api\Dto\OrganizationMemberDto;
 use Packio\Source\Api\Dto\SourceProviderDto;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -55,12 +57,23 @@ final class OrganizationSettingsHandlerTest extends TestCase
         self::assertSame([], $none['self_hosted_source_providers']);
     }
 
+    #[Test]
+    public function exposesCanManageForOwnersOnlyAndOmitsUpdatedAt(): void
+    {
+        $owner  = $this->renderProps([], new OrganizationMemberDto('m-1', 'org-1', 'u-1', 'owner'));
+        $member = $this->renderProps([], new OrganizationMemberDto('m-2', 'org-1', 'u-2', 'member'));
+
+        self::assertTrue($owner['can_manage']);
+        self::assertFalse($member['can_manage']);
+        self::assertArrayNotHasKey('updated_at', $owner['settings']);
+    }
+
     /**
      * @param list<SourceProviderDto> $providers
      *
      * @return array<string, mixed>
      */
-    private function renderProps(array $providers): array
+    private function renderProps(array $providers, ?OrganizationMemberDto $membership = null): array
     {
         $organizationApiFacade = $this->createStub(OrganizationApiFacadeInterface::class);
         $sourceApiFacade       = $this->createStub(SourceApiFacadeInterface::class);
@@ -77,9 +90,10 @@ final class OrganizationSettingsHandlerTest extends TestCase
         $request = new ServerRequest()
             ->withAttribute(InertiaMiddleware::INERTIA_ATTRIBUTE, $inertia)
             ->withAttribute(RequestContextAttributes::CURRENT_ORGANIZATION, new OrganizationDto('org-1', 'my-org', 'My Org'))
+            ->withAttribute(RequestContextAttributes::CURRENT_MEMBERSHIP, $membership)
         ;
 
-        new OrganizationSettingsHandler($organizationApiFacade, $sourceApiFacade, new SourceProviderMetadataCatalog())->handle($request);
+        new OrganizationSettingsHandler($organizationApiFacade, $sourceApiFacade, new SourceProviderMetadataCatalog(), new OrganizationPolicy())->handle($request);
 
         return $captured;
     }

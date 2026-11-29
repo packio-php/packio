@@ -16,6 +16,7 @@
     variant = "danger",
     confirming = false,
     confirmDisabled = false,
+    initialFocus,
     onConfirm = () => {},
     onCancel = () => {},
     children,
@@ -29,6 +30,8 @@
     variant?: ConfirmVariant;
     confirming?: boolean;
     confirmDisabled?: boolean;
+    // CSS selector inside the dialog; falls back to the Cancel button.
+    initialFocus?: string;
     onConfirm?: () => void | Promise<void>;
     onCancel?: () => void;
     children?: Snippet;
@@ -46,9 +49,10 @@
 
     const previous = document.activeElement;
     void tick().then(() => {
-      actions
-        ?.querySelector<HTMLElement>('[data-variant="secondary"]')
-        ?.focus();
+      const target =
+        (initialFocus && dialog?.querySelector<HTMLElement>(initialFocus)) ||
+        actions?.querySelector<HTMLElement>('[data-variant="secondary"]');
+      target?.focus();
     });
 
     return () => {
@@ -117,10 +121,10 @@
       role="dialog"
     >
       <Card
-        className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-[1.4rem] p-0 sm:max-h-[calc(100dvh-2rem)]"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-[1.4rem] p-0 sm:max-h-[calc(100dvh-2rem)]"
       >
-        <div class="grid gap-5 p-5 sm:p-6">
-          <div class="flex items-start justify-between gap-4">
+        <div class="flex min-h-0 flex-col gap-5 p-5 sm:p-6">
+          <div class="flex shrink-0 items-start justify-between gap-4">
             <div class="min-w-0">
               {#if eyebrow}
                 <p class="ui-eyebrow">{eyebrow}</p>
@@ -147,11 +151,15 @@
             </Button>
           </div>
 
-          {@render children?.()}
+          {#if children}
+            <div class="grid min-h-0 gap-5 overflow-y-auto">
+              {@render children()}
+            </div>
+          {/if}
 
           <div
             bind:this={actions}
-            class="grid gap-3 sm:flex sm:flex-wrap sm:justify-end"
+            class="grid shrink-0 gap-3 sm:flex sm:flex-wrap sm:justify-end"
           >
             <Button
               type="button"

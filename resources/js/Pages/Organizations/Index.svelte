@@ -56,9 +56,9 @@
 <AppShell
   title={has_organizations ? "Choose organization" : "Create organization"}
   {auth}
-  flashClassName="mx-auto w-full max-w-2xl"
+  width="2xl"
 >
-  <section class="mx-auto w-full max-w-2xl">
+  <section>
     <Card className="rounded-[1.75rem] p-8">
       <SectionHeading
         eyebrow="Organizations"

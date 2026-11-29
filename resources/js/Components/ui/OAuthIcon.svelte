@@ -35,6 +35,8 @@
 {#if icon}
   <svg
     viewBox="0 0 24 24"
+    width="20"
+    height="20"
     class={className}
     aria-hidden={title ? "false" : "true"}
     role={title ? "img" : undefined}
@@ -47,6 +49,8 @@
 {:else}
   <svg
     viewBox="0 0 24 24"
+    width="20"
+    height="20"
     class={className}
     aria-hidden={title ? "false" : "true"}
     role={title ? "img" : undefined}

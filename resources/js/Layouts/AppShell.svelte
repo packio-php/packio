@@ -1,3 +1,13 @@
+<script lang="ts" module>
+  // Literal class names so Tailwind can see them.
+  const contentWidths = {
+    lg: "max-w-lg",
+    "2xl": "max-w-2xl",
+    "3xl": "max-w-3xl",
+    "4xl": "max-w-4xl",
+  } as const;
+</script>
+
 <script lang="ts">
   import AppVersionLink from "@/Components/ui/AppVersionLink.svelte";
   import { usePage } from "@inertiajs/svelte";
@@ -30,7 +40,8 @@
   interface Props {
     title?: string;
     auth?: AuthPayload;
-    flashClassName?: string;
+    /** Column width shared by the flash bar and the page content; full width when omitted. */
+    width?: keyof typeof contentWidths;
     mainClassName?: string;
     children?: import("svelte").Snippet;
   }
@@ -38,10 +49,14 @@
   let {
     title = "",
     auth = {},
-    flashClassName = "",
+    width,
     mainClassName = "mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-8",
     children,
   }: Props = $props();
+
+  let contentClass = $derived(
+    width ? `mx-auto w-full ${contentWidths[width]}` : "",
+  );
 
   let themeMode: "dark" | "light" | "system" = "system";
   let resolvedTheme: "dark" | "light" = $state(
@@ -782,10 +797,16 @@
         class="sticky z-30 bg-(--page-bg) py-[5px]"
         style={headerHeight > 0 ? `top: ${headerHeight}px` : undefined}
       >
-        <FlashMessage flash={pageFlash} className={flashClassName} />
+        <FlashMessage flash={pageFlash} className={contentClass} />
       </div>
     {/if}
-    {@render children?.()}
+    {#if width}
+      <div class={contentClass}>
+        {@render children?.()}
+      </div>
+    {:else}
+      {@render children?.()}
+    {/if}
   </main>
 
   <footer

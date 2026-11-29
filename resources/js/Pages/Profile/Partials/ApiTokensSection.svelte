@@ -9,6 +9,7 @@
   import ConfirmationModal from "@/Components/ui/ConfirmationModal.svelte";
   import FieldErrors from "@/Components/forms/FieldErrors.svelte";
   import Input from "@/Components/ui/Input.svelte";
+  import IssuedToken from "@/Components/IssuedToken.svelte";
   import InsetCard from "@/Components/ui/InsetCard.svelte";
   import SectionHeading from "@/Components/ui/SectionHeading.svelte";
   import Select from "@/Components/ui/Select.svelte";
@@ -21,7 +22,6 @@
     ProfilePayload,
     ValidationErrors,
   } from "@/types/pages";
-  import IssuedApiToken from "./IssuedApiToken.svelte";
 
   interface Props {
     profile?: ProfilePayload | null;
@@ -368,11 +368,14 @@
     {/if}
 
     {#if issued && issued.token !== dismissedToken}
-      <IssuedApiToken
-        name={issued.name}
-        token={issued.token}
-        ondone={() => dismissIssued(issued.token)}
-      />
+      {#key issued.token}
+        <IssuedToken
+          note="It is shown only once."
+          name={issued.name}
+          token={issued.token}
+          ondone={() => dismissIssued(issued.token)}
+        />
+      {/key}
     {/if}
 
     <div class="mt-6 grid gap-3">

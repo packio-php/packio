@@ -5,11 +5,13 @@
   interface Props {
     name: string;
     token: string;
+    note: string;
     ondone: () => void;
   }
 
-  let { name, token, ondone }: Props = $props();
+  let { name, token, note, ondone }: Props = $props();
 
+  const titleId = $props.id();
   let status = $state("");
   let container: HTMLDivElement;
 
@@ -30,11 +32,11 @@
   bind:this={container}
   tabindex="-1"
   role="group"
-  aria-labelledby="issued-api-token-title"
+  aria-labelledby={titleId}
   class="mt-6 grid gap-3 rounded-2xl border px-4 py-4 theme-border"
 >
-  <p id="issued-api-token-title" class="text-sm font-medium ui-title">
-    Token "{name}" created. It is shown only once.
+  <p id={titleId} class="text-sm font-medium ui-title">
+    Token "{name}" created. {note}
   </p>
   <code class="break-all rounded-xl px-3 py-2 font-mono text-xs select-all">
     {token}

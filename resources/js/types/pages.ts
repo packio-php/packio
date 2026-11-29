@@ -525,6 +525,7 @@ export interface PackageReleasePayload {
 }
 
 export interface RegistryTokenPayload {
+  can_revoke?: boolean;
   created_at: string;
   id: string;
   last_used_at?: string | null;

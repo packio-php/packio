@@ -563,7 +563,7 @@ return [
         ],
         RegistryTokenIssueHandler::class                        => [
             IdentityApiFacadeInterface::class,
-            InertiaNotificationMessenger::class,
+            ValidationRedirectState::class,
         ],
         RegistryTokenRevokeHandler::class                       => [
             IdentityApiFacadeInterface::class,

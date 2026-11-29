@@ -41,9 +41,10 @@ final readonly class RegistryTokensHandler implements RequestHandlerInterface
         $organizationDto = RequestContextAttributes::requireCurrentOrganization($request);
         $membership      = RequestContextAttributes::currentMembership($request);
         $canManageTokens = $this->organizationPolicy->canManage($organizationDto, $membership);
+        $currentUserId   = RequestContextAttributes::currentUserId($request);
 
         $tokens = array_map(
-            fn (RegistryAccessTokenDto $registryAccessTokenDto): array => $this->tokenPayload($registryAccessTokenDto, $canManageTokens),
+            fn (RegistryAccessTokenDto $registryAccessTokenDto): array => $this->tokenPayload($registryAccessTokenDto, $canManageTokens, $currentUserId),
             $this->identityApiFacade->registryAccessTokensForOrganization($organizationDto->id),
         );
 
@@ -66,10 +67,11 @@ final readonly class RegistryTokensHandler implements RequestHandlerInterface
      *     created_at: string,
      *     last_used_at: string,
      *     masked_token: string,
-     *     plain_token: null|string
+     *     plain_token: null|string,
+     *     can_revoke: bool
      * }
      */
-    private function tokenPayload(RegistryAccessTokenDto $registryAccessTokenDto, bool $revealPlainToken): array
+    private function tokenPayload(RegistryAccessTokenDto $registryAccessTokenDto, bool $canManageTokens, ?string $currentUserId): array
     {
         return [
             'id'           => $registryAccessTokenDto->id,
@@ -79,7 +81,9 @@ final readonly class RegistryTokensHandler implements RequestHandlerInterface
             'last_used_at' => $registryAccessTokenDto->lastUsedAt,
             'masked_token' => $registryAccessTokenDto->maskedToken,
             // Only owners may copy a stored token; members see the masked value.
-            'plain_token'  => $revealPlainToken ? $registryAccessTokenDto->plainToken : null,
+            'plain_token'  => $canManageTokens ? $registryAccessTokenDto->plainToken : null,
+            // Backend revokes only the issuer's own tokens.
+            'can_revoke'   => $canManageTokens && null !== $currentUserId && $registryAccessTokenDto->ownerUserId === $currentUserId,
         ];
     }
 }

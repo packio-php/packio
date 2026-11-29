@@ -222,6 +222,26 @@ describe("AppShell", () => {
     }
   });
 
+  it("gives the flash message and the content the same column width", () => {
+    Object.assign(page, { flash: { success: "Saved" } });
+
+    try {
+      const { container } = render(AppShell, {
+        props: { title: "Members", auth, width: "4xl" },
+      });
+
+      const flash = container.querySelector(".flash-message");
+      expect(flash).toHaveClass("mx-auto", "w-full", "max-w-4xl");
+      expect(flash?.parentElement?.nextElementSibling).toHaveClass(
+        "mx-auto",
+        "w-full",
+        "max-w-4xl",
+      );
+    } finally {
+      delete (page as unknown as { flash?: unknown }).flash;
+    }
+  });
+
   it("offsets anchored sections by the header and the sticky flash bar", async () => {
     // Report fixed sizes: 60px header, 50px flash bar.
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(

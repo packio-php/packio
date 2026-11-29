@@ -91,12 +91,8 @@
   <title>Forgot password</title>
 </svelte:head>
 
-<AppShell
-  title="Forgot password"
-  {auth}
-  flashClassName="mx-auto w-full max-w-lg"
->
-  <section class="mx-auto grid w-full max-w-lg gap-6">
+<AppShell title="Forgot password" {auth} width="lg">
+  <section class="grid gap-6">
     <Card className="w-full rounded-[1.75rem] p-8">
       <SectionHeading
         eyebrow="Account"

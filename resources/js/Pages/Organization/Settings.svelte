@@ -114,8 +114,8 @@
   <title>Organization settings</title>
 </svelte:head>
 
-<AppShell title="Organization settings" {auth}>
-  <div class="mx-auto grid w-full max-w-4xl gap-6">
+<AppShell title="Organization settings" {auth} width="4xl">
+  <div class="grid gap-6">
     <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
       Organization settings
     </h2>

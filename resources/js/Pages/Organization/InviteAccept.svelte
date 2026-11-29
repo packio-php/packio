@@ -40,8 +40,8 @@
   <title>Accept Invitation</title>
 </svelte:head>
 
-<AppShell title="Accept Invitation" {auth}>
-  <section class="mx-auto grid max-w-3xl gap-6">
+<AppShell title="Accept Invitation" {auth} width="3xl">
+  <section class="grid gap-6">
     <Card className="rounded-[1.75rem] p-8">
       <SectionHeading
         eyebrow="Organization invitation"

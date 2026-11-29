@@ -146,8 +146,8 @@
   <title>Register</title>
 </svelte:head>
 
-<AppShell title="Register" {auth} flashClassName="mx-auto w-full max-w-lg">
-  <section class="mx-auto grid w-full max-w-lg gap-6">
+<AppShell title="Register" {auth} width="lg">
+  <section class="grid gap-6">
     <Card className="w-full rounded-[1.75rem] p-8">
       {#if registration_open && enabledProviders.length > 0}
         <div class="flex gap-2">

@@ -119,6 +119,8 @@ EXPOSE 80
 FROM app-runtime AS dev
 
 USER root
+# HOME is the mounted checkout; keep Composer's cache out of it.
+ENV COMPOSER_HOME=/tmp/composer
 COPY --from=composer:2.8 /usr/bin/composer /usr/local/bin/composer
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git openssh-client unzip \

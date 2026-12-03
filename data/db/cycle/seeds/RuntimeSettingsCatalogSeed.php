@@ -20,6 +20,7 @@ final class RuntimeSettingsCatalogSeed implements SeedInterface
      */
     private const array SETTING_KEYS = [
         'identity.registration_open',
+        'identity.sign_in_geolocation',
         'api.docs.public',
         'http.cors.enabled',
         'source.providers.github.enabled',

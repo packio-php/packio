@@ -74,6 +74,36 @@ final class UserSignInRepositoryTest extends IntegrationTestCase
         self::assertCount(1, $this->repository()->recentByUserUuid($user, 10));
     }
 
+    #[Test]
+    public function itFindsASignInByIdAndStoresItsGeolocation(): void
+    {
+        $signIn = new UserSignIn(Uuid::uuid7()->toString(), 'password');
+        $this->repository()->save($signIn);
+        $id = $signIn->getIdentifier()->toString();
+
+        $found = $this->repository()->findById($id);
+        self::assertInstanceOf(UserSignIn::class, $found);
+        self::assertNull($found->geolocation());
+
+        $geolocation = [
+            'country_code' => 'DE',
+            'city'         => 'Berlin',
+            'asn'          => '3320',
+        ];
+        $found->locate($geolocation);
+        $this->repository()->save($found);
+
+        $reloaded = $this->repository()->findById($id);
+        self::assertInstanceOf(UserSignIn::class, $reloaded);
+        self::assertSame($geolocation, $reloaded->geolocation());
+    }
+
+    #[Test]
+    public function itReturnsNullForAnUnknownSignInId(): void
+    {
+        self::assertNull($this->repository()->findById(Uuid::uuid7()->toString()));
+    }
+
     private function repository(): UserSignInRepositoryInterface
     {
         $repository = $this->getService(UserSignInRepositoryInterface::class);

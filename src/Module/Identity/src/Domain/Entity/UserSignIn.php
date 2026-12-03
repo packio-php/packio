@@ -13,6 +13,9 @@ class UserSignIn implements EntityInterface
     use HasUuidIdentifierTrait;
     use HasChronosCreateTrait;
 
+    /** @var null|array<string, mixed> */
+    private ?array $geolocation = null;
+
     public function __construct(
         private readonly string $userUuid = '',
         private readonly string $method = '',
@@ -39,5 +42,17 @@ class UserSignIn implements EntityInterface
     public function userAgent(): ?string
     {
         return $this->userAgent;
+    }
+
+    /** @return null|array<string, mixed> */
+    public function geolocation(): ?array
+    {
+        return $this->geolocation;
+    }
+
+    /** @param array<string, mixed> $geolocation */
+    public function locate(array $geolocation): void
+    {
+        $this->geolocation = $geolocation;
     }
 }

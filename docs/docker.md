@@ -323,7 +323,7 @@ In the development Compose, the `workers` container runs RoadRunner with `config
 | `EMAIL_VERIFICATION_CLEANUP_INTERVAL_SECONDS` | `3600` seconds | Expired verification-code cleanup interval |
 | `PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS` | `3600` seconds | Password-reset cleanup interval |
 | `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` | `86400` seconds | Source OAuth maintenance interval |
-| `IP_GEO_ENABLED` | `false` | Look up sign-in IP locations in the queue workers; see [ENV.md](../ENV.md#ip-geolocation) |
+| `IP_GEO_ENABLED` | `false` | Look up sign-in IP locations in the background; see [ENV.md](../ENV.md#ip-geolocation) |
 | `IP_GEO_API_KEY` | empty | Optional ip-geo.info API key; empty uses the guest limit of 10 requests per minute |
 | `IP_GEO_BASE_URL` | `https://ip-geo.info` | ip-geo.info API base URL |
 

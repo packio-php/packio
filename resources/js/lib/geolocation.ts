@@ -14,7 +14,7 @@ export function describeGeolocation(geo: SignInGeolocation | null): string {
   // Without a country name the bare code stands on its own.
   const where = geo.country
     ? `${place} ${code}`.trim()
-    : [place.replace(/, $/, ""), geo.country_code].filter(Boolean).join(", ");
+    : [place, geo.country_code].filter(Boolean).join(", ");
 
   return [where, geo.isp, geo.asn ? `AS${geo.asn}` : ""]
     .filter(Boolean)

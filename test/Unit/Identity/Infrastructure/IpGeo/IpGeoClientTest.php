@@ -19,6 +19,7 @@ use RuntimeException;
 use Throwable;
 
 use function json_encode;
+use function rawurldecode;
 use function str_repeat;
 use function time;
 
@@ -159,8 +160,11 @@ final class IpGeoClientTest extends TestCase
 
     /** @param array<string, string> $headers */
     #[DataProvider('rateLimits')]
-    public function testRateLimited(array $headers, int $expectedMin, int $expectedMax): void
+    public function testRateLimited(array $headers, ?int $resetOffset, int $expectedMin, int $expectedMax): void
     {
+        if (null !== $resetOffset) {
+            $headers['X-RateLimit-Reset'] = (string) (time() + $resetOffset);
+        }
         $seconds = $this->client([new Response(429, $headers)])->lookup(self::IP)->retryAfterSeconds();
 
         self::assertNotNull($seconds);
@@ -168,28 +172,43 @@ final class IpGeoClientTest extends TestCase
         self::assertLessThanOrEqual($expectedMax, $seconds);
     }
 
-    /** @return iterable<string, array{array<string, string>, int, int}> */
+    /** @return iterable<string, array{array<string, string>, null|int, int, int}> */
     public static function rateLimits(): iterable
     {
         yield 'retry-after' => [[
-            'Retry-After'       => '37',
-            'X-RateLimit-Reset' => (string) (time() + 500),
-        ], 37, 37];
+            'Retry-After' => '37',
+        ], 500, 37, 37];
 
-        yield 'rate limit reset' => [[
-            'X-RateLimit-Reset' => (string) (time() + 120),
-        ], 115, 120];
+        yield 'rate limit reset' => [[], 120, 115, 120];
 
-        yield 'reset in the past' => [[
-            'X-RateLimit-Reset' => (string) (time() - 30),
-        ], 1, 1];
+        yield 'reset in the past' => [[], -30, 1, 1];
 
         yield 'non-numeric retry-after falls through' => [[
-            'Retry-After'       => 'Wed, 21 Oct 2026 07:28:00 GMT',
-            'X-RateLimit-Reset' => (string) (time() + 120),
-        ], 115, 120];
+            'Retry-After' => 'Wed, 21 Oct 2026 07:28:00 GMT',
+        ], 120, 115, 120];
 
-        yield 'no headers' => [[], 60, 60];
+        yield 'no headers' => [[], null, 60, 60];
+    }
+
+    public function testMalformedBaseUrlThrowsAFixedMessageWithoutTheIp(): void
+    {
+        try {
+            $this->client([], 'http://:80')->lookup(self::IP);
+            self::fail('Expected an exception.');
+        } catch (RuntimeException $runtimeException) {
+            self::assertSame('IP geolocation lookup failed.', $runtimeException->getMessage());
+        }
+    }
+
+    public function testIpv6ResponseIsMatchedByNormalizedAddress(): void
+    {
+        $ip = '2a00:1450:4001:0829:0000:0000:0000:200e';
+        $this->client([new Response(200, [], (string) json_encode([
+            'ip'       => '2A00:1450:4001:829::200E',
+            'location' => (object) [],
+        ]))])->lookup($ip);
+
+        self::assertSame('/api/geo-ip/' . $ip, rawurldecode($this->lastRequest()->getUri()->getPath()));
     }
 
     #[DataProvider('failures')]

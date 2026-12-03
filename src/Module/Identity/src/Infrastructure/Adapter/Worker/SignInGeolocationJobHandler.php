@@ -66,6 +66,10 @@ final readonly class SignInGeolocationJobHandler implements JobHandlerInterface
             return JobResult::deferred($retryAfter);
         }
 
-        return JobResult::failure('IP geolocation API key was rejected.', shouldRetry: false);
+        if ($ipGeoLookup->isUnauthorized()) {
+            return JobResult::failure('IP geolocation API key was rejected.', shouldRetry: false);
+        }
+
+        return JobResult::failure('IP geolocation lookup failed.');
     }
 }

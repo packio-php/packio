@@ -6,11 +6,13 @@ namespace Packio\Identity\Infrastructure\IpGeo;
 
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
+use InvalidArgumentException;
 use JsonException;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 use function ctype_digit;
+use function inet_pton;
 use function is_array;
 use function is_int;
 use function is_string;
@@ -58,7 +60,8 @@ final readonly class IpGeoClient
                 'headers'     => $headers,
                 'http_errors' => false,
             ]);
-        } catch (GuzzleException) {
+            // A malformed base URL throws InvalidArgumentException whose message carries the URI, and so the IP.
+        } catch (GuzzleException|InvalidArgumentException) {
             throw new RuntimeException(self::FAILURE);
         }
 
@@ -78,7 +81,7 @@ final readonly class IpGeoClient
         } catch (JsonException) {
             throw new RuntimeException(self::FAILURE);
         }
-        if (! is_array($body) || ($body['ip'] ?? null) !== $ip || ! is_array($body['location'] ?? null)) {
+        if (! is_array($body) || ! $this->sameIp($body['ip'] ?? null, $ip) || ! is_array($body['location'] ?? null)) {
             throw new RuntimeException(self::FAILURE);
         }
         $location = $body['location'];
@@ -106,6 +109,16 @@ final readonly class IpGeoClient
         }
 
         return $geolocation;
+    }
+
+    private function sameIp(mixed $responseIp, string $ip): bool
+    {
+        if (! is_string($responseIp)) {
+            return false;
+        }
+        $expected = @inet_pton($ip);
+
+        return false !== $expected && @inet_pton($responseIp) === $expected;
     }
 
     private function text(mixed $value): ?string

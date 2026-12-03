@@ -13,6 +13,9 @@ final class RecordingUserSignInRepository implements UserSignInRepositoryInterfa
     /** @var list<UserSignIn> */
     public array $saved = [];
 
+    /** @var array<string, UserSignIn> returned by findById() */
+    public array $stored = [];
+
     public function save(UserSignIn $userSignIn): void
     {
         $this->saved[] = $userSignIn;
@@ -20,7 +23,7 @@ final class RecordingUserSignInRepository implements UserSignInRepositoryInterfa
 
     public function findById(string $id): ?UserSignIn
     {
-        return null;
+        return $this->stored[$id] ?? null;
     }
 
     public function recentByUserUuid(string $userUuid, int $limit): array

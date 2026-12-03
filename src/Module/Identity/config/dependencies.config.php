@@ -8,6 +8,7 @@ use Common\Mail\MailerInterface;
 use Common\Provider\SourceProviderMetadataCatalog;
 use Common\Security\SecretEncryptorInterface;
 use Cycle\ORM\ORMInterface;
+use GuzzleHttp\ClientInterface;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
 use Packio\Application\Inertia\InertiaNotificationMessenger;
@@ -55,6 +56,7 @@ use Packio\Identity\Domain\Repository\UserSignInRepositoryInterface;
 use Packio\Identity\Infrastructure\Adapter\RegistrationPolicyAdapter;
 use Packio\Identity\Infrastructure\Adapter\Worker\AuthMailJobHandler;
 use Packio\Identity\Infrastructure\Adapter\Worker\AuthMailQueueAdapter;
+use Packio\Identity\Infrastructure\Adapter\Worker\SignInGeolocationJobHandler;
 use Packio\Identity\Infrastructure\Authentication\ApiAccessTokenStorage;
 use Packio\Identity\Infrastructure\Authentication\ApiAccessTokenUsageRecordingActorProvider;
 use Packio\Identity\Infrastructure\Authentication\DatabaseUserActorProvider;
@@ -96,6 +98,7 @@ use Packio\Identity\Infrastructure\Handler\RegistryTokensHandler;
 use Packio\Identity\Infrastructure\Handler\ResetPasswordHandler;
 use Packio\Identity\Infrastructure\Handler\ResetPasswordPageHandler;
 use Packio\Identity\Infrastructure\Handler\SourceOAuthPopupRenderer;
+use Packio\Identity\Infrastructure\IpGeo\IpGeoClient;
 use Packio\Identity\Infrastructure\Mail\AuthEmailTemplateRenderer;
 use Packio\Identity\Infrastructure\OAuth\Client\BitbucketOAuthClient;
 use Packio\Identity\Infrastructure\OAuth\Client\CodebergOAuthClient;
@@ -169,6 +172,8 @@ return [
             AuthMailQueueAdapter::class                             => ConfigAbstractFactory::class,
             AuthEmailTemplateRenderer::class                        => ConfigAbstractFactory::class,
             AuthMailJobHandler::class                               => ConfigAbstractFactory::class,
+            SignInGeolocationJobHandler::class                      => ConfigAbstractFactory::class,
+            IpGeoClient::class                                      => ConfigAbstractFactory::class,
             PasswordResetWorkflow::class                            => ConfigAbstractFactory::class,
             RegistrationWorkflow::class                             => ConfigAbstractFactory::class,
             RegistrationPolicyAdapter::class                        => ConfigAbstractFactory::class,
@@ -277,6 +282,8 @@ return [
         AuthMailQueueAdapter::class                             => [JobApiFacadeInterface::class, SecretEncryptorInterface::class],
         AuthEmailTemplateRenderer::class                        => [BrandingConfig::class],
         AuthMailJobHandler::class                               => [SecretEncryptorInterface::class, EmailVerificationService::class, PasswordResetService::class],
+        SignInGeolocationJobHandler::class                      => [ProjectSettingsApiFacadeInterface::class, 'config.ip_geo.enabled', UserSignInRepositoryInterface::class, IpGeoClient::class],
+        IpGeoClient::class                                      => [ClientInterface::class, 'config.ip_geo.base_url', 'config.ip_geo.api_key'],
         PasswordResetWorkflow::class                            => [PasswordResetService::class, PasswordResetTokenRepositoryInterface::class, UserRepositoryInterface::class, PasswordValidator::class],
         RegistrationWorkflow::class                             => [RegistrationPolicyPort::class, IdentityCommandService::class, VerificationDispatch::class],
         RegistrationPolicyAdapter::class                        => [ProjectSettingsApiFacadeInterface::class, OrganizationApiFacadeInterface::class],
@@ -654,7 +661,8 @@ return [
     ],
     'worker'                     => [
         'job_handlers' => [
-            AuthMailQueueAdapter::TYPE => AuthMailJobHandler::class,
+            AuthMailQueueAdapter::TYPE        => AuthMailJobHandler::class,
+            SignInGeolocationJobHandler::TYPE => SignInGeolocationJobHandler::class,
         ],
     ],
 ];

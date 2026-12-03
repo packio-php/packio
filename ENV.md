@@ -102,6 +102,16 @@ variables (`WORKER_*`, `RR_*`, `PACKIO_WORKER_NUM`, `HTTP_PORT`, `PACKIO_DOCKER_
 | `TURNSTILE_VALIDATE_HOSTNAME` | `true` | Check the hostname in the verification response |
 | `TURNSTILE_VERIFY_URL` | `https://challenges.cloudflare.com/turnstile/v0/siteverify` | Turnstile verification endpoint |
 
+### IP geolocation
+
+Enabling IP geolocation sends sign-in IP addresses to ip-geo.info; the admin Settings page can override it with the `identity.sign_in_geolocation` runtime setting.
+
+| Variable | Default | Description |
+|---|---|---|
+| `IP_GEO_ENABLED` | `false` | Look up the location of sign-in IP addresses for sign-in history |
+| `IP_GEO_API_KEY` | `""` | Optional ip-geo.info API key; empty uses the guest limit of 10 requests per minute |
+| `IP_GEO_BASE_URL` | `https://ip-geo.info` | ip-geo.info API base URL |
+
 ## Logging
 
 ```json

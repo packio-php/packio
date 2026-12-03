@@ -292,7 +292,7 @@ return [
         OAuthContinuationWorkflow::class                        => [OAuthCallbackUseCase::class, UserRepositoryInterface::class, EmailVerificationService::class, VerificationDispatch::class, OAuthCallbackTransaction::class],
         VerificationDispatch::class                             => [EventDispatcherInterface::class, LoggerInterface::class],
         BrowserOAuthWorkflow::class                             => [OAuthProviderInterface::class, OAuthCallbackUseCase::class],
-        SignInRecorder::class                                   => [UserSignInRepositoryInterface::class, ClientIpResolverInterface::class, LoggerInterface::class],
+        SignInRecorder::class                                   => [UserSignInRepositoryInterface::class, ClientIpResolverInterface::class, LoggerInterface::class, JobApiFacadeInterface::class, ProjectSettingsApiFacadeInterface::class, 'config.ip_geo.enabled'],
         OAuthOutcomePresenter::class                            => [AuthManagerInterface::class, OAuthSessionContext::class, PendingEmailVerificationSession::class, InertiaNotificationMessenger::class, IdentityQueryService::class],
         // --- Domain services ---
         ApiAccessTokenHasher::class                             => [

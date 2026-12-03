@@ -13,6 +13,7 @@ describe("SignInHistoryList", () => {
             method_label: "GitHub",
             occurred_at: "2026-11-22T10:00:00Z",
             ip: "203.0.113.5",
+            geolocation: null,
             user_agent:
               "Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
           },
@@ -35,6 +36,7 @@ describe("SignInHistoryList", () => {
             method_label: "Password",
             occurred_at: "2026-11-22T10:00:00Z",
             ip: null,
+            geolocation: null,
             user_agent: null,
           },
         ],
@@ -60,6 +62,7 @@ describe("SignInHistoryList", () => {
           method_label: "Password",
           occurred_at: "2026-11-22T10:00:00Z",
           ip: null,
+          geolocation: null,
           user_agent: null,
         })),
       },
@@ -69,5 +72,35 @@ describe("SignInHistoryList", () => {
     expect(screen.getAllByText(`Local time (${zone})`)).toHaveLength(1);
     // narrow screens scroll the table sideways instead of wrapping cells
     expect(container.querySelector("table")).toHaveClass("whitespace-nowrap");
+  });
+
+  it("shows the place as a tooltip on the IP only when known", () => {
+    const entry = {
+      id: "1",
+      method: "password",
+      method_label: "Password",
+      occurred_at: "2026-11-22T10:00:00Z",
+      ip: "203.0.113.5",
+      user_agent: null,
+    };
+    render(SignInHistoryList, {
+      props: {
+        entries: [
+          {
+            ...entry,
+            id: "a",
+            geolocation: { city: "Riga", country: "Latvia" },
+          },
+          { ...entry, id: "b", ip: "203.0.113.6", geolocation: null },
+          { ...entry, id: "c", ip: "203.0.113.7", geolocation: {} },
+        ],
+      },
+    });
+
+    const located = screen.getByText("203.0.113.5");
+    expect(located).toHaveAttribute("title", "Riga, Latvia");
+    expect(located.textContent?.trim()).toBe("203.0.113.5");
+    expect(screen.getByText("203.0.113.6")).not.toHaveAttribute("title");
+    expect(screen.getByText("203.0.113.7")).not.toHaveAttribute("title");
   });
 });

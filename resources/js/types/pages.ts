@@ -348,7 +348,17 @@ export interface ApiAccessTokenPayload {
   updated_at?: string | null;
 }
 
+export interface SignInGeolocation {
+  asn?: string;
+  city?: string;
+  country?: string;
+  country_code?: string;
+  isp?: string;
+  region?: string;
+}
+
 export interface SignInHistoryEntry {
+  geolocation: SignInGeolocation | null;
   id: string;
   ip: string | null;
   method: string;

@@ -33,6 +33,37 @@ use function count;
 final class JobProcessorTest extends TestCase
 {
     #[Test]
+    public function deferredResultReschedulesTheJobWithoutSpendingAttemptsOrReportingFailure(): void
+    {
+        $inMemoryJobRepository = new InMemoryJobRepository();
+        $logger                = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method(self::anything());
+
+        $job = Job::schedule('org-1', 'test.defer', [], maxAttempts: 2);
+        $job->setIdentifier(Uuid::uuid7());
+
+        $jobProcessor = new JobProcessor($inMemoryJobRepository, new InMemoryJobLogRepository(), $logger);
+        $jobProcessor->registerHandler('test.defer', new class implements JobHandlerInterface {
+            public function handle(array $payload, JobLoggerInterface $jobLogger): JobResult
+            {
+                return JobResult::deferred(30);
+            }
+        });
+
+        for ($i = 0; $i < 10; ++$i) {
+            $job->markRunning('worker-1');
+            $jobProcessor->process($job);
+
+            self::assertSame(Job::STATUS_PENDING, $job->status());
+            self::assertSame(0, $job->attemptCount());
+            self::assertNull($job->errorMessage());
+            self::assertTrue($job->canRetry());
+        }
+
+        self::assertEqualsWithDelta(Chronos::now()->getTimestamp() + 30, $job->scheduledAt()?->getTimestamp(), 2);
+    }
+
+    #[Test]
     public function restartRequiredFailureRemainsExecutableAfterTheAttemptBudgetIsExhausted(): void
     {
         $inMemoryJobRepository    = new InMemoryJobRepository();

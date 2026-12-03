@@ -12,6 +12,7 @@ use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 use function ctype_digit;
+use function filter_var;
 use function inet_pton;
 use function is_array;
 use function is_int;
@@ -21,7 +22,6 @@ use function max;
 use function mb_substr;
 use function preg_match;
 use function preg_replace;
-use function rawurlencode;
 use function rtrim;
 use function time;
 use function trim;
@@ -55,8 +55,13 @@ final readonly class IpGeoClient
             $headers['Authorization'] = 'Bearer ' . trim($this->apiKey);
         }
 
+        // The IP goes into the path unencoded (ip-geo.info does not decode %3A), so only a valid IP may pass.
+        if (false === filter_var($ip, FILTER_VALIDATE_IP)) {
+            throw new RuntimeException(self::FAILURE);
+        }
+
         try {
-            $response = $this->httpClient->request('GET', rtrim($this->baseUrl, '/') . '/api/geo-ip/' . rawurlencode($ip), [
+            $response = $this->httpClient->request('GET', rtrim($this->baseUrl, '/') . '/api/geo-ip/' . $ip, [
                 'headers'     => $headers,
                 'http_errors' => false,
             ]);

@@ -19,7 +19,6 @@ use RuntimeException;
 use Throwable;
 
 use function json_encode;
-use function rawurldecode;
 use function str_repeat;
 use function time;
 
@@ -200,6 +199,18 @@ final class IpGeoClientTest extends TestCase
         }
     }
 
+    public function testNonIpInputIsRejectedWithoutARequest(): void
+    {
+        $client = $this->client([]);
+
+        try {
+            $client->lookup('87.110.0.1/../admin');
+            self::fail('Expected an exception.');
+        } catch (RuntimeException $runtimeException) {
+            self::assertSame('IP geolocation lookup failed.', $runtimeException->getMessage());
+        }
+    }
+
     public function testIpv6ResponseIsMatchedByNormalizedAddress(): void
     {
         $ip = '2a00:1450:4001:0829:0000:0000:0000:200e';
@@ -208,7 +219,8 @@ final class IpGeoClientTest extends TestCase
             'location' => (object) [],
         ]))])->lookup($ip);
 
-        self::assertSame('/api/geo-ip/' . $ip, rawurldecode($this->lastRequest()->getUri()->getPath()));
+        // ip-geo.info does not decode %3A, so IPv6 colons must stay literal in the path.
+        self::assertSame('/api/geo-ip/' . $ip, $this->lastRequest()->getUri()->getPath());
     }
 
     #[DataProvider('failures')]

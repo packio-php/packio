@@ -7,6 +7,7 @@ namespace PackioTest\Integration\Identity\Infrastructure\Persistence\Cycle;
 use Cake\Chronos\Chronos;
 use Cycle\Database\DatabaseInterface;
 use Cycle\Database\DatabaseProviderInterface;
+use Cycle\ORM\ORMInterface;
 use Packio\Identity\Domain\Entity\UserSignIn;
 use Packio\Identity\Domain\Repository\UserSignInRepositoryInterface;
 use PackioTest\Support\Base\IntegrationTestCase;
@@ -72,6 +73,52 @@ final class UserSignInRepositoryTest extends IntegrationTestCase
 
         self::assertSame(1, $this->repository()->deleteOlderThan(Chronos::now('UTC')->subDays(90)));
         self::assertCount(1, $this->repository()->recentByUserUuid($user, 10));
+    }
+
+    #[Test]
+    public function itFindsASignInByIdAndStoresItsGeolocation(): void
+    {
+        $signIn = new UserSignIn(Uuid::uuid7()->toString(), 'password');
+        $this->repository()->save($signIn);
+        $id = $signIn->getIdentifier()->toString();
+
+        $found = $this->reload($id, $signIn);
+        self::assertNull($found->geolocation());
+
+        $geolocation = [
+            'country_code' => 'DE',
+            'city'         => 'Berlin',
+            'asn'          => '3320',
+        ];
+        $found->locate($geolocation);
+        $this->repository()->save($found);
+        self::assertSame($geolocation, $this->reload($id, $found)->geolocation());
+
+        // An empty array means "the service answered without data" and must not become null.
+        $found = $this->reload($id, $found);
+        $found->locate([]);
+        $this->repository()->save($found);
+        self::assertSame([], $this->reload($id, $found)->geolocation());
+    }
+
+    #[Test]
+    public function itReturnsNullForAnUnknownSignInId(): void
+    {
+        self::assertNull($this->repository()->findById(Uuid::uuid7()->toString()));
+    }
+
+    /** Reads the row from the database, not from the ORM heap. */
+    private function reload(string $id, UserSignIn $previous): UserSignIn
+    {
+        $orm = $this->getService(ORMInterface::class);
+        self::assertInstanceOf(ORMInterface::class, $orm);
+        $orm->getHeap()->clean();
+
+        $reloaded = $this->repository()->findById($id);
+        self::assertInstanceOf(UserSignIn::class, $reloaded);
+        self::assertNotSame($previous, $reloaded);
+
+        return $reloaded;
     }
 
     private function repository(): UserSignInRepositoryInterface

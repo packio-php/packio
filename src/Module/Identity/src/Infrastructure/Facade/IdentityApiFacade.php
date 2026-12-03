@@ -415,6 +415,7 @@ final readonly class IdentityApiFacade implements IdentityApiFacadeInterface
                 occurredAt: $signIn->getCreatedAt()->toAtomString(),
                 ip: $signIn->ip(),
                 userAgent: $signIn->userAgent(),
+                geolocation: $signIn->geolocation(),
             ),
             $this->userSignInRepository->recentByUserUuid($userId, $limit),
         );

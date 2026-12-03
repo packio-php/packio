@@ -149,6 +149,12 @@ return [
         'registration_open' => \env('IDENTITY_REGISTRATION_OPEN', true, 'bool'),
     ],
 
+    'ip_geo'          => [
+        'enabled'  => \env('IP_GEO_ENABLED', false, 'bool'),
+        'api_key'  => \env('IP_GEO_API_KEY', ''),
+        'base_url' => \env('IP_GEO_BASE_URL', 'https://ip-geo.info'),
+    ],
+
     'organizations'   => [
         'reserved_slugs' => \env('ORGANIZATION_RESERVED_SLUGS', ReservedOrganizationSlugs::DEFAULT_SLUGS, 'array'),
     ],

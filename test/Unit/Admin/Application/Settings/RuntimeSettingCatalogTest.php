@@ -40,6 +40,18 @@ final class RuntimeSettingCatalogTest extends TestCase
     }
 
     #[Test]
+    public function signInGeolocationSettingIsDefined(): void
+    {
+        $runtimeSettingCatalog = new RuntimeSettingCatalog(new SourceProviderMetadataCatalog());
+        $definition            = $runtimeSettingCatalog->definition(ProjectSettingsApiFacadeInterface::SIGN_IN_GEOLOCATION);
+
+        self::assertSame('Sign-in IP geolocation', $definition->label);
+        self::assertSame('identity', $definition->group);
+        self::assertSame('ip_geo.enabled', $definition->configPath);
+        self::assertFalse($definition->fallbackDefault);
+    }
+
+    #[Test]
     public function corsSettingIsDefined(): void
     {
         $runtimeSettingCatalog = new RuntimeSettingCatalog(new SourceProviderMetadataCatalog());

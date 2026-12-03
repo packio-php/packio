@@ -13,5 +13,7 @@ final readonly class UserSignInDto
         public string $occurredAt,
         public ?string $ip,
         public ?string $userAgent,
+        /** @var null|array<string, mixed> */
+        public ?array $geolocation,
     ) {}
 }

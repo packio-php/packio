@@ -2,6 +2,8 @@ export function jobTypeLabel(type: string): string {
   switch (type) {
     case "identity.auth_mail":
       return "Authentication Email";
+    case "identity.sign_in_geolocation":
+      return "Sign-in IP Geolocation";
     case "source.sync":
       return "Source Sync";
     case "source.create":

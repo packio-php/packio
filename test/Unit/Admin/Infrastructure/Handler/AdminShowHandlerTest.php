@@ -88,7 +88,7 @@ final class AdminShowHandlerTest extends TestCase
             new UserOAuthAccountDto('acc-1', 'github', 'GitHub', '@octo', 'o@example.test', 'octo'),
         ]);
         $facade->method('recentSignIns')->willReturn([
-            new UserSignInDto('s-1', 'github', 'GitHub', '2026-11-22T10:00:00+00:00', '203.0.113.7', 'Mozilla/5.0'),
+            new UserSignInDto('s-1', 'github', 'GitHub', '2026-11-22T10:00:00+00:00', '203.0.113.7', 'Mozilla/5.0', null),
         ]);
 
         $inertia = $this->createMock(InertiaInterface::class);
@@ -113,6 +113,7 @@ final class AdminShowHandlerTest extends TestCase
                     'occurred_at'  => '2026-11-22T10:00:00+00:00',
                     'ip'           => '203.0.113.7',
                     'user_agent'   => 'Mozilla/5.0',
+                    'geolocation'  => null,
                 ]], $props['sign_in_history']);
 
                 return true;

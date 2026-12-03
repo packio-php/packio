@@ -30,6 +30,14 @@ final readonly class RuntimeSettingCatalog
                 helpText: 'Controls whether guests can create local accounts without an invitation.',
             ),
             new RuntimeSettingDefinition(
+                key: ProjectSettingsApiFacadeInterface::SIGN_IN_GEOLOCATION,
+                label: 'Sign-in IP geolocation',
+                group: 'identity',
+                configPath: 'ip_geo.enabled',
+                fallbackDefault: false,
+                helpText: 'Looks up the location of sign-in IP addresses via ip-geo.info in the background. Sends user IP addresses to that service.',
+            ),
+            new RuntimeSettingDefinition(
                 key: ProjectSettingsApiFacadeInterface::API_DOCS_PUBLIC,
                 label: 'Public API documentation',
                 group: 'api',

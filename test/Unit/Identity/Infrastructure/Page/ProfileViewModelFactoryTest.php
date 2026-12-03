@@ -30,8 +30,10 @@ final class ProfileViewModelFactoryTest extends TestCase
     {
         $userDto = new UserDto('user', 'user@example.test', 'User', [], 'created');
         $result  = new ProfileViewModelFactory()->create($userDto, [], [], [
-            new UserSignInDto('s1', 'github', 'GitHub', '2026-11-22T10:00:00+00:00', '203.0.113.5', 'Mozilla'),
-            new UserSignInDto('s2', 'password', 'Password', '2026-11-21T10:00:00+00:00', null, null),
+            new UserSignInDto('s1', 'github', 'GitHub', '2026-11-22T10:00:00+00:00', '203.0.113.5', 'Mozilla', [
+                'country' => 'Latvia',
+            ]),
+            new UserSignInDto('s2', 'password', 'Password', '2026-11-21T10:00:00+00:00', null, null, null),
         ]);
 
         self::assertSame([
@@ -42,6 +44,9 @@ final class ProfileViewModelFactoryTest extends TestCase
                 'occurred_at'  => '2026-11-22T10:00:00+00:00',
                 'ip'           => '203.0.113.5',
                 'user_agent'   => 'Mozilla',
+                'geolocation'  => [
+                    'country' => 'Latvia',
+                ],
             ],
             [
                 'id'           => 's2',
@@ -50,6 +55,7 @@ final class ProfileViewModelFactoryTest extends TestCase
                 'occurred_at'  => '2026-11-21T10:00:00+00:00',
                 'ip'           => null,
                 'user_agent'   => null,
+                'geolocation'  => null,
             ],
         ], $result['sign_in_history']);
     }

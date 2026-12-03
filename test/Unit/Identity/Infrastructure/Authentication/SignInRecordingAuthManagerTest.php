@@ -6,9 +6,11 @@ namespace PackioTest\Unit\Identity\Infrastructure\Authentication;
 
 use Laminas\Diactoros\Response\RedirectResponse;
 use Laminas\Diactoros\ServerRequest;
+use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
 use Packio\Application\Security\Http\ClientIpResolverInterface;
 use Packio\Identity\Infrastructure\Authentication\SignInRecordingAuthManager;
 use Packio\Identity\Infrastructure\Support\SignInRecorder;
+use Packio\Worker\Api\JobApiFacadeInterface;
 use PackioTest\Support\Fake\RecordingUserSignInRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -145,7 +147,7 @@ final class SignInRecordingAuthManagerTest extends TestCase
     {
         return new SignInRecordingAuthManager(
             $inner,
-            new SignInRecorder($this->signIns, $this->createStub(ClientIpResolverInterface::class), $this->createStub(LoggerInterface::class)),
+            new SignInRecorder($this->signIns, $this->createStub(ClientIpResolverInterface::class), $this->createStub(LoggerInterface::class), $this->createStub(JobApiFacadeInterface::class), $this->createStub(ProjectSettingsApiFacadeInterface::class), false),
         );
     }
 }

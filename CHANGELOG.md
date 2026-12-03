@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
+### Added
+
+- Optional IP geolocation for sign-in history via ip-geo.info, shown on hover over the IP address. Off by default (`IP_GEO_ENABLED`), with an admin runtime override and an optional API key (`IP_GEO_API_KEY`).
+
 ## [0.7.3] - 2026-11-29
 
 ### Changed

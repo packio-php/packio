@@ -27,7 +27,10 @@ final class IdentityApiFacadeSignInHistoryTest extends IntegrationTestCase
     public function itMapsRecentSignInsNewestFirst(): void
     {
         $user = Uuid::uuid7()->toString();
-        $this->saveSignIn($user, 'github', 2, '203.0.113.7', 'Mozilla/5.0');
+        $this->saveSignIn($user, 'github', 2, '203.0.113.7', 'Mozilla/5.0', [
+            'city'    => 'Riga',
+            'country' => 'Latvia',
+        ]);
         $this->saveSignIn($user, 'password', 1);
         $this->saveSignIn($user, 'passkey', 0);
 
@@ -43,6 +46,11 @@ final class IdentityApiFacadeSignInHistoryTest extends IntegrationTestCase
         self::assertSame('GitHub', $signIns[2]->methodLabel);
         self::assertSame('203.0.113.7', $signIns[2]->ip);
         self::assertSame('Mozilla/5.0', $signIns[2]->userAgent);
+        self::assertSame([
+            'city'    => 'Riga',
+            'country' => 'Latvia',
+        ], $signIns[2]->geolocation);
+        self::assertNull($signIns[0]->geolocation);
         self::assertSame(Chronos::parse($signIns[2]->occurredAt)->toAtomString(), $signIns[2]->occurredAt);
     }
 
@@ -99,14 +107,19 @@ final class IdentityApiFacadeSignInHistoryTest extends IntegrationTestCase
         return $facade;
     }
 
+    /** @param null|array<string, mixed> $geolocation */
     private function saveSignIn(
         string $userUuid,
         string $method,
         int $daysAgo,
         ?string $ip = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
+        ?array $geolocation = null
     ): void {
         $signIn     = new UserSignIn($userUuid, $method, $ip, $userAgent);
+        if (null !== $geolocation) {
+            $signIn->locate($geolocation);
+        }
         $repository = $this->getService(UserSignInRepositoryInterface::class);
         self::assertInstanceOf(UserSignInRepositoryInterface::class, $repository);
         $repository->save($signIn);

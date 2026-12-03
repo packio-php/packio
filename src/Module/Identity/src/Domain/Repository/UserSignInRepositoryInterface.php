@@ -11,6 +11,8 @@ interface UserSignInRepositoryInterface
 {
     public function save(UserSignIn $userSignIn): void;
 
+    public function findById(string $id): ?UserSignIn;
+
     /**
      * @return list<UserSignIn>
      */

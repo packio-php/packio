@@ -10,6 +10,7 @@ const make = (n: number): SignInHistoryEntry[] =>
     method_label: "Password",
     occurred_at: "2026-11-22T10:00:00Z",
     ip: "203.0.113.5",
+    geolocation: null,
     user_agent: null,
   }));
 

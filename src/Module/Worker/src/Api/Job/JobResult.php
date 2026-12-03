@@ -13,7 +13,8 @@ final readonly class JobResult
         private bool $success,
         private ?string $errorMessage = null,
         private array $data = [],
-        private bool $shouldRetry = true
+        private bool $shouldRetry = true,
+        private ?int $deferSeconds = null
     ) {}
 
     /**
@@ -30,6 +31,12 @@ final readonly class JobResult
     public static function failure(string $message, array $data = [], bool $shouldRetry = true): self
     {
         return new self(false, $message, $data, $shouldRetry);
+    }
+
+    /** Postpones the job without spending an attempt. */
+    public static function deferred(int $seconds): self
+    {
+        return new self(false, null, [], true, $seconds);
     }
 
     public function isSuccess(): bool
@@ -53,5 +60,10 @@ final readonly class JobResult
     public function shouldRetry(): bool
     {
         return $this->shouldRetry;
+    }
+
+    public function deferSeconds(): ?int
+    {
+        return $this->deferSeconds;
     }
 }

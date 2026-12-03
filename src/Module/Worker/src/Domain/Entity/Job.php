@@ -9,6 +9,9 @@ use Sirix\Cycle\Extension\Domain\Contract\EntityInterface;
 use Sirix\Cycle\Extension\Entity\Trait\HasChronosCreateTrait;
 use Sirix\Cycle\Extension\Entity\Trait\HasUuidIdentifierTrait;
 
+use function max;
+use function min;
+
 class Job implements EntityInterface
 {
     use HasUuidIdentifierTrait;
@@ -118,6 +121,15 @@ class Job implements EntityInterface
         $this->startedAt   = null;
         $delaySeconds      = (int) 5 ** $this->attemptCount;
         $this->scheduledAt = new Chronos("+{$delaySeconds} seconds");
+    }
+
+    public function deferFor(int $seconds): void
+    {
+        $this->status       = self::STATUS_PENDING;
+        $this->workerId     = null;
+        $this->startedAt    = null;
+        $this->scheduledAt  = new Chronos('+' . max(1, min(3600, $seconds)) . ' seconds');
+        $this->attemptCount = max(0, $this->attemptCount - 1);
     }
 
     public function markPendingForInfrastructureRetry(): void

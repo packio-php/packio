@@ -28,6 +28,7 @@ explicitly opts into an enabled default.
 | Key | Group | Fallback |
 |---|---|---|
 | `identity.registration_open` | Identity | `identity.registration_open` / `IDENTITY_REGISTRATION_OPEN` |
+| `identity.sign_in_geolocation` | Identity | `ip_geo.enabled` / `IP_GEO_ENABLED` |
 | `api.docs.public` | API | `api.docs.public` / `API_DOCS_PUBLIC` |
 | `http.cors.enabled` | HTTP | `packio.cors.enabled` / `CORS_ENABLED` |
 | `source.providers.github.enabled` | Source Providers | `sources.providers.github.enabled` / `SOURCE_PROVIDER_GITHUB_ENABLED` |

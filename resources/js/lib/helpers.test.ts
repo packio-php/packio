@@ -21,6 +21,9 @@ describe("small frontend helpers", () => {
   it("maps job labels and tones", () => {
     expect(jobTypeLabel("source.sync")).toBe("Source Sync");
     expect(jobTypeLabel("identity.auth_mail")).toBe("Authentication Email");
+    expect(jobTypeLabel("identity.sign_in_geolocation")).toBe(
+      "Sign-in IP Geolocation",
+    );
     expect(jobTypeLabel("increment.download.count")).toBe(
       "Increment Download Count",
     );

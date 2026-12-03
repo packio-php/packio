@@ -1,6 +1,7 @@
 <script lang="ts">
   import TableFrame from "@/Components/ui/TableFrame.svelte";
   import { browserTimeZone, formatDate } from "@/lib/date";
+  import { describeGeolocation } from "@/lib/geolocation";
   import { describeUserAgent } from "@/lib/userAgent";
   import type { SignInHistoryEntry } from "@/types/pages";
 
@@ -33,7 +34,12 @@
         <tr>
           <td class="px-4 py-3">{formatDate(entry.occurred_at)}</td>
           <td class="px-4 py-3">{entry.method_label}</td>
-          <td class="px-4 py-3 font-mono text-xs">{entry.ip ?? "—"}</td>
+          <td
+            class="px-4 py-3 font-mono text-xs"
+            title={describeGeolocation(entry.geolocation) || undefined}
+          >
+            {entry.ip ?? "—"}
+          </td>
           <td class="px-4 py-3" title={entry.user_agent ?? ""}>
             {describeUserAgent(entry.user_agent)}
           </td>

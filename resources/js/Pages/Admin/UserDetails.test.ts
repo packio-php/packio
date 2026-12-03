@@ -155,6 +155,11 @@ describe("Admin user details page", () => {
             method_label: "GitHub",
             occurred_at: "2026-11-22T10:00:00+00:00",
             user_agent: null,
+            geolocation: {
+              city: "Riga",
+              country: "Latvia",
+              country_code: "LV",
+            },
           },
         ],
       },
@@ -167,7 +172,10 @@ describe("Admin user details page", () => {
       screen.queryByRole("button", { name: "Disconnect" }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Sign-in history")).toBeInTheDocument();
-    expect(screen.getByText("203.0.113.7")).toBeInTheDocument();
+    expect(screen.getByText("203.0.113.7")).toHaveAttribute(
+      "title",
+      "Riga, Latvia (LV)",
+    );
   });
 
   it("shows an enabled password and the empty OAuth state", () => {

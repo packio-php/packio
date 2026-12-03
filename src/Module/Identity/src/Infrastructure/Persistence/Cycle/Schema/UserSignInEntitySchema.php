@@ -37,6 +37,7 @@ final class UserSignInEntitySchema implements GeneratorInterface
             ->set('method', new Field()->setType('string')->setColumn('method'))
             ->set('ip', new Field()->setType('string')->setColumn('ip'))
             ->set('userAgent', new Field()->setType('string')->setColumn('user_agent'))
+            ->set('geolocation', new Field()->setType('json')->setColumn('geolocation')->setTypecast('json'))
             ->set(
                 'createdAt',
                 new Field()
@@ -46,7 +47,7 @@ final class UserSignInEntitySchema implements GeneratorInterface
             )
         ;
 
-        foreach (['ip', 'userAgent'] as $nullableField) {
+        foreach (['ip', 'userAgent', 'geolocation'] as $nullableField) {
             $entity->getFields()->get($nullableField)->getOptions()->set(Column::OPT_NULLABLE, true);
         }
 

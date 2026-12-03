@@ -30,6 +30,13 @@ final class UserSignInRepository extends AbstractWriteRepository implements User
         $this->persistAndFlush($userSignIn);
     }
 
+    public function findById(string $id): ?UserSignIn
+    {
+        $entity = $this->findByPK($id);
+
+        return $entity instanceof UserSignIn ? $entity : null;
+    }
+
     public function recentByUserUuid(string $userUuid, int $limit): array
     {
         return iterator_to_array(

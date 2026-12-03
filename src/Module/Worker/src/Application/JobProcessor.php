@@ -76,7 +76,12 @@ class JobProcessor
 
             $result = $handler->handle($job->payload(), $jobLogger);
 
-            if ($result->isSuccess()) {
+            if (null !== $result->deferSeconds()) {
+                $job->deferFor($result->deferSeconds());
+                $jobLogger->info('Job deferred', [
+                    'seconds' => $result->deferSeconds(),
+                ]);
+            } elseif ($result->isSuccess()) {
                 $job->markCompleted();
                 $jobLogger->info('Job completed successfully', [
                     'result' => $result->getData(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PackioTest\Unit\Publication\Infrastructure\Facade;
 
+use ArrayObject;
 use Packio\Publication\Application\Command\ConnectSourceService;
 use Packio\Publication\Application\Dto\PublicationSyncResult;
 use Packio\Publication\Application\Port\SynchronizerDependenciesPort;
@@ -202,17 +203,23 @@ final class PublicationApiFacadeTest extends TestCase
             'organizationId'   => 'org-1',
             'keepLastReleases' => $keepLastReleases,
         ]);
-        $synchronizerDependenciesPort->method('applyReleaseRetention')->willReturn([
-            'kept_versions' => ['1.0.0'],
-        ]);
+        $events = new ArrayObject();
+        $synchronizerDependenciesPort->method('applyReleaseRetention')->willReturnCallback(static function() use ($events): array {
+            $events[] = 'retention';
+
+            return [
+                'kept_versions' => ['1.0.0'],
+            ];
+        });
 
         $publicationApiFacade = new PublicationApiFacade(new ConnectSourceService(
             new SourcePublicationSynchronizerRegistry([
-                new readonly class($pruned) implements SourcePublicationSynchronizerInterface {
+                new readonly class($pruned, $events) implements SourcePublicationSynchronizerInterface {
                     /**
                      * @param list<array<string, mixed>> $pruned
+                     * @param ArrayObject<int, string>   $events
                      */
-                    public function __construct(private array $pruned) {}
+                    public function __construct(private array $pruned, private ArrayObject $events) {}
 
                     public function provider(): string
                     {
@@ -221,6 +228,8 @@ final class PublicationApiFacadeTest extends TestCase
 
                     public function synchronize(array $source, ?string $accessToken = null): PublicationSyncResult
                     {
+                        $this->events[] = 'prune';
+
                         return new PublicationSyncResult(
                             source: $source,
                             package: [
@@ -241,6 +250,7 @@ final class PublicationApiFacadeTest extends TestCase
 
         $publicationSyncResultDto = $publicationApiFacade->synchronizeSource('source-1');
 
+        self::assertSame(['prune', 'retention'], $events->getArrayCopy());
         self::assertSame($pruned, $publicationSyncResultDto->prunedReleases);
         self::assertSame([
             'kept_versions' => ['1.0.0'],

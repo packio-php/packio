@@ -10,6 +10,7 @@ use Packio\Release\Api\ReleaseApiFacadeInterface;
 use Packio\Release\Application\Command\ReleaseCommandService;
 use Packio\Release\Application\Query\ReleaseQueryService;
 use Packio\Release\Application\Service\ReleaseRetentionService;
+use Packio\Release\Application\Service\SourceBranchReleasePruner;
 use Packio\Release\Domain\Entity\Release;
 use Packio\Release\Domain\ValueObject\ReleaseDistStorageMetadata;
 use Packio\Release\Infrastructure\Mapper\ReleaseDtoMapper;
@@ -25,6 +26,7 @@ final readonly class ReleaseApiFacade implements ReleaseApiFacadeInterface
         private ReleaseQueryService $releaseQueryService,
         private ReleaseDtoMapper $releaseDtoMapper,
         private ReleaseRetentionService $releaseRetentionService,
+        private SourceBranchReleasePruner $sourceBranchReleasePruner,
     ) {}
 
     public function publish(ReleaseDto $releaseDto): ReleaseDto
@@ -90,6 +92,24 @@ final readonly class ReleaseApiFacade implements ReleaseApiFacadeInterface
             $sourceId,
             $packageName,
             $keepLastReleases,
+        );
+    }
+
+    public function pruneSourceBranchReleases(
+        string $organizationId,
+        string $sourceId,
+        string $packageName,
+        array $publishedVersions,
+        array $syncedBranches,
+        array $skippedReferences
+    ): array {
+        return $this->sourceBranchReleasePruner->pruneForSourcePackage(
+            $organizationId,
+            $sourceId,
+            $packageName,
+            $publishedVersions,
+            $syncedBranches,
+            $skippedReferences,
         );
     }
 

@@ -11,6 +11,7 @@ use Packio\Publication\Application\Synchronizer\SourcePublicationSynchronizerInt
 use Packio\Publication\Application\Synchronizer\SourcePublicationSynchronizerRegistry;
 use Packio\Publication\Infrastructure\Facade\PublicationApiFacade;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -101,6 +102,17 @@ final class PublicationApiFacadeTest extends TestCase
                     return [];
                 }
 
+                public function pruneSourceBranchReleases(
+                    string $organizationId,
+                    string $sourceId,
+                    string $packageName,
+                    array $publishedVersions,
+                    array $syncedBranches,
+                    array $skippedReferences,
+                ): array {
+                    return [];
+                }
+
                 public function recordAudit(
                     string $event,
                     array $context,
@@ -170,6 +182,79 @@ final class PublicationApiFacadeTest extends TestCase
         self::assertSame([
             'kept' => 3,
         ], $publicationSyncResultDto->retention);
+    }
+
+    #[Test]
+    #[DataProvider('keepLastReleasesProvider')]
+    public function synchronizeSourceCarriesPrunedReleasesWithRetention(int $keepLastReleases): void
+    {
+        $pruned = [[
+            'version'     => 'dev-gone',
+            'reference'   => 'gone',
+            'reason'      => 'reference_deleted',
+            'storage_key' => 'k/1.zip',
+        ]];
+
+        $synchronizerDependenciesPort = $this->createStub(SynchronizerDependenciesPort::class);
+        $synchronizerDependenciesPort->method('findSource')->willReturn([
+            'id'               => 'source-1',
+            'provider'         => 'github',
+            'organizationId'   => 'org-1',
+            'keepLastReleases' => $keepLastReleases,
+        ]);
+        $synchronizerDependenciesPort->method('applyReleaseRetention')->willReturn([
+            'kept_versions' => ['1.0.0'],
+        ]);
+
+        $publicationApiFacade = new PublicationApiFacade(new ConnectSourceService(
+            new SourcePublicationSynchronizerRegistry([
+                new readonly class($pruned) implements SourcePublicationSynchronizerInterface {
+                    /**
+                     * @param list<array<string, mixed>> $pruned
+                     */
+                    public function __construct(private array $pruned) {}
+
+                    public function provider(): string
+                    {
+                        return 'github';
+                    }
+
+                    public function synchronize(array $source, ?string $accessToken = null): PublicationSyncResult
+                    {
+                        return new PublicationSyncResult(
+                            source: $source,
+                            package: [
+                                'name' => 'team/repo',
+                            ],
+                            releases: [[
+                                'version' => '1.0.0',
+                                'active'  => true,
+                            ]],
+                            created: false,
+                            prunedReleases: $this->pruned,
+                        );
+                    }
+                },
+            ]),
+            $synchronizerDependenciesPort,
+        ));
+
+        $publicationSyncResultDto = $publicationApiFacade->synchronizeSource('source-1');
+
+        self::assertSame($pruned, $publicationSyncResultDto->prunedReleases);
+        self::assertSame([
+            'kept_versions' => ['1.0.0'],
+        ], $publicationSyncResultDto->retention);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function keepLastReleasesProvider(): iterable
+    {
+        yield 'retention off' => [0];
+
+        yield 'retention on' => [1];
     }
 
     #[Test]

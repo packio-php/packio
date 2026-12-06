@@ -105,6 +105,24 @@ final readonly class PublicationSynchronizationAdapter implements SynchronizerDe
         ;
     }
 
+    public function pruneSourceBranchReleases(
+        string $organizationId,
+        string $sourceId,
+        string $packageName,
+        array $publishedVersions,
+        array $syncedBranches,
+        array $skippedReferences,
+    ): array {
+        return $this->releaseApiFacade->pruneSourceBranchReleases(
+            $organizationId,
+            $sourceId,
+            $packageName,
+            $publishedVersions,
+            $syncedBranches,
+            $skippedReferences,
+        );
+    }
+
     public function recordAudit(
         string $event,
         array $context,

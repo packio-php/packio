@@ -75,6 +75,7 @@ final readonly class ConnectSourceService
             created: $publicationSyncResult->created,
             readmeSync: $publicationSyncResult->readmeSync,
             retention: $retention,
+            prunedReleases: $publicationSyncResult->prunedReleases,
         );
     }
 }

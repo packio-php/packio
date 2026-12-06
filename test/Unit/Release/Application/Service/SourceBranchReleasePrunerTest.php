@@ -51,6 +51,16 @@ final class SourceBranchReleasePrunerTest extends TestCase
     }
 
     #[Test]
+    public function tagReleaseWithBranchLikeNameIsKept(): void
+    {
+        $tag  = $this->release('2015.8', 'tag', '2015.8');
+        $repo = new PrunerRepositoryStub([$tag]);
+
+        self::assertSame([], $this->prune($repo, published: ['2015.8.x-dev'], branches: ['2015.8']));
+        self::assertSame([], $repo->deleted);
+    }
+
+    #[Test]
     public function inactiveBranchReleaseIsPruned(): void
     {
         $release = $this->release('dev-old', 'branch', 'old', active: false);

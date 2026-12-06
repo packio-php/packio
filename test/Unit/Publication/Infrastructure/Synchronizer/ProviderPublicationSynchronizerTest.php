@@ -105,6 +105,27 @@ final class ProviderPublicationSynchronizerTest extends TestCase
     }
 
     #[Test]
+    public function numericBranchIsPublishedAsDevVersionAndReportedToPrune(): void
+    {
+        $fakeSynchronizerDependencies   = new FakeSynchronizerDependencies();
+        $fakeProviderPublicationAdapter = FakeProviderPublicationAdapter::withMetadata(
+            [
+                '2015.8' => [
+                    'name' => 'acme/demo',
+                ],
+            ],
+            [new GitReference('2015.8', 'branch-commit', GitReference::TYPE_BRANCH)],
+        );
+
+        $publicationSyncResult = $this->synchronizer($fakeSynchronizerDependencies)->synchronize($this->source(), 'token', $fakeProviderPublicationAdapter);
+
+        self::assertSame('2015.8.x-dev', $publicationSyncResult->releases[0]['version']);
+        self::assertContains('2015.8.x-dev', $fakeSynchronizerDependencies->pruneCalls[0][3]);
+        self::assertNotContains('2015.8', $fakeSynchronizerDependencies->pruneCalls[0][3]);
+        self::assertContains('2015.8', $fakeSynchronizerDependencies->pruneCalls[0][4]);
+    }
+
+    #[Test]
     public function emptyPruneWritesEmptyRemovedVersionsToAudit(): void
     {
         $fakeSynchronizerDependencies = new FakeSynchronizerDependencies();

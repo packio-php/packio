@@ -13,11 +13,12 @@ namespace Packio\Publication\Application\Dto;
 final readonly class PublicationSyncResult
 {
     /**
-     * @param array<string, mixed>       $source     Source data (camelCase keys)
-     * @param array<string, mixed>       $package    Package data (camelCase keys)
-     * @param list<array<string, mixed>> $releases   List of release data (camelCase keys each)
-     * @param array<string, mixed>       $readmeSync README synchronization step data
-     * @param array<string, mixed>       $retention  Release retention step data
+     * @param array<string, mixed>       $source         Source data (camelCase keys)
+     * @param array<string, mixed>       $package        Package data (camelCase keys)
+     * @param list<array<string, mixed>> $releases       List of release data (camelCase keys each)
+     * @param array<string, mixed>       $readmeSync     README synchronization step data
+     * @param array<string, mixed>       $retention      Release retention step data
+     * @param list<array<string, mixed>> $prunedReleases Releases of deleted branches removed in this sync
      */
     public function __construct(
         public array $source,
@@ -26,5 +27,6 @@ final readonly class PublicationSyncResult
         public bool $created,
         public array $readmeSync = [],
         public array $retention = [],
+        public array $prunedReleases = [],
     ) {}
 }

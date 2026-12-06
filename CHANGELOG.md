@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Branches with numeric names are published as `X.Y.x-dev`, and stable versions come only from tags.
+- Source sync removes versions of deleted branches together with their dist archives; versions of deleted tags are kept.
+
 ## [0.8.0] - 2026-12-03
 
 ### Added

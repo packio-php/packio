@@ -203,6 +203,8 @@ final class PublicationApiFacadeTest extends TestCase
             'organizationId'   => 'org-1',
             'keepLastReleases' => $keepLastReleases,
         ]);
+
+        /** @var ArrayObject<int, string> $events */
         $events = new ArrayObject();
         $synchronizerDependenciesPort->method('applyReleaseRetention')->willReturnCallback(static function() use ($events): array {
             $events[] = 'retention';

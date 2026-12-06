@@ -218,7 +218,7 @@ interface SourceApiFacadeInterface
      */
     public function countForOrganization(string $organizationId): int;
 
-    public function markSyncSucceeded(string $id): ?SourceDto;
+    public function markSyncSucceeded(string $id, string $defaultRef = ''): ?SourceDto;
 
     public function markSyncFailed(string $id, string $error): ?SourceDto;
 

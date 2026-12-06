@@ -46,7 +46,7 @@ final readonly class GitlabPublicationAdapter implements ProviderPublicationAdap
             $this->credentialsOf($credentials),
         );
 
-        return new ProviderRepositorySnapshot($snapshot->defaultBranch, $snapshot->tags, $snapshot->branches);
+        return new ProviderRepositorySnapshot($snapshot->defaultBranch, $snapshot->tags, $snapshot->branches, $snapshot->defaultBranchDetected);
     }
 
     public function fetchMetadata(

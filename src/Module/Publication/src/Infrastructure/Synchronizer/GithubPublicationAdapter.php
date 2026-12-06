@@ -50,6 +50,7 @@ final readonly class GithubPublicationAdapter implements ProviderPublicationAdap
             defaultBranch: $snapshot->defaultBranch,
             tags: $snapshot->tags,
             branches: $snapshot->branches,
+            defaultBranchDetected: $snapshot->defaultBranchDetected,
         );
     }
 

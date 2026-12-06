@@ -16,5 +16,6 @@ final readonly class GitlabSelfHostedRepositorySnapshot
         public string $defaultBranch,
         public array $tags,
         public array $branches = [],
+        public bool $defaultBranchDetected = false,
     ) {}
 }

@@ -64,7 +64,7 @@ final class PublicationApiFacadeTest extends TestCase
                     return null;
                 }
 
-                public function markSyncSucceeded(string $sourceId): ?array
+                public function markSyncSucceeded(string $sourceId, string $defaultBranch = ''): ?array
                 {
                     return null;
                 }

@@ -30,11 +30,11 @@ interface SynchronizerDependenciesPort
     public function resolveSourceAuthorizationSecret(string $sourceId): ?string;
 
     /**
-     * Mark a source sync as succeeded.
+     * Mark a source sync as succeeded and store the remote default branch when it is known.
      *
      * @return null|array<string, mixed> updated source data, or null if not found
      */
-    public function markSyncSucceeded(string $sourceId): ?array;
+    public function markSyncSucceeded(string $sourceId, string $defaultBranch = ''): ?array;
 
     /**
      * Mark a source sync as failed.

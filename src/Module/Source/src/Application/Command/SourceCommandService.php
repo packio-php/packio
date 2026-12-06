@@ -642,9 +642,9 @@ final readonly class SourceCommandService
         );
     }
 
-    public function markSyncSucceeded(string $id): ?Source
+    public function markSyncSucceeded(string $id, string $defaultRef = ''): ?Source
     {
-        return $this->sourceMaintenanceService->markSyncSucceeded($id);
+        return $this->sourceMaintenanceService->markSyncSucceeded($id, $defaultRef);
     }
 
     public function markSyncFailed(string $id, string $error): ?Source

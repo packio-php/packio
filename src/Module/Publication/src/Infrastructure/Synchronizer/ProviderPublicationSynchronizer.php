@@ -86,6 +86,7 @@ final readonly class ProviderPublicationSynchronizer
                         $metadata->composer,
                         $metadata->refName,
                         $metadata->defaultBranch,
+                        $metadata->refType,
                     );
                     if (isset($publishedVersions[$version])) {
                         $skippedReferences[] = [

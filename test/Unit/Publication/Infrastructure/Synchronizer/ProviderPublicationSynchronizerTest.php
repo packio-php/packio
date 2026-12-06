@@ -54,6 +54,29 @@ final class ProviderPublicationSynchronizerTest extends TestCase
     }
 
     #[Test]
+    public function synchronizeStoresDefaultBranchOnlyWhenRemoteReportsHeadSymref(): void
+    {
+        $detected = new FakeSynchronizerDependencies();
+        $this->synchronizer($detected)->synchronize($this->source(), null, FakeProviderPublicationAdapter::withMetadata([
+            'main' => [
+                'name' => 'acme/demo',
+            ],
+        ]));
+
+        $guessed                                = new FakeSynchronizerDependencies();
+        $fakeProviderPublicationAdapter         = FakeProviderPublicationAdapter::withMetadata([
+            'main' => [
+                'name' => 'acme/demo',
+            ],
+        ]);
+        $fakeProviderPublicationAdapter->defaultBranchDetected = false;
+        $this->synchronizer($guessed)->synchronize($this->source(), null, $fakeProviderPublicationAdapter);
+
+        self::assertSame('main', $detected->syncedDefaultBranch);
+        self::assertSame('', $guessed->syncedDefaultBranch);
+    }
+
+    #[Test]
     public function synchronizePrunesBeforeAuditAndReportsRemovedVersions(): void
     {
         $fakeSynchronizerDependencies         = new FakeSynchronizerDependencies();
@@ -420,6 +443,8 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
     /** @var array<string, mixed> */
     public array $upsertedPackageData = [];
 
+    public ?string $syncedDefaultBranch = null;
+
     public function findSource(string $sourceId): ?array
     {
         ++$this->findSourceCalls;
@@ -432,8 +457,10 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
         return 'resolved-token';
     }
 
-    public function markSyncSucceeded(string $sourceId): array
+    public function markSyncSucceeded(string $sourceId, string $defaultBranch = ''): array
     {
+        $this->syncedDefaultBranch = $defaultBranch;
+
         return [
             'id'             => $sourceId,
             'url'            => 'https://example.test/acme/demo',
@@ -516,8 +543,9 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
 
 final class FakeProviderPublicationAdapter implements ProviderPublicationAdapterInterface
 {
-    public ?string $credentialsToken = null;
-    public int $readmeCalls          = 0;
+    public ?string $credentialsToken   = null;
+    public int $readmeCalls            = 0;
+    public bool $defaultBranchDetected = true;
 
     /** @var list<string> */
     public array $metadataRequests = [];
@@ -599,7 +627,7 @@ final class FakeProviderPublicationAdapter implements ProviderPublicationAdapter
             throw new RuntimeException($this->snapshotFailure);
         }
 
-        return new ProviderRepositorySnapshot($this->defaultBranch, $this->references, $this->branches);
+        return new ProviderRepositorySnapshot($this->defaultBranch, $this->references, $this->branches, $this->defaultBranchDetected);
     }
 
     public function fetchMetadata(

@@ -38,9 +38,9 @@ final readonly class PublicationSynchronizationAdapter implements SynchronizerDe
         return $this->sourceSecretResolver->resolveSourceAuthorizationSecret($sourceId);
     }
 
-    public function markSyncSucceeded(string $sourceId): ?array
+    public function markSyncSucceeded(string $sourceId, string $defaultBranch = ''): ?array
     {
-        $source = $this->sourceApiFacade->markSyncSucceeded($sourceId);
+        $source = $this->sourceApiFacade->markSyncSucceeded($sourceId, $defaultBranch);
 
         return $source instanceof SourceDto
             ? $this->sourceToArray($source)

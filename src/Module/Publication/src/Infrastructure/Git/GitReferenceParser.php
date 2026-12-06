@@ -12,14 +12,15 @@ use function trim;
 final readonly class GitReferenceParser
 {
     /**
-     * @return array{default_branch: string, tags: list<GitReference>, branches: list<GitReference>}
+     * @return array{default_branch: string, default_branch_detected: bool, tags: list<GitReference>, branches: list<GitReference>}
      */
     public static function parseLsRemote(string $output): array
     {
-        $defaultBranch = 'main';
-        $tags          = [];
-        $peeledTags    = [];
-        $branches      = [];
+        $defaultBranch         = 'main';
+        $defaultBranchDetected = false;
+        $tags                  = [];
+        $peeledTags            = [];
+        $branches              = [];
 
         foreach (explode("\n", $output) as $line) {
             $line = trim($line);
@@ -28,7 +29,8 @@ final readonly class GitReferenceParser
             }
 
             if (1 === preg_match('/^ref:\s+refs\/heads\/([^\s]+)\s+HEAD$/', $line, $matches)) {
-                $defaultBranch = $matches[1];
+                $defaultBranch         = $matches[1];
+                $defaultBranchDetected = true;
 
                 continue;
             }
@@ -59,9 +61,10 @@ final readonly class GitReferenceParser
         }
 
         return [
-            'default_branch' => $defaultBranch,
-            'tags'           => $resolvedTags,
-            'branches'       => $branches,
+            'default_branch'          => $defaultBranch,
+            'default_branch_detected' => $defaultBranchDetected,
+            'tags'                    => $resolvedTags,
+            'branches'                => $branches,
         ];
     }
 }

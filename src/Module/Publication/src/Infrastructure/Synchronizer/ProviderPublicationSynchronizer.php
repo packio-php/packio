@@ -141,7 +141,10 @@ final readonly class ProviderPublicationSynchronizer
                 )),
                 array_column($skippedReferences, 'reference'),
             );
-            $syncedSource = $this->synchronizerDependenciesPort->markSyncSucceeded($source['id']);
+            $syncedSource = $this->synchronizerDependenciesPort->markSyncSucceeded(
+                $source['id'],
+                $snapshot->defaultBranchDetected ? $snapshot->defaultBranch : '',
+            );
             $source       = is_array($syncedSource) ? $syncedSource : $source;
             $this->synchronizerDependenciesPort->recordAudit(
                 sprintf('publication.%s.completed', $providerPublicationAdapter->provider()),

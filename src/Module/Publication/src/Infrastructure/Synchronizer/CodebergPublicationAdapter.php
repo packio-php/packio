@@ -63,7 +63,7 @@ final readonly class CodebergPublicationAdapter implements ProviderPublicationAd
             $this->credentialsOf($credentials),
         );
 
-        return new ProviderRepositorySnapshot($snapshot->defaultBranch, $snapshot->tags, $snapshot->branches);
+        return new ProviderRepositorySnapshot($snapshot->defaultBranch, $snapshot->tags, $snapshot->branches, $snapshot->defaultBranchDetected);
     }
 
     public function fetchMetadata(

@@ -211,3 +211,39 @@ func TestFenceOutlastsBackticksInText(t *testing.T) {
 		t.Fatalf("fence not lengthened:\n%s", out)
 	}
 }
+
+func TestCollectFindsFilesInLicensesFolder(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"a/LICENSES/MIT.txt":        mit,
+		"licenses/Apache-2.0.txt":   "apache",
+		"a/LICENSES/sub/BSD.txt":    "bsd",
+		"a/other/MIT.txt":           mit,
+		"licenses/testdata/Old.txt": "skipped",
+	})
+	files, err := Collect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(paths(files), ","); got != "a/LICENSES/MIT.txt,a/LICENSES/sub/BSD.txt,licenses/Apache-2.0.txt" {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestCollectSkipsCode(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"license.go":          "package x",
+		"license/check.go":    "package license",
+		"license/index.cjs":   "x",
+		"License.mjs":         "x",
+		"license.js.map":      "x",
+		"licenses/types.d.ts": "x",
+		"LICENSE.txt":         mit,
+	})
+	files, err := Collect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(paths(files), ","); got != "LICENSE.txt" {
+		t.Fatalf("got %s", got)
+	}
+}

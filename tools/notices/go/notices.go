@@ -30,7 +30,8 @@ type Exception struct {
 
 var legalPrefixes = []string{"license", "licence", "copying", "copyright", "notice", "patents"}
 
-// Collect returns every legal file in the module tree, sorted by path, skipping test and mock material.
+// Collect returns every legal file in the module tree (legal-named file or folder, not code), sorted by path,
+// skipping test and mock material.
 func Collect(modDir string) ([]LegalFile, error) {
 	var files []LegalFile
 	err := filepath.WalkDir(modDir, func(p string, d fs.DirEntry, err error) error {
@@ -46,14 +47,18 @@ func Collect(modDir string) ([]LegalFile, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() || !isLegal(d.Name()) {
+		if !d.Type().IsRegular() || isCode(d.Name()) {
 			return nil
 		}
-		data, err := os.ReadFile(p)
+		rel, err := filepath.Rel(modDir, p)
 		if err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(modDir, p)
+		// A file counts if its name or any folder above it is legal-named (LICENSES/MIT.txt).
+		if !slices.ContainsFunc(strings.Split(filepath.ToSlash(rel), "/"), isLegal) {
+			return nil
+		}
+		data, err := os.ReadFile(p)
 		if err != nil {
 			return err
 		}
@@ -78,6 +83,11 @@ func isLegal(name string) bool {
 	}
 	return false
 }
+
+// Source code named after licenses (license.go, License.mjs) is not a legal text; same rule as swagger.mjs plus .go.
+var codeFile = regexp.MustCompile(`(?i)\.([cm]?[jt]sx?|map|go)$`)
+
+func isCode(name string) bool { return codeFile.MatchString(name) }
 
 func normalize(text string) string {
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")

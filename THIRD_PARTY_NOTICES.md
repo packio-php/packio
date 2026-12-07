@@ -50,7 +50,7 @@ for Plus Jakarta Sans. The six installed subset hashes are:
 ## Swagger UI
 
 The self-hosted API documentation uses the unmodified distribution assets
-from [`swagger-ui-dist` 5.32.8](https://github.com/swagger-api/swagger-ui/tree/v5.32.8).
+from [`swagger-ui-dist` 5.36.0](https://github.com/swagger-api/swagger-ui/tree/v5.36.0).
 The Apache License 2.0, upstream `NOTICE`, and the bundle-specific third-party
 license notices are copied from the installed package into
 `public/api-doc/assets/` by `npm run openapi-assets`.

@@ -16,7 +16,7 @@
     "test:ssr": "npm run build:ssr && vitest run --config vitest.ssr.config.ts",
     "test:e2e:browser": "playwright test",
     "check:inertia-v3": "node tools/check-inertia-v3.mjs",
-    "notices:swagger": "node tools/notices/swagger.mjs",
+    "notices:swagger": "node scripts/notices/swagger.mjs",
     "check": "npm run check:types && npm run lint && npm run check:inertia-v3 && npm run test:front:ci && npm run test:ssr && npm run test:e2e:browser && npm run format:check && npm run build",
     "check:types": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit",
     "lint": "eslint .",

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Regenerates the RoadRunner sections of THIRD_PARTY_NOTICES.md from the rr binary in the image pinned by
-# .docker/Dockerfile.roadrunner. Usage: sh tools/notices/roadrunner.sh [--check|--test]
+# .docker/Dockerfile.roadrunner. Usage: sh scripts/notices/roadrunner.sh [--check|--test]
 # --check prints a diff and exits 1 when the file is out of date. --test runs the generator unit tests. Needs docker and network.
 set -eu
 
@@ -39,7 +39,7 @@ container=$(docker create "$image")
 docker cp -q "$container:$binary" "$work/rr"
 
 docker run --rm \
-  -v "$root/tools/notices/go:/src:ro" \
+  -v "$root/scripts/notices/go:/src:ro" \
   -v "$work:/work" \
   -v "$modcache_volume:/go/pkg/mod" \
   -w /src \

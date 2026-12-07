@@ -1,7 +1,7 @@
 ## Embedded and generated code
 
-The texts below are hand-kept in `tools/notices/swagger-supplement.md`: texts for packages that declare a
-license but ship no license file (mapped in `tools/notices/swagger-exceptions.json`); the Node.js core-module
+The texts below are hand-kept in `scripts/notices/swagger-supplement.md`: texts for packages that declare a
+license but ship no license file (mapped in `scripts/notices/swagger-exceptions.json`); the Node.js core-module
 polyfills that the webpack build adds to the bundles (build dependencies, not part of the production tree);
 attributions embedded in the bundles from outside the production package tree; and the license of the webpack
 runtime that the build generates into them. On every `swagger-ui-dist` bump, compare

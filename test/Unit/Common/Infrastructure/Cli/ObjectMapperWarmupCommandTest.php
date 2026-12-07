@@ -56,7 +56,7 @@ final class ObjectMapperWarmupCommandTest extends TestCase
     {
         $this->cacheDirectory = sys_get_temp_dir() . '/packio-object-mapper-' . bin2hex(random_bytes(8));
 
-        $objectMapper = (new ObjectMapperFactory())(new ServiceManager([
+        $objectMapper = new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config' => [
                     'object_mapper' => [

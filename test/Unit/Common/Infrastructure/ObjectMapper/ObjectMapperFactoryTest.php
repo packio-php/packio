@@ -75,7 +75,7 @@ final class ObjectMapperFactoryTest extends TestCase
     {
         $this->cacheDirectory = sys_get_temp_dir() . '/packio-object-mapper-' . bin2hex(random_bytes(8));
 
-        $objectMapper = (new ObjectMapperFactory())(new ServiceManager([
+        $objectMapper = new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config' => [
                     'object_mapper' => [
@@ -153,7 +153,7 @@ final class ObjectMapperFactoryTest extends TestCase
     public function itCompilesStructuralAndTransformerRulesUsingSharedRegistries(): void
     {
         $this->cacheDirectory = sys_get_temp_dir() . '/packio-object-mapper-' . bin2hex(random_bytes(8));
-        $objectMapper         = (new ObjectMapperFactory())(new ServiceManager([
+        $objectMapper         = new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config'                                => [
                     'object_mapper' => [
@@ -612,7 +612,7 @@ final class ObjectMapperFactoryTest extends TestCase
         array $transformers = [],
         array $services = [],
     ): ObjectMapper {
-        return (new ObjectMapperFactory())(new ServiceManager([
+        return new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config' => [
                     'object_mapper' => [

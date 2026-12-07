@@ -24,7 +24,7 @@ final class IdentityObjectMapper
     {
         $identityConfig = require dirname(__DIR__, 3) . '/src/Module/Identity/config/object-mapper.config.php';
 
-        return (new ObjectMapperFactory())(new ServiceManager([
+        return new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config'                                              => [
                     'object_mapper' => [

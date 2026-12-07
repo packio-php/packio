@@ -56,7 +56,7 @@ final class RateLimiterConfigurationTest extends TestCase
     #[Test]
     public function nativeCommandRegistrationAndDryRunDoNotCreateStorage(): void
     {
-        $config = (new ConfigProvider())();
+        $config = new ConfigProvider()();
         self::assertSame(RateLimitCleanupCommand::class, $config['laminas-cli']['commands']['rate-limit:cleanup'] ?? null);
         $directory        = sys_get_temp_dir() . '/packio-o2-cli-' . bin2hex(random_bytes(8));
         $commandTester    = new CommandTester(new RateLimitCleanupCommand(new FileRateLimiter([
@@ -73,7 +73,7 @@ final class RateLimiterConfigurationTest extends TestCase
     #[Test]
     public function commandRejectsInvalidNumericOptionsWithoutOpeningStorage(): void
     {
-        $config = (new ConfigProvider())();
+        $config = new ConfigProvider()();
         self::assertSame(RateLimitCleanupCommand::class, $config['laminas-cli']['commands']['rate-limit:cleanup'] ?? null);
         $directory        = sys_get_temp_dir() . '/packio-o2-cli-' . bin2hex(random_bytes(8));
         $commandTester    = new CommandTester(new RateLimitCleanupCommand(new FileRateLimiter([
@@ -126,6 +126,6 @@ final class RateLimiterConfigurationTest extends TestCase
             ],
         ]);
 
-        return (new FileRateLimiterFactory())($container);
+        return new FileRateLimiterFactory()($container);
     }
 }

@@ -128,7 +128,7 @@ final class PackageAndAuditObjectMapperConfigurationTest extends TestCase
         $packageConfig        = require dirname(__DIR__, 5) . '/src/Module/Package/config/object-mapper.config.php';
         $auditConfig          = require dirname(__DIR__, 5) . '/src/Module/Audit/config/object-mapper.config.php';
 
-        $objectMapper = (new ObjectMapperFactory())(new ServiceManager([
+        $objectMapper = new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config'                                      => [
                     'object_mapper' => [

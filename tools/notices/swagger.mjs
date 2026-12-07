@@ -17,12 +17,11 @@ const legalPrefixes = [
   "patents",
 ];
 const notices = "public/api-doc/assets/THIRD_PARTY_NOTICES.md";
-const supplementFile = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "swagger-supplement.md",
-);
+const here = dirname(fileURLToPath(import.meta.url));
+const supplementFile = join(here, "swagger-supplement.md");
+const exceptionsFile = join(here, "swagger-exceptions.json");
 
-// Same rules as tools/notices/go/notices.go (skipped, isLegal, normalize).
+// Same rules as tools/notices/go/notices.go (skipped, isLegal, isCode, normalize; Go also treats .go as code).
 const skipped = (name) => {
   name = name.toLowerCase();
   return (
@@ -40,7 +39,7 @@ const normalize = (text) => {
 const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 // Every legal file in the package tree, sorted by path; nested node_modules are separate packages.
-// Unlike the Go generator, a legal-named directory (LICENSES/) counts too, and source code never does.
+// A file counts if its name or any folder above it is legal-named (LICENSES/MIT.txt); source code never does.
 export async function collectLegalFiles(packageDir) {
   const files = [];
   for (const entry of await readdir(packageDir, {
@@ -86,17 +85,23 @@ const compare = (a, b) =>
           ? 1
           : 0;
 
+// GitHub's heading anchor: lowercase, punctuation dropped, spaces to dashes.
+const anchor = (heading) =>
+  heading
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .replace(/\s/g, "-");
+
 // packages: [{name, version, license, files: [{path, text}]}]; supplement is appended as is.
-export function render({ version, packages, supplement }) {
+// exceptions: [{package: "name@version", texts: ["name@version:path" | "### supplement heading"], reason}]
+// cover the packages that ship no legal file; each must be used.
+export function render({ version, packages, supplement, exceptions = [] }) {
+  const sorted = [...packages].sort(compare);
   const blocks = [];
   const byText = new Map();
-  const rows = [...packages].sort(compare).map((pkg) => {
-    if (pkg.files.length === 0 && !pkg.license) {
-      throw new Error(
-        `${pkg.name}@${pkg.version} has no legal file and no license field`,
-      );
-    }
-    const ids = [];
+  const byOrigin = new Map();
+  for (const pkg of sorted) {
     for (const file of [...pkg.files].sort(byPath)) {
       let block = byText.get(file.text);
       if (!block) {
@@ -111,11 +116,64 @@ export function render({ version, packages, supplement }) {
       block.origins.push(
         `- \`${pkg.name}\` ${pkg.version}: \`${file.path}\`\n`,
       );
-      if (!ids.includes(block.id)) ids.push(block.id);
+      byOrigin.set(`${pkg.name}@${pkg.version}:${file.path}`, block);
     }
-    const links = ids.map((id) => `[${id}](#${id.toLowerCase()})`).join(", ");
-    return `| \`${pkg.name}\` | ${pkg.version} | ${pkg.license ?? ""} | ${links} |\n`;
+  }
+
+  const unused = new Map(exceptions.map((e) => [e.package, e]));
+  const headings = new Set(
+    (supplement ?? "").split("\n").filter((line) => line.startsWith("### ")),
+  );
+  const rows = sorted.map((pkg) => {
+    const key = `${pkg.name}@${pkg.version}`;
+    const exception = unused.get(key);
+    unused.delete(key);
+    const links = [];
+    const add = (link) => links.includes(link) || links.push(link);
+    if (pkg.files.length > 0) {
+      if (exception) {
+        throw new Error(
+          `exception for ${key} is unused: the package has its own legal files`,
+        );
+      }
+      for (const file of [...pkg.files].sort(byPath)) {
+        const { id } = byText.get(file.text);
+        add(`[${id}](#${id.toLowerCase()})`);
+      }
+    } else if (!exception) {
+      throw new Error(
+        `${key} has no legal file; add the text that covers it to tools/notices/swagger-exceptions.json`,
+      );
+    } else {
+      if (!exception.texts?.length || !exception.reason) {
+        throw new Error(`exception for ${key} needs texts and a reason`);
+      }
+      for (const ref of exception.texts) {
+        if (ref.startsWith("### ")) {
+          if (!headings.has(ref)) {
+            throw new Error(
+              `exception for ${key}: no "${ref}" in the supplement`,
+            );
+          }
+          add(
+            `[${ref.slice(4).replaceAll("`", "")}](#${anchor(ref.slice(4))})`,
+          );
+        } else {
+          const block = byOrigin.get(ref);
+          if (!block) {
+            throw new Error(`exception for ${key}: no generated text ${ref}`);
+          }
+          add(`[${block.id}](#${block.id.toLowerCase()})`);
+        }
+      }
+    }
+    return `| \`${pkg.name}\` | ${pkg.version} | ${pkg.license ?? ""} | ${links.join(", ")} |\n`;
   });
+  for (const key of unused.keys()) {
+    throw new Error(
+      `exception for ${key} is unused: the package is not in the tree`,
+    );
+  }
 
   return (
     "# Third-party notices for Swagger UI assets\n\n" +
@@ -248,6 +306,7 @@ async function main(args) {
       version,
       packages: [root, ...(await installedPackages(work))],
       supplement: await readFile(supplementFile, "utf8"),
+      exceptions: JSON.parse(await readFile(exceptionsFile, "utf8")),
     });
     if (!check) {
       await writeFile(notices, output);

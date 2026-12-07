@@ -73,15 +73,21 @@ const packages = [
     license: "MIT",
     files: [{ path: "license.txt", text: mit }],
   },
-  { name: "c-pkg", version: "3.0.0", license: "ISC", files: [] },
+  { name: "c-pkg", version: "3.0.0", license: "MIT", files: [] },
+  { name: "d-pkg", version: "4.0.0", license: "ISC", files: [] },
+];
+const supplement = "## Supplement\n\n### `isc:text`\n\n```text\nISC\n```\n";
+const exceptions = [
+  {
+    package: "c-pkg@3.0.0",
+    texts: ["b-pkg@2.0.0:LICENSE"],
+    reason: "MIT, no file",
+  },
+  { package: "d-pkg@4.0.0", texts: ["### `isc:text`"], reason: "ISC, no file" },
 ];
 
 test("dedupes identical texts", () => {
-  const out = render({
-    version: "5.32.8",
-    packages,
-    supplement: "## Supplement\n",
-  });
+  const out = render({ version: "5.32.8", packages, supplement, exceptions });
   assert.equal(out.split(mit).length - 1, 1);
   assert.match(
     out,
@@ -91,29 +97,76 @@ test("dedupes identical texts", () => {
     out,
     /^Applies to the distributed Swagger UI 5\.32\.8 assets:$/m,
   );
-  assert.match(out, /\| `c-pkg` \| 3\.0\.0 \| ISC \| {2}\|/);
-  assert.ok(out.endsWith("## Supplement\n"));
+  assert.match(out, /^\| `c-pkg` \| 3\.0\.0 \| MIT \| \[S001\]\(#s001\) \|$/m);
+  assert.match(
+    out,
+    /^\| `d-pkg` \| 4\.0\.0 \| ISC \| \[isc:text\]\(#isctext\) \|$/m,
+  );
+  assert.ok(out.endsWith(supplement));
 });
 
 test("render is deterministic", () => {
-  const first = render({ version: "5.32.8", packages, supplement: "" });
+  const first = render({ version: "5.32.8", packages, supplement, exceptions });
   const second = render({
     version: "5.32.8",
     packages: [...packages].reverse(),
-    supplement: "",
+    supplement,
+    exceptions: [...exceptions].reverse(),
   });
   assert.equal(first, second);
 });
 
-test("fails when a package has no legal file and no license field", () => {
+test("fails when a package has no legal file and is not in exceptions", () => {
   assert.throws(
     () =>
       render({
         version: "1.0.0",
-        packages: [{ name: "bare", version: "1.0.0", files: [] }],
+        packages: [
+          { name: "bare", version: "1.0.0", license: "MIT", files: [] },
+        ],
         supplement: "",
       }),
-    /bare@1\.0\.0/,
+    /bare@1\.0\.0 has no legal file/,
+  );
+});
+
+test("fails on an unused exception", () => {
+  for (const [extra, message] of [
+    [
+      { package: "gone@1.0.0", texts: ["### `isc:text`"], reason: "r" },
+      /gone@1\.0\.0 is unused/,
+    ],
+    [
+      { package: "a-pkg@1.0.0", texts: ["### `isc:text`"], reason: "r" },
+      /a-pkg@1\.0\.0 is unused/,
+    ],
+  ]) {
+    assert.throws(
+      () =>
+        render({
+          version: "5.32.8",
+          packages,
+          supplement,
+          exceptions: [...exceptions, extra],
+        }),
+      message,
+    );
+  }
+});
+
+test("fails when an exception points at a missing text", () => {
+  assert.throws(
+    () =>
+      render({
+        version: "5.32.8",
+        packages,
+        supplement,
+        exceptions: [
+          exceptions[0],
+          { ...exceptions[1], texts: ["### `nope`"] },
+        ],
+      }),
+    /no "### `nope`" in the supplement/,
   );
 });
 

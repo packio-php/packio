@@ -134,7 +134,7 @@ of the Git metadata required to build the Packio application.
 
 Debian's per-package copyrights and complete common license texts remain under
 `/usr/share/doc/*/copyright` and `/usr/share/common-licenses/` in every image.
-Node.js 24.21.0 and its bundled external-library license text remain at
+Node.js 24.23.0 and its bundled external-library license text remain at
 `/usr/local/LICENSE` in SSR. PECL protobuf 5.36.2's BSD license and bundled
 utf8_range license remain at `/usr/local/lib/php/doc/protobuf/LICENSE` and
 `/usr/local/lib/php/doc/protobuf/third_party/utf8_range/LICENSE` in app/worker.
@@ -366,7 +366,7 @@ upstream binary is copied without modification. PHP includes this required
 acknowledgment: This product includes PHP software, freely available from
 <http://www.php.net/software/>.
 
-The Node.js 24.21.0 runtime in the SSR image retains its complete upstream
+The Node.js 24.23.0 runtime in the SSR image retains its complete upstream
 license bundle at `/usr/local/LICENSE`. The protobuf 5.36.2 extension retains
 `/usr/local/lib/php/doc/protobuf/LICENSE` and its bundled
 `third_party/utf8_range/LICENSE`. Debian packages retain their copyright and

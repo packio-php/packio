@@ -1,7 +1,7 @@
 # Environment variables
 
 The supported deployment target is the `deploy/` Compose stack on a Linux amd64 host, with
-RoadRunner, PostgreSQL 17, PHP 8.5.x, and Node 24.21.0 for the image build. Its app service
+RoadRunner, PostgreSQL 17, PHP 8.5.x, and Node 24.23.0 for the image build. Its app service
 runs migrations and the runtime settings seed automatically at startup; do not also run them
 manually.
 

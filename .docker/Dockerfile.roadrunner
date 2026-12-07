@@ -144,7 +144,7 @@ RUN set -eux; \
     test ! -d vendor/aws/aws-sdk-php/src/Ec2; \
     composer dump-autoload --no-dev --optimize --no-scripts
 
-FROM node:24.21.0-bookworm-slim AS frontend-build
+FROM node:24.23.0-bookworm-slim AS frontend-build
 
 WORKDIR /app
 
@@ -210,7 +210,7 @@ COPY --chmod=755 .docker/entrypoint-*.sh .docker/healthcheck-*.sh .docker/mainte
 USER ${APP_USER}
 ENTRYPOINT ["/usr/local/bin/entrypoint-roadrunner-services.sh"]
 
-FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS node-runtime
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS node-runtime
 
 FROM debian:bookworm-slim AS prod-ssr
 WORKDIR /app

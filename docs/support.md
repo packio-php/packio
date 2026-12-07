@@ -9,7 +9,7 @@ This page lists what Packio supports. Anything not listed here is not supported.
 | Alternative runtime | None |
 | Database | PostgreSQL 17 |
 | PHP | `~8.5.0` (8.5.x only) |
-| Node | 24.21.0 for the image build and local frontend tooling |
+| Node | 24.23.0 for the image build and local frontend tooling |
 | Composer client | Composer 2.8.x |
 | Package archives | Local filesystem in the `package-archives` named volume (`PACKAGE_ARCHIVE_STORAGE_DRIVER=local`); back up this volume |
 | S3 archives | Experimental |

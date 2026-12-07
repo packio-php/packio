@@ -489,12 +489,23 @@ licenses in the app and worker images and the Node.js license in the SSR image,
 and it requires the Swagger supplement to name the locked `swagger-ui-dist`
 version.
 
-The [Swagger supplement](../public/api-doc/assets/THIRD_PARTY_NOTICES.md) retains
-the complete dependency and embedded-code terms for the verified bundle bytes.
-Its inventory comes from the exact upstream source and locked emitted modules;
-the source maps shipped in the npm package do not describe the current bundles.
-Changing Swagger requires verifying the new emitted inventory and terms, then
-updating the supplement.
+Both notice sections are generated, so they cannot drift from what ships:
+
+```bash
+sh tools/notices/roadrunner.sh   # RoadRunner Go modules; needs Docker and network
+npm run notices:swagger          # Swagger UI; needs network
+```
+
+The generators rewrite the parts of `THIRD_PARTY_NOTICES.md` and
+`public/api-doc/assets/THIRD_PARTY_NOTICES.md` between their `generated:` markers.
+CI runs both with `--check` (and their unit tests: `sh tools/notices/roadrunner.sh --test`,
+`node --test tools/notices/swagger.test.mjs`). A diff failure means the notices are
+stale: rerun the generator and commit the result. A failure about a missing
+license means a module or package ships no license file: add an exception with
+the license text and its source to `tools/notices/go/exceptions.json` or
+`tools/notices/swagger-exceptions.json`. Hand-kept Swagger texts live in
+`tools/notices/swagger-supplement.md`. Checksums and archive links are
+intentionally not recorded: the lockfile and the module proxy already pin them.
 
 The images do not ship third-party sources. PHP 8.5.13 (including bundled
 libmbfl) is built from the official `php-8.5.13.tar.xz` and protobuf from the

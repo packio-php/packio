@@ -22,6 +22,7 @@ final readonly class PublicationSyncAdapter implements PublicationSyncPort
             created: $publicationSyncResultDto->created,
             readmeSync: $publicationSyncResultDto->readmeSync,
             retention: $publicationSyncResultDto->retention,
+            prunedReleases: $publicationSyncResultDto->prunedReleases,
         );
     }
 }

@@ -30,11 +30,11 @@ interface SynchronizerDependenciesPort
     public function resolveSourceAuthorizationSecret(string $sourceId): ?string;
 
     /**
-     * Mark a source sync as succeeded.
+     * Mark a source sync as succeeded and store the remote default branch when it is known.
      *
      * @return null|array<string, mixed> updated source data, or null if not found
      */
-    public function markSyncSucceeded(string $sourceId): ?array;
+    public function markSyncSucceeded(string $sourceId, string $defaultBranch = ''): ?array;
 
     /**
      * Mark a source sync as failed.
@@ -85,6 +85,24 @@ interface SynchronizerDependenciesPort
         string $sourceId,
         string $packageName,
         int $keepLastReleases
+    ): array;
+
+    /**
+     * Remove source releases of deleted or renamed branches after a successful sync.
+     *
+     * @param list<string> $publishedVersions versions published in this sync
+     * @param list<string> $syncedBranches    branch names that took part in this sync
+     * @param list<string> $skippedReferences reference names skipped in this sync
+     *
+     * @return list<array{version: string, reference: string, reason: string, storage_key: string}>
+     */
+    public function pruneSourceBranchReleases(
+        string $organizationId,
+        string $sourceId,
+        string $packageName,
+        array $publishedVersions,
+        array $syncedBranches,
+        array $skippedReferences,
     ): array;
 
     /**

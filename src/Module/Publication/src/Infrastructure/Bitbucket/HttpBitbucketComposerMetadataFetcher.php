@@ -39,6 +39,7 @@ final readonly class HttpBitbucketComposerMetadataFetcher implements BitbucketCo
             defaultBranch: $refs['default_branch'],
             tags: $refs['tags'],
             branches: $refs['branches'],
+            defaultBranchDetected: $refs['default_branch_detected'],
         );
     }
 
@@ -107,7 +108,7 @@ final readonly class HttpBitbucketComposerMetadataFetcher implements BitbucketCo
     }
 
     /**
-     * @return array{default_branch: string, tags: list<GitReference>, branches: list<GitReference>}
+     * @return array{default_branch: string, default_branch_detected: bool, tags: list<GitReference>, branches: list<GitReference>}
      */
     private function fetchGitRefs(string $workspace, string $repository, ?BitbucketAccessCredentials $bitbucketAccessCredentials): array
     {

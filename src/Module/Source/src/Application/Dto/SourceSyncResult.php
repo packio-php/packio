@@ -14,6 +14,7 @@ final readonly class SourceSyncResult
      * @param list<array<array-key, mixed>> $releases
      * @param array<array-key, mixed>       $readmeSync
      * @param array<array-key, mixed>       $retention
+     * @param list<array<array-key, mixed>> $prunedReleases
      */
     public function __construct(
         public string $packageName,
@@ -21,5 +22,6 @@ final readonly class SourceSyncResult
         public bool $created,
         public array $readmeSync = [],
         public array $retention = [],
+        public array $prunedReleases = [],
     ) {}
 }

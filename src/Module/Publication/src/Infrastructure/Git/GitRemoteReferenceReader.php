@@ -21,7 +21,7 @@ final readonly class GitRemoteReferenceReader
     /**
      * @param list<string> $headerValues
      *
-     * @return array{default_branch: string, tags: list<GitReference>, branches: list<GitReference>}
+     * @return array{default_branch: string, default_branch_detected: bool, tags: list<GitReference>, branches: list<GitReference>}
      */
     public function lsRemote(string $remoteUrl, array $headerValues = []): array
     {

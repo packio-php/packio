@@ -38,9 +38,9 @@ final readonly class PublicationSynchronizationAdapter implements SynchronizerDe
         return $this->sourceSecretResolver->resolveSourceAuthorizationSecret($sourceId);
     }
 
-    public function markSyncSucceeded(string $sourceId): ?array
+    public function markSyncSucceeded(string $sourceId, string $defaultBranch = ''): ?array
     {
-        $source = $this->sourceApiFacade->markSyncSucceeded($sourceId);
+        $source = $this->sourceApiFacade->markSyncSucceeded($sourceId, $defaultBranch);
 
         return $source instanceof SourceDto
             ? $this->sourceToArray($source)
@@ -103,6 +103,24 @@ final readonly class PublicationSynchronizationAdapter implements SynchronizerDe
             )
             ->toArray()
         ;
+    }
+
+    public function pruneSourceBranchReleases(
+        string $organizationId,
+        string $sourceId,
+        string $packageName,
+        array $publishedVersions,
+        array $syncedBranches,
+        array $skippedReferences,
+    ): array {
+        return $this->releaseApiFacade->pruneSourceBranchReleases(
+            $organizationId,
+            $sourceId,
+            $packageName,
+            $publishedVersions,
+            $syncedBranches,
+            $skippedReferences,
+        );
     }
 
     public function recordAudit(

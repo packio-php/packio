@@ -19,6 +19,9 @@ use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+use function array_chunk;
+use function array_keys;
+use function array_map;
 use function count;
 use function in_array;
 use function is_string;
@@ -44,28 +47,39 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
             $this->logReadmeSync($result, $jobLogger);
 
             $archiveScheduling = $this->scheduleArchiveStorageJobs($result, $sourceId, $organizationId, $jobLogger);
+            $pruneJobsFailed   = $this->schedulePrunedArchiveCleanup($result, $organizationId, $jobLogger);
+            $removedVersions   = array_map(static fn (array $release): array => [
+                'version'   => $release['version'] ?? '',
+                'reference' => $release['reference'] ?? '',
+                'reason'    => $release['reason'] ?? '',
+            ], $result->prunedReleases);
             $this->sourceCommandService->markSyncSucceeded($sourceId);
 
             $jobLogger->info('Source sync completed', [
-                'source_id'                   => $sourceId,
-                'package_name'                => $result->packageName,
-                'release_count'               => count($result->releases),
-                'archive_job_count'           => $archiveScheduling->scheduled,
-                'archive_job_failed_count'    => $archiveScheduling->failed,
-                'outcome'                     => $archiveScheduling->isDegraded() ? 'degraded_success' : 'synchronized',
-                'created'                     => $result->created,
-                'retention_kept_count'        => (int) ($result->retention['kept_count'] ?? 0),
-                'retention_deactivated_count' => (int) ($result->retention['deactivated_count'] ?? 0),
+                'source_id'                      => $sourceId,
+                'package_name'                   => $result->packageName,
+                'release_count'                  => count($result->releases),
+                'archive_job_count'              => $archiveScheduling->scheduled,
+                'archive_job_failed_count'       => $archiveScheduling->failed,
+                'outcome'                        => $archiveScheduling->isDegraded() ? 'degraded_success' : 'synchronized',
+                'created'                        => $result->created,
+                'retention_kept_count'           => (int) ($result->retention['kept_count'] ?? 0),
+                'retention_deactivated_count'    => (int) ($result->retention['deactivated_count'] ?? 0),
+                'removed_count'                  => count($removedVersions),
+                'prune_archive_job_failed_count' => $pruneJobsFailed,
             ]);
 
             return new SourceSyncExecutionResult($archiveScheduling->isDegraded() ? SourceSyncOutcome::Degraded : SourceSyncOutcome::Synchronized, [
-                'package_name'             => $result->packageName,
-                'release_count'            => count($result->releases),
-                'archive_job_count'        => $archiveScheduling->scheduled,
-                'archive_job_failed_count' => $archiveScheduling->failed,
-                'outcome'                  => $archiveScheduling->isDegraded() ? 'degraded_success' : 'synchronized',
-                'created'                  => $result->created,
-                'retention'                => $result->retention,
+                'package_name'                    => $result->packageName,
+                'release_count'                   => count($result->releases),
+                'archive_job_count'               => $archiveScheduling->scheduled,
+                'archive_job_failed_count'        => $archiveScheduling->failed,
+                'outcome'                         => $archiveScheduling->isDegraded() ? 'degraded_success' : 'synchronized',
+                'created'                         => $result->created,
+                'retention'                       => $result->retention,
+                'removed_versions'                => $removedVersions,
+                'removed_count'                   => count($removedVersions),
+                'prune_archive_job_failed_count'  => $pruneJobsFailed,
             ]);
         } catch (SourceTokenRefreshUnavailableException $e) {
             $jobLogger->warning('Source sync failed due to auth requiring reauthorization', [
@@ -169,6 +183,50 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
         }
 
         return new ArchiveSchedulingResult($scheduled, $failed);
+    }
+
+    /**
+     * Release rows are already gone, so a failed enqueue only leaves orphan archives (research R4).
+     *
+     * @return int number of key batches that could not be enqueued
+     */
+    private function schedulePrunedArchiveCleanup(
+        SourceSyncResult $sourceSyncResult,
+        string $organizationId,
+        LoggerInterface $jobLogger
+    ): int {
+        $keys = [];
+        foreach ($sourceSyncResult->prunedReleases as $release) {
+            $key = $release['storage_key'] ?? null;
+            if (is_string($key) && '' !== $key) {
+                $keys[$key] = true;
+            }
+        }
+
+        $failed = 0;
+        foreach (array_chunk(array_keys($keys), 100) as $chunk) {
+            try {
+                $this->jobSchedulerPort->enqueue(
+                    organizationId: $organizationId,
+                    type: 'cleanup.package.archives',
+                    payload: [
+                        'organization_id' => $organizationId,
+                        'package_name'    => $sourceSyncResult->packageName,
+                        'storage_keys'    => $chunk,
+                        'origin'          => 'source_sync',
+                    ],
+                );
+            } catch (RuntimeException $exception) {
+                ++$failed;
+                $jobLogger->warning('Pruned release archive cleanup job enqueue failed', [
+                    'package_name' => $sourceSyncResult->packageName,
+                    'key_count'    => count($chunk),
+                    'error'        => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        return $failed;
     }
 
     private function logReadmeSync(SourceSyncResult $sourceSyncResult, LoggerInterface $jobLogger): void

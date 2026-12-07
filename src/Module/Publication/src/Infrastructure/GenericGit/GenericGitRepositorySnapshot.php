@@ -12,5 +12,10 @@ final readonly class GenericGitRepositorySnapshot
      * @param list<GitReference|string> $tags
      * @param list<GitReference|string> $branches
      */
-    public function __construct(public string $defaultBranch, public array $tags, public array $branches = []) {}
+    public function __construct(
+        public string $defaultBranch,
+        public array $tags,
+        public array $branches = [],
+        public bool $defaultBranchDetected = false
+    ) {}
 }

@@ -54,6 +54,138 @@ final class ProviderPublicationSynchronizerTest extends TestCase
     }
 
     #[Test]
+    public function synchronizeStoresDefaultBranchOnlyWhenRemoteReportsHeadSymref(): void
+    {
+        $detected = new FakeSynchronizerDependencies();
+        $this->synchronizer($detected)->synchronize($this->source(), null, FakeProviderPublicationAdapter::withMetadata([
+            'main' => [
+                'name' => 'acme/demo',
+            ],
+        ]));
+
+        $guessed                                = new FakeSynchronizerDependencies();
+        $fakeProviderPublicationAdapter         = FakeProviderPublicationAdapter::withMetadata([
+            'main' => [
+                'name' => 'acme/demo',
+            ],
+        ]);
+        $fakeProviderPublicationAdapter->defaultBranchDetected = false;
+        $this->synchronizer($guessed)->synchronize($this->source(), null, $fakeProviderPublicationAdapter);
+
+        self::assertSame('main', $detected->syncedDefaultBranch);
+        self::assertSame('', $guessed->syncedDefaultBranch);
+    }
+
+    #[Test]
+    public function synchronizePrunesBeforeAuditAndReportsRemovedVersions(): void
+    {
+        $fakeSynchronizerDependencies         = new FakeSynchronizerDependencies();
+        $fakeSynchronizerDependencies->pruned = [
+            [
+                'version'     => 'dev-gone',
+                'reference'   => 'gone',
+                'reason'      => 'reference_deleted',
+                'storage_key' => 'k/1.zip',
+            ],
+        ];
+        $fakeProviderPublicationAdapter = FakeProviderPublicationAdapter::withMetadata(
+            [
+                'v1.0.0' => [
+                    'name' => 'acme/demo',
+                ],
+                'main'   => [
+                    'name' => 'acme/demo',
+                ],
+                'dup'    => [
+                    'name'    => 'acme/demo',
+                    'version' => '1.0.0',
+                ],
+            ],
+            [
+                new GitReference('v1.0.0', 'tag-commit', GitReference::TYPE_TAG),
+                new GitReference('main', 'branch-commit', GitReference::TYPE_BRANCH),
+                new GitReference('dup', 'dup-commit', GitReference::TYPE_BRANCH),
+            ],
+        );
+
+        $publicationSyncResult = $this->synchronizer($fakeSynchronizerDependencies)->synchronize($this->source(), 'token', $fakeProviderPublicationAdapter);
+
+        self::assertSame(['prune', 'audit'], $fakeSynchronizerDependencies->events);
+        self::assertSame(
+            ['org-1', 'source-1', 'acme/demo', ['1.0.0', 'dev-main'], ['main', 'dup'], ['dup']],
+            $fakeSynchronizerDependencies->pruneCalls[0],
+        );
+        self::assertSame(
+            [[
+                'version'   => 'dev-gone',
+                'reference' => 'gone',
+                'reason'    => 'reference_deleted',
+            ]],
+            $fakeSynchronizerDependencies->auditContext['removed_versions'],
+        );
+        self::assertSame(1, $fakeSynchronizerDependencies->auditContext['removed_versions_count']);
+        self::assertSame($fakeSynchronizerDependencies->pruned, $publicationSyncResult->prunedReleases);
+    }
+
+    #[Test]
+    public function numericBranchIsPublishedAsDevVersionAndReportedToPrune(): void
+    {
+        $fakeSynchronizerDependencies   = new FakeSynchronizerDependencies();
+        $fakeProviderPublicationAdapter = FakeProviderPublicationAdapter::withMetadata(
+            [
+                '2015.8' => [
+                    'name' => 'acme/demo',
+                ],
+            ],
+            [new GitReference('2015.8', 'branch-commit', GitReference::TYPE_BRANCH)],
+        );
+
+        $publicationSyncResult = $this->synchronizer($fakeSynchronizerDependencies)->synchronize($this->source(), 'token', $fakeProviderPublicationAdapter);
+
+        self::assertSame('2015.8.x-dev', $publicationSyncResult->releases[0]['version']);
+        self::assertContains('2015.8.x-dev', $fakeSynchronizerDependencies->pruneCalls[0][3]);
+        self::assertNotContains('2015.8', $fakeSynchronizerDependencies->pruneCalls[0][3]);
+        self::assertContains('2015.8', $fakeSynchronizerDependencies->pruneCalls[0][4]);
+    }
+
+    #[Test]
+    public function emptyPruneWritesEmptyRemovedVersionsToAudit(): void
+    {
+        $fakeSynchronizerDependencies = new FakeSynchronizerDependencies();
+
+        $this->synchronizer($fakeSynchronizerDependencies)->synchronize(
+            $this->source(),
+            'token',
+            FakeProviderPublicationAdapter::withMetadata([
+                'main' => [
+                    'name' => 'acme/demo',
+                ],
+            ], [new GitReference('main', 'c', GitReference::TYPE_BRANCH)]),
+        );
+
+        self::assertSame([], $fakeSynchronizerDependencies->auditContext['removed_versions']);
+        self::assertSame(0, $fakeSynchronizerDependencies->auditContext['removed_versions_count']);
+    }
+
+    #[Test]
+    public function failedSyncDoesNotPrune(): void
+    {
+        foreach ([
+            FakeProviderPublicationAdapter::withSnapshotFailure('snapshot failed'), FakeProviderPublicationAdapter::withFailures([
+                'main' => 'boom',
+            ])] as $adapter) {
+            $fakeSynchronizerDependencies = new FakeSynchronizerDependencies();
+
+            try {
+                $this->synchronizer($fakeSynchronizerDependencies)->synchronize($this->source(), 'token', $adapter);
+                self::fail('Sync must fail.');
+            } catch (RuntimeException) {
+                self::assertSame([], $fakeSynchronizerDependencies->pruneCalls);
+            }
+        }
+    }
+
+    #[Test]
     public function synchronizeSkipsDuplicateResolvedVersions(): void
     {
         $fakeSynchronizerDependencies   = new FakeSynchronizerDependencies();
@@ -290,6 +422,15 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
 
     public int $findSourceCalls    = 0;
 
+    /** @var list<string> */
+    public array $events = [];
+
+    /** @var list<array<int, mixed>> */
+    public array $pruneCalls = [];
+
+    /** @var list<array{version: string, reference: string, reason: string, storage_key: string}> */
+    public array $pruned = [];
+
     /** @var null|array<string, mixed> */
     public ?array $freshSource = null;
 
@@ -301,6 +442,8 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
 
     /** @var array<string, mixed> */
     public array $upsertedPackageData = [];
+
+    public ?string $syncedDefaultBranch = null;
 
     public function findSource(string $sourceId): ?array
     {
@@ -314,8 +457,10 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
         return 'resolved-token';
     }
 
-    public function markSyncSucceeded(string $sourceId): array
+    public function markSyncSucceeded(string $sourceId, string $defaultBranch = ''): array
     {
+        $this->syncedDefaultBranch = $defaultBranch;
+
         return [
             'id'             => $sourceId,
             'url'            => 'https://example.test/acme/demo',
@@ -369,6 +514,20 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
         return [];
     }
 
+    public function pruneSourceBranchReleases(
+        string $organizationId,
+        string $sourceId,
+        string $packageName,
+        array $publishedVersions,
+        array $syncedBranches,
+        array $skippedReferences,
+    ): array {
+        $this->events[]     = 'prune';
+        $this->pruneCalls[] = [$organizationId, $sourceId, $packageName, $publishedVersions, $syncedBranches, $skippedReferences];
+
+        return $this->pruned;
+    }
+
     public function recordAudit(
         string $event,
         array $context,
@@ -376,6 +535,7 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
         string $sourceId = '',
         string $packageName = '',
     ): void {
+        $this->events[]     = 'audit';
         $this->auditEvent   = $event;
         $this->auditContext = $context;
     }
@@ -383,8 +543,9 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
 
 final class FakeProviderPublicationAdapter implements ProviderPublicationAdapterInterface
 {
-    public ?string $credentialsToken = null;
-    public int $readmeCalls          = 0;
+    public ?string $credentialsToken   = null;
+    public int $readmeCalls            = 0;
+    public bool $defaultBranchDetected = true;
 
     /** @var list<string> */
     public array $metadataRequests = [];
@@ -466,7 +627,7 @@ final class FakeProviderPublicationAdapter implements ProviderPublicationAdapter
             throw new RuntimeException($this->snapshotFailure);
         }
 
-        return new ProviderRepositorySnapshot($this->defaultBranch, $this->references, $this->branches);
+        return new ProviderRepositorySnapshot($this->defaultBranch, $this->references, $this->branches, $this->defaultBranchDetected);
     }
 
     public function fetchMetadata(

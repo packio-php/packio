@@ -41,6 +41,7 @@ final readonly class HttpGenericGitComposerMetadataFetcher implements GenericGit
             defaultBranch: $refs['default_branch'],
             tags: $refs['tags'],
             branches: $refs['branches'],
+            defaultBranchDetected: $refs['default_branch_detected'],
         );
     }
 
@@ -115,7 +116,7 @@ final readonly class HttpGenericGitComposerMetadataFetcher implements GenericGit
     }
 
     /**
-     * @return array{default_branch: string, tags: list<GitReference>, branches: list<GitReference>}
+     * @return array{default_branch: string, default_branch_detected: bool, tags: list<GitReference>, branches: list<GitReference>}
      */
     private function fetchGitRefs(string $cloneUrl, GenericGitAccessCredentials $genericGitAccessCredentials): array
     {

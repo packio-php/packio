@@ -30,6 +30,7 @@ final readonly class PublicationApiFacade implements PublicationApiFacadeInterfa
             created: $publicationSyncResult->created,
             readmeSync: $this->publicReadmeSync($publicationSyncResult->readmeSync),
             retention: $publicationSyncResult->retention,
+            prunedReleases: $publicationSyncResult->prunedReleases,
         );
     }
 

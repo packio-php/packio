@@ -33,6 +33,22 @@ interface ReleaseApiFacadeInterface
         int $keepLastReleases
     ): ReleaseRetentionResultDto;
 
+    /**
+     * @param list<string> $publishedVersions versions published in this sync
+     * @param list<string> $syncedBranches    branch names that took part in this sync
+     * @param list<string> $skippedReferences reference names skipped in this sync
+     *
+     * @return list<array{version: string, reference: string, reason: string, storage_key: string}>
+     */
+    public function pruneSourceBranchReleases(
+        string $organizationId,
+        string $sourceId,
+        string $packageName,
+        array $publishedVersions,
+        array $syncedBranches,
+        array $skippedReferences
+    ): array;
+
     public function deleteReleasesForPackageInContext(ActorContext $actorContext, string $packageName): int;
 
     public function deleteReleasesForPackage(string $packageName, string $organizationId): int;

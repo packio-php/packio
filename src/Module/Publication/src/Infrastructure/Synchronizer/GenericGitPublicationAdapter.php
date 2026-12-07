@@ -56,7 +56,7 @@ final readonly class GenericGitPublicationAdapter implements ProviderPublication
             $genericGitAccessCredentials,
         );
 
-        return new ProviderRepositorySnapshot($snapshot->defaultBranch, $snapshot->tags, $snapshot->branches);
+        return new ProviderRepositorySnapshot($snapshot->defaultBranch, $snapshot->tags, $snapshot->branches, $snapshot->defaultBranchDetected);
     }
 
     public function fetchMetadata(

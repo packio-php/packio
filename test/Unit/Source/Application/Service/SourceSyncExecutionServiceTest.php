@@ -46,6 +46,10 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+use function array_map;
+use function count;
+use function range;
+
 #[CoversClass(SourceSyncExecutionService::class)]
 #[AllowMockObjectsWithoutExpectations]
 final class SourceSyncExecutionServiceTest extends TestCase
@@ -399,6 +403,112 @@ final class SourceSyncExecutionServiceTest extends TestCase
         self::assertSame(SourceSyncOutcome::Degraded, $sourceSyncExecutionResult->outcome);
         self::assertSame(1, $sourceSyncExecutionResult->data['archive_job_count']);
         self::assertSame(1, $sourceSyncExecutionResult->data['archive_job_failed_count']);
+    }
+
+    #[Test]
+    public function prunedArchiveKeysAreEnqueuedAndReportedInResult(): void
+    {
+        $this->syncWithPruned([$this->pruned(1), $this->pruned(2)]);
+        $this->jobApiFacade->expects(self::once())->method('enqueue')->with('org-1', 'cleanup.package.archives', [
+            'organization_id' => 'org-1',
+            'package_name'    => 'vendor/package',
+            'storage_keys'    => ['k1', 'k2'],
+            'origin'          => 'source_sync',
+        ]);
+
+        $result = $this->handler()->execute('source-1', 'org-1', $this->jobLogger);
+
+        self::assertSame(SourceSyncOutcome::Synchronized, $result->outcome);
+        self::assertSame(2, $result->data['removed_count']);
+        self::assertSame(0, $result->data['prune_archive_job_failed_count']);
+        self::assertSame(
+            [[
+                'version'   => 'dev-b1',
+                'reference' => 'b1',
+                'reason'    => 'reference_deleted',
+            ], [
+                'version'   => 'dev-b2',
+                'reference' => 'b2',
+                'reason'    => 'reference_deleted',
+            ]],
+            $result->data['removed_versions'],
+        );
+    }
+
+    #[Test]
+    public function prunedArchiveKeysAreSentInBatchesOf100(): void
+    {
+        $this->syncWithPruned(array_map($this->pruned(...), range(1, 101)));
+        $sizes = [];
+        $this->jobApiFacade->expects(self::exactly(2))->method('enqueue')
+            ->willReturnCallback(static function(string $org, string $type, array $payload) use (&$sizes): void {
+                $sizes[] = count($payload['storage_keys']);
+            })
+        ;
+
+        $this->handler()->execute('source-1', 'org-1', $this->jobLogger);
+
+        self::assertSame([100, 1], $sizes);
+    }
+
+    #[Test]
+    public function noJobIsEnqueuedForEmptyPrune(): void
+    {
+        $this->jobApiFacade->expects(self::never())->method('enqueue');
+
+        $this->syncWithPruned([]);
+        $empty = $this->handler()->execute('source-1', 'org-1', $this->jobLogger);
+        self::assertSame(0, $empty->data['removed_count']);
+        self::assertSame([], $empty->data['removed_versions']);
+    }
+
+    #[Test]
+    public function noJobIsEnqueuedForEmptyStorageKeys(): void
+    {
+        $this->jobApiFacade->expects(self::never())->method('enqueue');
+
+        $this->syncWithPruned([[
+            'version'     => 'dev-b',
+            'reference'   => 'b',
+            'reason'      => 'version_changed',
+            'storage_key' => '',
+        ]]);
+        self::assertSame(1, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->data['removed_count']);
+    }
+
+    #[Test]
+    public function pruneJobEnqueueFailureIsCountedAndKeepsSyncSynchronized(): void
+    {
+        $this->syncWithPruned([$this->pruned(1)]);
+        $this->jobApiFacade->expects(self::once())->method('enqueue')->willThrowException(new RuntimeException('queue unavailable'));
+
+        $result = $this->handler()->execute('source-1', 'org-1', $this->jobLogger);
+
+        self::assertSame(SourceSyncOutcome::Synchronized, $result->outcome);
+        self::assertSame(1, $result->data['prune_archive_job_failed_count']);
+        self::assertSame('synchronized', $result->data['outcome']);
+    }
+
+    /** @param list<array{version: string, reference: string, reason: string, storage_key: string}> $pruned */
+    private function syncWithPruned(array $pruned): void
+    {
+        $source = $this->source();
+        $this->sourceRepository->method('findById')->willReturn($source);
+        $this->sourceRepository->method('save')->willReturn($source);
+        $this->publicationSyncPort->method('synchronizeSource')
+            ->willReturn(new SourceSyncResult('vendor/package', [], false, prunedReleases: $pruned))
+        ;
+    }
+
+    /** @return array{version: string, reference: string, reason: string, storage_key: string} */
+    private function pruned(int $i): array
+    {
+        return [
+            'version'     => 'dev-b' . $i,
+            'reference'   => 'b' . $i,
+            'reason'      => 'reference_deleted',
+            'storage_key' => 'k' . $i,
+        ];
     }
 
     private function handler(): SourceSyncExecutionService

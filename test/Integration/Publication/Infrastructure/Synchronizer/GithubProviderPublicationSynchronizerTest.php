@@ -678,4 +678,168 @@ final class GithubProviderPublicationSynchronizerTest extends TestCase
         self::assertCount(1, $publicationSyncResult->releases);
         self::assertSame('2.x-dev', $publicationSyncResult->releases[0]['version']);
     }
+
+    public function testSynchronizePublishesNumericBranchAsDevVersionAndPrunesStaleReleases(): void
+    {
+        $source = [
+            'id'             => self::SOURCE_ID,
+            'owner'          => self::OWNER,
+            'repository'     => self::REPO,
+            'organizationId' => self::ORG_ID,
+            'visibility'     => 'public',
+            'url'            => 'https://github.com/' . self::OWNER . '/' . self::REPO,
+        ];
+
+        $githubRepositorySnapshot = new GithubRepositorySnapshot(
+            defaultBranch: self::DEFAULT_BRANCH,
+            tags: [new GitReference('2015.8.1', '1111111111111111111111111111111111111111', GitReference::TYPE_TAG)],
+            branches: [new GitReference('2015.8', '2222222222222222222222222222222222222222', GitReference::TYPE_BRANCH)],
+        );
+
+        $makeMetadata = static fn (string $ref, string $sha, string $type): GithubPackageMetadata => new GithubPackageMetadata(
+            owner: self::OWNER,
+            repository: self::REPO,
+            reference: $ref,
+            composer: [
+                'name'        => self::PACKAGE_NAME,
+                'description' => 'Test package with README',
+            ],
+            defaultBranch: self::DEFAULT_BRANCH,
+            commitReference: $sha,
+            refType: $type,
+        );
+
+        $upsertedPackage = [
+            'name'           => self::PACKAGE_NAME,
+            'type'           => 'library',
+            'description'    => 'Test package with README',
+            'visibility'     => 'public',
+            'sourceType'     => 'github',
+            'sourceUrl'      => 'https://github.com/' . self::OWNER . '/' . self::REPO,
+            'createdAt'      => '2025-01-01T00:00:00+00:00',
+            'updatedAt'      => '2025-01-01T00:00:00+00:00',
+            'organizationId' => self::ORG_ID,
+            'sourceId'       => self::SOURCE_ID,
+        ];
+
+        $syncPort        = $this->createMock(SynchronizerDependenciesPort::class);
+        $fetcher         = $this->createMock(GithubComposerMetadataFetcherInterface::class);
+        $readmeExtractor = $this->createMock(PackageReadmeExtractorInterface::class);
+        $releaseDates    = $this->createMock(ComposerReleaseDateProviderInterface::class);
+
+        $syncPort
+            ->expects(self::once())
+            ->method('resolveSourceAuthorizationSecret')
+            ->with(self::SOURCE_ID)
+            ->willReturn('test-token')
+        ;
+
+        $fetcher
+            ->expects(self::once())
+            ->method('snapshot')
+            ->with(self::OWNER, self::REPO, self::isInstanceOf(GithubAccessCredentials::class))
+            ->willReturn($githubRepositorySnapshot)
+        ;
+
+        $fetcher
+            ->expects(self::exactly(3))
+            ->method('fetchReference')
+            ->willReturnCallback(static function(mixed ...$args) use ($makeMetadata): GithubPackageMetadata {
+                foreach ($args as $arg) {
+                    if ($arg instanceof GitReference) {
+                        return $makeMetadata($arg->name, $arg->commit, $arg->type);
+                    }
+                }
+
+                throw new RuntimeException('Unexpected fetch.');
+            })
+        ;
+
+        $releaseDates
+            ->expects(self::once())
+            ->method('resolve')
+            ->willReturn(new ComposerReleaseDateMap([
+                self::DEFAULT_BRANCH => '2024-05-01T12:00:00+00:00',
+            ], new DateTimeImmutable('2024-05-01T12:00:00+00:00')))
+        ;
+
+        $syncPort
+            ->expects(self::once())
+            ->method('findPackageInOrganization')
+            ->with(self::ORG_ID, self::PACKAGE_NAME)
+            ->willReturn(null)
+        ;
+
+        $syncPort
+            ->expects(self::once())
+            ->method('upsertPackage')
+            ->willReturnCallback(static fn (array $data): array => $upsertedPackage)
+        ;
+
+        $published = [];
+        $syncPort
+            ->expects(self::exactly(3))
+            ->method('publishRelease')
+            ->willReturnCallback(static function(array $data) use (&$published): array {
+                $published[] = $data['version'];
+
+                return $data;
+            })
+        ;
+
+        $readmeExtractor
+            ->expects(self::once())
+            ->method('extractGithubReadmeHtml')
+            ->with(self::OWNER, self::REPO, self::DEFAULT_BRANCH, self::isInstanceOf(GithubAccessCredentials::class))
+            ->willReturn(self::README_HTML)
+        ;
+
+        $syncPort
+            ->expects(self::once())
+            ->method('updatePackageReadmeHtml')
+            ->with(self::ORG_ID, self::PACKAGE_NAME, self::README_HTML)
+            ->willReturn($upsertedPackage)
+        ;
+
+        $syncPort
+            ->expects(self::once())
+            ->method('markSyncSucceeded')
+            ->with(self::SOURCE_ID)
+            ->willReturn($source)
+        ;
+
+        $syncPort
+            ->expects(self::once())
+            ->method('recordAudit')
+            ->with(
+                self::stringContains('publication.github'),
+                self::isArray(),
+                self::identicalTo(self::ORG_ID),
+                self::identicalTo(self::SOURCE_ID),
+                self::identicalTo(self::PACKAGE_NAME),
+            )
+        ;
+
+        $pruneArgs = [];
+        $syncPort
+            ->expects(self::once())
+            ->method('pruneSourceBranchReleases')
+            ->willReturnCallback(static function(string $organizationId, string $sourceId, string $packageName, array $versions, array $branches) use (&$pruneArgs): array {
+                $pruneArgs = [$versions, $branches];
+
+                return [];
+            })
+        ;
+
+        $providerSourcePublicationSynchronizer = new ProviderSourcePublicationSynchronizer(
+            new ProviderPublicationSynchronizer($syncPort, new ComposerVersionResolver(), $releaseDates),
+            new GithubPublicationAdapter($fetcher, $readmeExtractor, new PackageReadmeSyncService($syncPort)),
+        );
+
+        $providerSourcePublicationSynchronizer->synchronize($source);
+
+        self::assertEqualsCanonicalizing(['2015.8.1', '2015.8.x-dev', 'dev-main'], $published);
+        self::assertEqualsCanonicalizing(['2015.8.1', '2015.8.x-dev', 'dev-main'], $pruneArgs[0]);
+        self::assertContains('2015.8', $pruneArgs[1]);
+    }
 }

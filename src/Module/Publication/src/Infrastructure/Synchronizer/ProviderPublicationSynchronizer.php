@@ -13,7 +13,11 @@ use Packio\Publication\Infrastructure\Git\GitReference;
 use RuntimeException;
 use Throwable;
 
+use function array_column;
+use function array_filter;
+use function array_keys;
 use function array_map;
+use function array_values;
 use function count;
 use function date;
 use function is_array;
@@ -82,6 +86,7 @@ final readonly class ProviderPublicationSynchronizer
                         $metadata->composer,
                         $metadata->refName,
                         $metadata->defaultBranch,
+                        $metadata->refType,
                     );
                     if (isset($publishedVersions[$version])) {
                         $skippedReferences[] = [
@@ -124,8 +129,22 @@ final readonly class ProviderPublicationSynchronizer
                 throw new RuntimeException('No publishable versions were found in the repository.');
             }
 
-            $readmeSync   = $providerPublicationAdapter->syncReadme($source, $package['name'], $snapshot->defaultBranch, $credentials);
-            $syncedSource = $this->synchronizerDependenciesPort->markSyncSucceeded($source['id']);
+            $readmeSync     = $providerPublicationAdapter->syncReadme($source, $package['name'], $snapshot->defaultBranch, $credentials);
+            $prunedReleases = $this->synchronizerDependenciesPort->pruneSourceBranchReleases(
+                $source['organizationId'],
+                $source['id'],
+                $package['name'],
+                array_keys($publishedVersions),
+                array_values(array_map(
+                    static fn (GitReference $reference): string => $reference->name,
+                    array_filter($references, static fn (GitReference $reference): bool => GitReference::TYPE_BRANCH === $reference->type),
+                )),
+                array_column($skippedReferences, 'reference'),
+            );
+            $syncedSource = $this->synchronizerDependenciesPort->markSyncSucceeded(
+                $source['id'],
+                $snapshot->defaultBranchDetected ? $snapshot->defaultBranch : '',
+            );
             $source       = is_array($syncedSource) ? $syncedSource : $source;
             $this->synchronizerDependenciesPort->recordAudit(
                 sprintf('publication.%s.completed', $providerPublicationAdapter->provider()),
@@ -139,6 +158,15 @@ final readonly class ProviderPublicationSynchronizer
                     'versions_count'           => count($releases),
                     'skipped_references'       => $skippedReferences,
                     'skipped_references_count' => count($skippedReferences),
+                    'removed_versions'         => array_map(
+                        static fn (array $pruned): array => [
+                            'version'   => $pruned['version'],
+                            'reference' => $pruned['reference'],
+                            'reason'    => $pruned['reason'],
+                        ],
+                        $prunedReleases,
+                    ),
+                    'removed_versions_count'   => count($prunedReleases),
                 ],
                 organizationId: $source['organizationId'],
                 sourceId: $source['id'],
@@ -151,6 +179,7 @@ final readonly class ProviderPublicationSynchronizer
                 releases: $releases,
                 created: $created,
                 readmeSync: $readmeSync,
+                prunedReleases: $prunedReleases,
             );
         } catch (Throwable $exception) {
             $this->synchronizerDependenciesPort->markSyncFailed($source['id'], SafeExceptionContext::redact($exception->getMessage()));

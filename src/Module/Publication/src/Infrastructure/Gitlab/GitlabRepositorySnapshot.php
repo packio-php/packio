@@ -15,6 +15,7 @@ final readonly class GitlabRepositorySnapshot
     public function __construct(
         public string $defaultBranch,
         public array $tags,
-        public array $branches = []
+        public array $branches = [],
+        public bool $defaultBranchDetected = false,
     ) {}
 }

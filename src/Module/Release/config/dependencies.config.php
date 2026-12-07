@@ -12,6 +12,7 @@ use Packio\Release\Application\Command\ReleaseMaintenanceService;
 use Packio\Release\Application\Query\ReleaseQueryService;
 use Packio\Release\Application\Service\ReleaseRetentionService;
 use Packio\Release\Application\Service\ReleaseVersionComparator;
+use Packio\Release\Application\Service\SourceBranchReleasePruner;
 use Packio\Release\Domain\Repository\ReleaseRepositoryInterface;
 use Packio\Release\Infrastructure\Cli\ReleaseOrphansCleanupCommand;
 use Packio\Release\Infrastructure\Facade\ReleaseApiFacade;
@@ -36,6 +37,7 @@ return [
             ReleaseMaintenanceService::class    => ConfigAbstractFactory::class,
             ReleaseQueryService::class          => ConfigAbstractFactory::class,
             ReleaseRetentionService::class      => ConfigAbstractFactory::class,
+            SourceBranchReleasePruner::class    => ConfigAbstractFactory::class,
             ReleaseApiFacade::class             => ConfigAbstractFactory::class,
             ReleaseActivityHandler::class       => ConfigAbstractFactory::class,
             ReleaseOrphansCleanupCommand::class => ConfigAbstractFactory::class,
@@ -57,11 +59,15 @@ return [
             ReleaseRepositoryInterface::class,
             ReleaseVersionComparator::class,
         ],
+        SourceBranchReleasePruner::class    => [
+            ReleaseRepositoryInterface::class,
+        ],
         ReleaseApiFacade::class             => [
             ReleaseCommandService::class,
             ReleaseQueryService::class,
             ReleaseDtoMapper::class,
             ReleaseRetentionService::class,
+            SourceBranchReleasePruner::class,
         ],
         ReleaseOrphansCleanupCommand::class => [
             ReleaseRepositoryInterface::class,

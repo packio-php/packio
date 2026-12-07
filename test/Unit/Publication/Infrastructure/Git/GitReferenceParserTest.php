@@ -27,6 +27,7 @@ final class GitReferenceParserTest extends TestCase
             OUT);
 
         self::assertSame('main', $refs['default_branch']);
+        self::assertTrue($refs['default_branch_detected']);
         self::assertCount(2, $refs['branches']);
         self::assertSame('2.x', $refs['branches'][1]->name);
         self::assertSame('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', $refs['branches'][1]->commit);
@@ -38,5 +39,14 @@ final class GitReferenceParserTest extends TestCase
         self::assertSame(GitReference::TYPE_TAG, $refs['tags'][0]->type);
         self::assertSame('v1.1.0', $refs['tags'][1]->name);
         self::assertSame('eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', $refs['tags'][1]->commit);
+    }
+
+    #[Test]
+    public function itFallsBackToMainWithoutHeadSymref(): void
+    {
+        $refs = GitReferenceParser::parseLsRemote("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/develop\n");
+
+        self::assertSame('main', $refs['default_branch']);
+        self::assertFalse($refs['default_branch_detected']);
     }
 }

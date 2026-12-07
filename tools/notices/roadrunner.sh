@@ -5,7 +5,7 @@
 set -eu
 
 # Must be the Go version that built rr (go version -m), so the standard-library license matches.
-golang_image=golang:1.26.4@sha256:f96cc555eb8db430159a3aa6797cd5bae561945b7b0fe7d0e284c63a3b291609
+golang_image=golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
 modcache_volume=packio-notices-gomodcache
 
 fail() { echo "roadrunner.sh: $*" >&2; exit 2; }

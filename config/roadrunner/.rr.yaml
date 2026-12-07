@@ -36,9 +36,7 @@ http:
 logs:
   mode: production
   level: warn
-  encoding: json
   output: ["stderr"]
-  err_output: ["stderr"]
 
 status:
   address: "127.0.0.1:2114"

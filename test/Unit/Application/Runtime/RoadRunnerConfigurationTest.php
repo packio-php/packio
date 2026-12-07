@@ -35,9 +35,7 @@ final class RoadRunnerConfigurationTest extends TestCase
         $configuration = $this->configuration();
 
         self::assertStringContainsString('access_logs: false', $configuration);
-        self::assertStringContainsString("logs:\n  mode: production\n  level: warn\n  encoding: json", $configuration);
-        self::assertStringContainsString('output: ["stderr"]', $configuration);
-        self::assertStringContainsString('err_output: ["stderr"]', $configuration);
+        self::assertStringContainsString("logs:\n  mode: production\n  level: warn\n  output: [\"stderr\"]", $configuration);
     }
 
     #[Test]

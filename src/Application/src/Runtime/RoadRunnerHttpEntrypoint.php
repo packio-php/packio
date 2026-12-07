@@ -97,7 +97,7 @@ final readonly class RoadRunnerHttpEntrypoint
         $this->logger->info('RoadRunner HTTP worker started', [
             'runtime'            => 'roadrunner',
             'pid'                => getmypid(),
-            'roadrunner_version' => InstalledVersions::getPrettyVersion('spiral/roadrunner') ?? 'unknown',
+            'roadrunner_version' => InstalledVersions::getPrettyVersion('roadrunner/roadrunner') ?? 'unknown',
         ]);
     }
 

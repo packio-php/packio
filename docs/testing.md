@@ -486,15 +486,38 @@ sh test/Support/Release/notices.test.sh "$APP_IMAGE" "$WORKER_IMAGE" "$SSR_IMAGE
 The check compares the license and notice files in each image with the
 checkout. It requires the Debian copyright files in every image, the protobuf
 licenses in the app and worker images and the Node.js license in the SSR image,
-and it requires the Swagger supplement to name the locked `swagger-ui-dist`
+and it requires the generated Swagger notices to name the locked `swagger-ui-dist`
 version.
 
-The [Swagger supplement](../public/api-doc/assets/THIRD_PARTY_NOTICES.md) retains
-the complete dependency and embedded-code terms for the verified bundle bytes.
-Its inventory comes from the exact upstream source and locked emitted modules;
-the source maps shipped in the npm package do not describe the current bundles.
-Changing Swagger requires verifying the new emitted inventory and terms, then
-updating the supplement.
+The RoadRunner Go module notices and most of the Swagger notices are generated from the pinned image and the
+locked `swagger-ui-dist` version:
+
+```bash
+sh tools/notices/roadrunner.sh   # RoadRunner Go modules; needs Docker and network
+npm run notices:swagger          # Swagger UI; needs network
+```
+
+`roadrunner.sh` rewrites only the part of `THIRD_PARTY_NOTICES.md` between its `generated:roadrunner:`
+markers. `notices:swagger` rewrites `public/api-doc/assets/THIRD_PARTY_NOTICES.md` entirely, so hand edits to
+that file are lost: change `tools/notices/swagger-supplement.md` or `tools/notices/swagger-exceptions.json`
+instead. CI runs both generators with `--check` and their unit tests
+(`sh tools/notices/roadrunner.sh --test`, `node --test tools/notices/swagger.test.mjs`). A diff failure means
+the notices are stale: rerun the generator and commit the result. A failure about a missing license means a
+module or package ships no license file: add an exception with the license text and its source to
+`tools/notices/go/exceptions.json` or `tools/notices/swagger-exceptions.json`. Checksums and archive links are
+intentionally not recorded: the lockfile and the module proxy already pin them.
+
+Some Swagger texts are hand-kept in `tools/notices/swagger-supplement.md`: the Node.js polyfills and the
+webpack runtime that the build adds to the bundles, attributions embedded from outside the production
+package tree, and licenses of packages that ship none. `--check` does not verify them. On every
+`swagger-ui-dist` bump, compare `swagger-ui-bundle.js.LICENSE.txt` and
+`swagger-ui-standalone-preset.js.LICENSE.txt` and the upstream devDependency versions of the webpack
+polyfills and the webpack runtime against the supplement, then add, update or remove entries.
+
+On a RoadRunner bump, set `golang_image` (with its digest) in `tools/notices/roadrunner.sh` to the Go version
+the new `rr` reports (`go version -m`). The entries in both exceptions files are pinned to exact versions, so
+"unused" and "no license file" failures after a bump are expected: update the version or reference, or
+remove the entry.
 
 The images do not ship third-party sources. PHP 8.5.13 (including bundled
 libmbfl) is built from the official `php-8.5.13.tar.xz` and protobuf from the

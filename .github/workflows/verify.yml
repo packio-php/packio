@@ -181,6 +181,9 @@ jobs:
           done
       - if: matrix.suite == 'base'
         run: composer check && composer openapi-check && sh test/Support/Docs/links.test.sh && sh test/Support/Compose/dev-compose.test.sh && sh test/Support/Compose/deploy-compose.test.sh && sh test/Support/Release/image-tags.test.sh
+      - if: matrix.suite == 'base'
+        name: Require generated RoadRunner notices to be up to date
+        run: sh tools/notices/roadrunner.sh --test && sh tools/notices/roadrunner.sh --check
       - if: matrix.suite == 'concurrency'
         run: composer test:concurrency
 
@@ -283,8 +286,6 @@ jobs:
           sh test/Support/RoadRunner/cold-worker.test.sh "$worker_image"
           sh test/Support/RoadRunner/services.test.sh "$worker_image"
           docker save -o data/coverage/images/release-images.tar "$app_image" "$worker_image" "$ssr_image"
-      - name: Require generated RoadRunner notices to be up to date
-        run: sh tools/notices/roadrunner.sh --test && sh tools/notices/roadrunner.sh --check
       - name: Require private Composer install, tenant isolation and the documented edge on the same images
         run: |
           sh test/Support/Release/product.test.sh "$(cat data/coverage/images/prod.id)" \

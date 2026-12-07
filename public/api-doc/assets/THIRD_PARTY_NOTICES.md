@@ -5615,8 +5615,10 @@ The texts below are hand-kept in `tools/notices/swagger-supplement.md`: texts fo
 license but ship no license file (mapped in `tools/notices/swagger-exceptions.json`); the Node.js core-module
 polyfills that the webpack build adds to the bundles (build dependencies, not part of the production tree);
 attributions embedded in the bundles from outside the production package tree; and the license of the webpack
-runtime that the build generates into them. Remove an entry only when `swagger-ui-bundle.js.LICENSE.txt` and
-the bundles no longer carry that code.
+runtime that the build generates into them. On every `swagger-ui-dist` bump, compare
+`swagger-ui-bundle.js.LICENSE.txt`, `swagger-ui-standalone-preset.js.LICENSE.txt` and the upstream devDependency
+versions of the webpack polyfills and runtime with this file, then add, update or remove entries; `--check` does
+not verify it.
 
 ### `pkg:format@0.2.2:standard-licenses/MIT.txt`
 

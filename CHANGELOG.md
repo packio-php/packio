@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-08
+
 ### Changed
 
 - Third-party notices for the RoadRunner Go modules and Swagger UI are generated; checksums and archive links are removed, license texts are kept.

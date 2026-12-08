@@ -126,7 +126,7 @@
     {
       provider: "generic_git",
       label: "Generic Git",
-      text: "Manual HTTPS or SSH repository URLs for custom Git hosting.",
+      text: "Manual HTTPS repository URLs for custom Git hosting.",
     },
   ];
 

@@ -28,7 +28,7 @@ final class WebhookProviderHandlerRegistryFactoryTest extends TestCase
     #[Test]
     public function createsRegistryWithAllIncomingWebhookProviders(): void
     {
-        $registry = (new WebhookProviderHandlerRegistryFactory())($this->container([]));
+        $registry = new WebhookProviderHandlerRegistryFactory()($this->container([]));
 
         self::assertInstanceOf(GithubWebhookProviderHandler::class, $registry->handler('github'));
         self::assertInstanceOf(BitbucketWebhookProviderHandler::class, $registry->handler('bitbucket'));
@@ -41,7 +41,7 @@ final class WebhookProviderHandlerRegistryFactoryTest extends TestCase
     #[Test]
     public function usesDedicatedWebhookSubConfigService(): void
     {
-        $registry = (new WebhookProviderHandlerRegistryFactory())($this->container(
+        $registry = new WebhookProviderHandlerRegistryFactory()($this->container(
             [
                 'github' => [
                     'events' => ['custom-event'],

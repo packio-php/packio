@@ -1,11 +1,11 @@
 #!/bin/sh
 # Regenerates the RoadRunner sections of THIRD_PARTY_NOTICES.md from the rr binary in the image pinned by
-# .docker/Dockerfile.roadrunner. Usage: sh tools/notices/roadrunner.sh [--check|--test]
+# .docker/Dockerfile.roadrunner. Usage: sh scripts/notices/roadrunner.sh [--check|--test]
 # --check prints a diff and exits 1 when the file is out of date. --test runs the generator unit tests. Needs docker and network.
 set -eu
 
 # Must be the Go version that built rr (go version -m), so the standard-library license matches.
-golang_image=golang:1.26.4@sha256:f96cc555eb8db430159a3aa6797cd5bae561945b7b0fe7d0e284c63a3b291609
+golang_image=golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
 modcache_volume=packio-notices-gomodcache
 
 fail() { echo "roadrunner.sh: $*" >&2; exit 2; }
@@ -39,7 +39,7 @@ container=$(docker create "$image")
 docker cp -q "$container:$binary" "$work/rr"
 
 docker run --rm \
-  -v "$root/tools/notices/go:/src:ro" \
+  -v "$root/scripts/notices/go:/src:ro" \
   -v "$work:/work" \
   -v "$modcache_volume:/go/pkg/mod" \
   -w /src \

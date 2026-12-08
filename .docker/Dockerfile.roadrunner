@@ -1,6 +1,6 @@
 # The RoadRunner binary reference is deliberately immutable and matches the
-# spiral/roadrunner v2025.1.15 PHP package selected in composer.lock.
-FROM ghcr.io/roadrunner-server/roadrunner:2025.1.15@sha256:18378c1313a71ce1c3cfc493c99e75c189ef5fb2eaf85290b8a99080fcb0f64f AS roadrunner
+# roadrunner/roadrunner v3.3.2 PHP package selected in composer.lock.
+FROM ghcr.io/roadrunner-server/roadrunner:3.3.2@sha256:2d7d5af0bc7ec1c25db47f18e2ff1c3272d04ed9edfd37514a8815c178389114 AS roadrunner
 
 FROM php:8.5-cli-bookworm@sha256:d6991172c4282d2a09d6418073923a81664173bb0a0e07a16663a9a645746092 AS php-build
 
@@ -144,7 +144,7 @@ RUN set -eux; \
     test ! -d vendor/aws/aws-sdk-php/src/Ec2; \
     composer dump-autoload --no-dev --optimize --no-scripts
 
-FROM node:24.21.0-bookworm-slim AS frontend-build
+FROM node:24.23.0-bookworm-slim AS frontend-build
 
 WORKDIR /app
 
@@ -210,7 +210,7 @@ COPY --chmod=755 .docker/entrypoint-*.sh .docker/healthcheck-*.sh .docker/mainte
 USER ${APP_USER}
 ENTRYPOINT ["/usr/local/bin/entrypoint-roadrunner-services.sh"]
 
-FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS node-runtime
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS node-runtime
 
 FROM debian:bookworm-slim AS prod-ssr
 WORKDIR /app

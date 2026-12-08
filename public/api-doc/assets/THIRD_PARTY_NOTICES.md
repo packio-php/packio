@@ -1,12 +1,12 @@
 # Third-party notices for Swagger UI assets
 
-Applies to the distributed Swagger UI 5.32.8 assets:
+Applies to the distributed Swagger UI 5.36.0 assets:
 
 - `swagger-ui-bundle.js`
 - `swagger-ui-standalone-preset.js`
 
-The packages below are Swagger UI 5.32.8 and its production dependency tree, installed from the
-upstream `package-lock.json` at tag `v5.32.8`. The tree is wider than what the bundles contain; retaining
+The packages below are Swagger UI 5.36.0 and its production dependency tree, installed from the
+upstream `package-lock.json` at tag `v5.36.0`. The tree is wider than what the bundles contain; retaining
 a text does not assert that every listed package or license applies to the emitted bytes. Legal files are
 taken from each installed package; identical texts are reproduced once, with every originating package and
 file listed under them. Code embedded from outside this tree is attributed after the package texts.
@@ -18,195 +18,205 @@ file listed under them. Code embedded from outside this tree is attributed after
 | `@babel/runtime` | 7.27.0 | MIT | [S001](#s001) |
 | `@babel/runtime-corejs3` | 7.27.1 | MIT | [S001](#s001) |
 | `@scarf/scarf` | 1.4.0 | Apache-2.0 | [S002](#s002) |
-| `@swagger-api/apidom-ast` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-core` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-error` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-json-pointer` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-api-design-systems` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-arazzo-1` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-asyncapi-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-asyncapi-3` | 1.11.0 | Apache-2.0 | [S004](#s004), [S007](#s007) |
-| `@swagger-api/apidom-ns-json-schema-2019-09` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-json-schema-2020-12` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-json-schema-draft-4` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-json-schema-draft-6` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-json-schema-draft-7` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-openapi-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-openapi-3-0` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-openapi-3-1` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-ns-openapi-3-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-api-design-systems-json` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-arazzo-json-1` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-asyncapi-json-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-asyncapi-json-3` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-json` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-json-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-json-3-0` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-json-3-1` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-json-3-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-yaml-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-parser-adapter-yaml-1-2` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
-| `@swagger-api/apidom-reference` | 1.11.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ast` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-core` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-error` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-json-pointer` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-a2a-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-api-design-systems` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-arazzo-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-asyncapi-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-asyncapi-3` | 1.14.0 | Apache-2.0 | [S004](#s004), [S007](#s007) |
+| `@swagger-api/apidom-ns-json-schema-2019-09` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-json-schema-2020-12` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-json-schema-draft-4` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-json-schema-draft-6` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-json-schema-draft-7` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-openapi-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-openapi-3-0` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-openapi-3-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-ns-openapi-3-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-a2a-json-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-a2a-yaml-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-api-design-systems-json` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-arazzo-json-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-asyncapi-json-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-asyncapi-json-3` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-json` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-json-schema-json-2020-12` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-json-schema-yaml-2020-12` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-json-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-json-3-0` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-json-3-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-json-3-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-yaml-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-parser-adapter-yaml-1-2` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
+| `@swagger-api/apidom-reference` | 1.14.0 | Apache-2.0 | [S003](#s003), [S004](#s004), [S005](#s005), [S006](#s006), [S007](#s007) |
 | `@swaggerexpert/cookie` | 2.0.2 | Apache-2.0 | [S008](#s008), [S009](#s009) |
 | `@swaggerexpert/json-pointer` | 2.10.2 | Apache-2.0 | [S004](#s004), [S010](#s010) |
-| `@tree-sitter-grammars/tree-sitter-yaml` | 0.7.1 | MIT | [S011](#s011) |
-| `@types/hast` | 3.0.4 | MIT | [S012](#s012) |
-| `@types/prismjs` | 1.26.5 | MIT | [S012](#s012) |
-| `@types/ramda` | 0.30.2 | MIT | [S012](#s012) |
-| `@types/trusted-types` | 2.0.7 | MIT | [S012](#s012) |
-| `@types/unist` | 2.0.11 | MIT | [S012](#s012) |
-| `@types/unist` | 3.0.3 | MIT | [S012](#s012) |
-| `@types/use-sync-external-store` | 0.0.6 | MIT | [S012](#s012) |
-| `apg-lite` | 1.0.5 | BSD-2-Clause | [S013](#s013) |
-| `argparse` | 1.0.10 | MIT | [S014](#s014) |
-| `argparse` | 2.0.1 | Python-2.0 | [S015](#s015) |
-| `asynckit` | 0.4.0 | MIT | [S016](#s016) |
-| `autolinker` | 3.16.2 | MIT | [S017](#s017) |
-| `available-typed-arrays` | 1.0.7 | MIT | [S018](#s018) |
-| `axios` | 1.16.0 | MIT | [S019](#s019) |
-| `balanced-match` | 4.0.4 | MIT | [S020](#s020) |
-| `base64-js` | 1.5.1 | MIT | [S021](#s021) |
-| `brace-expansion` | 5.0.6 | MIT | [S022](#s022) |
-| `buffer` | 6.0.3 | MIT | [S023](#s023) |
-| `call-bind` | 1.0.8 | MIT | [S024](#s024) |
-| `call-bind-apply-helpers` | 1.0.2 | MIT | [S025](#s025) |
-| `call-bound` | 1.0.3 | MIT | [S025](#s025) |
-| `character-entities` | 2.0.2 | MIT | [S026](#s026) |
-| `character-entities-legacy` | 3.0.0 | MIT | [S026](#s026) |
-| `character-reference-invalid` | 2.0.1 | MIT | [S026](#s026) |
-| `classnames` | 2.5.1 | MIT | [S027](#s027) |
-| `combined-stream` | 1.0.8 | MIT | [S028](#s028) |
-| `comma-separated-tokens` | 2.0.3 | MIT | [S029](#s029) |
-| `copy-to-clipboard` | 3.3.3 | MIT | [S030](#s030) |
-| `core-js-pure` | 3.40.0 | MIT | [S031](#s031) |
-| `css.escape` | 1.5.1 | MIT | [S032](#s032) |
-| `decode-named-character-reference` | 1.2.0 | MIT | [S033](#s033) |
-| `deep-extend` | 0.6.0 | MIT | [S034](#s034) |
-| `deepmerge` | 4.3.1 | MIT | [S035](#s035) |
-| `define-data-property` | 1.1.4 | MIT | [S036](#s036) |
-| `delayed-stream` | 1.0.0 | MIT | [S028](#s028) |
-| `dompurify` | 3.4.11 | (MPL-2.0 OR Apache-2.0) | [S004](#s004), [S037](#s037), [S038](#s038) |
-| `drange` | 1.1.1 | MIT | [S039](#s039) |
-| `dunder-proto` | 1.0.1 | MIT | [S040](#s040) |
-| `es-define-property` | 1.0.1 | MIT | [S025](#s025) |
-| `es-errors` | 1.3.0 | MIT | [S025](#s025) |
-| `es-object-atoms` | 1.1.1 | MIT | [S025](#s025) |
-| `es-set-tostringtag` | 2.1.0 | MIT | [S041](#s041) |
-| `fast-json-patch` | 3.1.1 | MIT | [S042](#s042) |
-| `fault` | 1.0.4 | MIT | [S026](#s026) |
-| `follow-redirects` | 1.16.0 | MIT | [S043](#s043) |
-| `for-each` | 0.3.5 | MIT | [S044](#s044) |
-| `form-data` | 4.0.6 | MIT | [S045](#s045) |
+| `@tanstack/react-virtual` | 3.14.10 | MIT | [S011](#s011) |
+| `@tanstack/virtual-core` | 3.17.8 | MIT | [S011](#s011) |
+| `@tree-sitter-grammars/tree-sitter-yaml` | 0.7.1 | MIT | [S012](#s012) |
+| `@types/hast` | 3.0.4 | MIT | [S013](#s013) |
+| `@types/prismjs` | 1.26.5 | MIT | [S013](#s013) |
+| `@types/ramda` | 0.30.2 | MIT | [S013](#s013) |
+| `@types/trusted-types` | 2.0.7 | MIT | [S013](#s013) |
+| `@types/unist` | 2.0.11 | MIT | [S013](#s013) |
+| `@types/unist` | 3.0.3 | MIT | [S013](#s013) |
+| `@types/use-sync-external-store` | 0.0.6 | MIT | [S013](#s013) |
+| `agent-base` | 6.0.2 | MIT | [agent-base@6.0.2:README](#agent-base602readme) |
+| `apg-lite` | 1.0.5 | BSD-2-Clause | [S014](#s014) |
+| `argparse` | 1.0.10 | MIT | [S015](#s015) |
+| `argparse` | 2.0.1 | Python-2.0 | [S016](#s016) |
+| `asynckit` | 0.4.0 | MIT | [S017](#s017) |
+| `autolinker` | 3.16.2 | MIT | [S018](#s018) |
+| `available-typed-arrays` | 1.0.7 | MIT | [S019](#s019) |
+| `axios` | 1.21.0 | MIT | [S020](#s020) |
+| `balanced-match` | 4.0.4 | MIT | [S021](#s021) |
+| `base64-js` | 1.5.1 | MIT | [S022](#s022) |
+| `brace-expansion` | 5.0.12 | MIT | [S023](#s023) |
+| `buffer` | 6.0.3 | MIT | [S024](#s024) |
+| `call-bind` | 1.0.8 | MIT | [S025](#s025) |
+| `call-bind-apply-helpers` | 1.0.2 | MIT | [S026](#s026) |
+| `call-bound` | 1.0.3 | MIT | [S026](#s026) |
+| `character-entities` | 2.0.2 | MIT | [S027](#s027) |
+| `character-entities-legacy` | 3.0.0 | MIT | [S027](#s027) |
+| `character-reference-invalid` | 2.0.1 | MIT | [S027](#s027) |
+| `classnames` | 2.5.1 | MIT | [S028](#s028) |
+| `combined-stream` | 1.0.8 | MIT | [S029](#s029) |
+| `comma-separated-tokens` | 2.0.3 | MIT | [S030](#s030) |
+| `copy-to-clipboard` | 3.3.3 | MIT | [S031](#s031) |
+| `core-js-pure` | 3.40.0 | MIT | [S032](#s032) |
+| `css.escape` | 1.5.1 | MIT | [S033](#s033) |
+| `debug` | 4.4.0 | MIT | [S034](#s034) |
+| `decode-named-character-reference` | 1.2.0 | MIT | [S035](#s035) |
+| `deep-extend` | 0.6.0 | MIT | [S036](#s036) |
+| `deepmerge` | 4.3.1 | MIT | [S037](#s037) |
+| `define-data-property` | 1.1.4 | MIT | [S038](#s038) |
+| `delayed-stream` | 1.0.0 | MIT | [S029](#s029) |
+| `dompurify` | 3.4.17 | (MPL-2.0 OR Apache-2.0) | [S004](#s004), [S039](#s039), [S040](#s040) |
+| `drange` | 1.1.1 | MIT | [S041](#s041) |
+| `dunder-proto` | 1.0.1 | MIT | [S042](#s042) |
+| `es-define-property` | 1.0.1 | MIT | [S026](#s026) |
+| `es-errors` | 1.3.0 | MIT | [S026](#s026) |
+| `es-object-atoms` | 1.1.1 | MIT | [S026](#s026) |
+| `es-set-tostringtag` | 2.1.0 | MIT | [S043](#s043) |
+| `fast-json-patch` | 3.1.1 | MIT | [S044](#s044) |
+| `fault` | 1.0.4 | MIT | [S027](#s027) |
+| `follow-redirects` | 1.16.3 | MIT | [S045](#s045) |
+| `for-each` | 0.3.5 | MIT | [S046](#s046) |
+| `form-data` | 4.0.6 | MIT | [S047](#s047) |
 | `format` | 0.2.2 | MIT | [pkg:format@0.2.2:standard-licenses/MIT.txt](#pkgformat022standard-licensesmittxt) |
-| `function-bind` | 1.1.2 | MIT | [S046](#s046) |
-| `get-intrinsic` | 1.2.7 | MIT | [S024](#s024) |
-| `get-proto` | 1.0.1 | MIT | [S047](#s047) |
-| `gopd` | 1.2.0 | MIT | [S048](#s048) |
-| `has-property-descriptors` | 1.0.2 | MIT | [S049](#s049) |
-| `has-symbols` | 1.1.0 | MIT | [S050](#s050) |
-| `has-tostringtag` | 1.0.2 | MIT | [S051](#s051) |
-| `hasown` | 2.0.2 | MIT | [S052](#s052) |
-| `hasown` | 2.0.4 | MIT | [S052](#s052) |
-| `hast-util-parse-selector` | 4.0.0 | MIT | [S029](#s029) |
-| `hastscript` | 9.0.1 | MIT | [S033](#s033) |
-| `highlight.js` | 10.7.3 | BSD-3-Clause | [S053](#s053) |
+| `function-bind` | 1.1.2 | MIT | [S048](#s048) |
+| `get-intrinsic` | 1.2.7 | MIT | [S025](#s025) |
+| `get-proto` | 1.0.1 | MIT | [S049](#s049) |
+| `gopd` | 1.2.0 | MIT | [S050](#s050) |
+| `has-property-descriptors` | 1.0.2 | MIT | [S051](#s051) |
+| `has-symbols` | 1.1.0 | MIT | [S052](#s052) |
+| `has-tostringtag` | 1.0.2 | MIT | [S053](#s053) |
+| `hasown` | 2.0.2 | MIT | [S054](#s054) |
+| `hasown` | 2.0.4 | MIT | [S054](#s054) |
+| `hast-util-parse-selector` | 4.0.0 | MIT | [S030](#s030) |
+| `hastscript` | 9.0.1 | MIT | [S035](#s035) |
+| `highlight.js` | 10.7.3 | BSD-3-Clause | [S055](#s055) |
 | `highlightjs-vue` | 1.0.0 | CC0-1.0 | [highlightjs-vue@1.0.0:CC0-1.0](#highlightjs-vue100cc0-10) |
-| `ieee754` | 1.2.1 | BSD-3-Clause | [S054](#s054) |
-| `immutable` | 3.8.3 | MIT | [S055](#s055) |
-| `inherits` | 2.0.4 | ISC | [S056](#s056) |
-| `invariant` | 2.2.4 | MIT | [S057](#s057) |
-| `is-alphabetical` | 2.0.1 | MIT | [S029](#s029) |
-| `is-alphanumerical` | 2.0.1 | MIT | [S029](#s029) |
-| `is-callable` | 1.2.7 | MIT | [S058](#s058) |
-| `is-decimal` | 2.0.1 | MIT | [S029](#s029) |
-| `is-hexadecimal` | 2.0.1 | MIT | [S029](#s029) |
-| `is-typed-array` | 1.1.15 | MIT | [S058](#s058) |
-| `isarray` | 2.0.5 | MIT | [S059](#s059) |
-| `js-file-download` | 0.4.12 | MIT | [S060](#s060) |
-| `js-tokens` | 4.0.0 | MIT | [S061](#s061) |
-| `js-yaml` | 4.2.0 | MIT | [S062](#s062) |
-| `lodash` | 4.18.1 | MIT | [S063](#s063) |
-| `lodash.debounce` | 4.0.8 | MIT | [S064](#s064) |
-| `loose-envify` | 1.4.0 | MIT | [S065](#s065) |
-| `lowlight` | 1.20.0 | MIT | [S029](#s029) |
-| `math-intrinsics` | 1.1.0 | MIT | [S040](#s040) |
-| `mime-db` | 1.52.0 | MIT | [S066](#s066) |
-| `mime-types` | 2.1.35 | MIT | [S067](#s067) |
-| `minim` | 0.23.8 | MIT | [S068](#s068) |
-| `minimatch` | 10.2.5 | BlueOak-1.0.0 | [S069](#s069) |
-| `neotraverse` | 0.6.18 | MIT | [S070](#s070) |
-| `node-abort-controller` | 3.1.1 | MIT | [S071](#s071) |
-| `node-addon-api` | 8.7.0 | MIT | [S072](#s072) |
-| `node-gyp-build` | 4.8.4 | MIT | [S073](#s073) |
-| `object-assign` | 4.1.1 | MIT | [S074](#s074) |
-| `openapi-path-templating` | 2.2.1 | Apache-2.0 | [S004](#s004), [S075](#s075) |
-| `openapi-server-url-templating` | 1.3.0 | Apache-2.0 | [S004](#s004), [S076](#s076) |
-| `parse-entities` | 4.0.2 | MIT | [S077](#s077) |
-| `possible-typed-array-names` | 1.1.0 | MIT | [S025](#s025) |
-| `prismjs` | 1.30.0 | MIT | [S078](#s078) |
-| `prop-types` | 15.8.1 | MIT | [S057](#s057) |
-| `property-information` | 7.1.0 | MIT | [S077](#s077) |
-| `proxy-from-env` | 2.1.0 | MIT | [S079](#s079) |
-| `querystringify` | 2.2.0 | MIT | [S080](#s080) |
-| `ramda` | 0.30.1 | MIT | [S081](#s081) |
-| `ramda-adjunct` | 5.1.0 | BSD-3-Clause | [S082](#s082) |
-| `randexp` | 0.5.3 | MIT | [S083](#s083) |
-| `randombytes` | 2.1.0 | MIT | [S084](#s084) |
-| `react` | 18.3.1 | MIT | [S085](#s085) |
-| `react-copy-to-clipboard` | 5.1.0 | MIT | [S086](#s086) |
-| `react-debounce-input` | 3.3.0 | MIT | [S086](#s086) |
-| `react-dom` | 18.3.1 | MIT | [S085](#s085) |
-| `react-immutable-proptypes` | 2.2.0 | MIT | [S087](#s087) |
-| `react-immutable-pure-component` | 2.2.2 | MIT | [S088](#s088) |
-| `react-inspector` | 6.0.2 | MIT | [S089](#s089) |
-| `react-is` | 16.13.1 | MIT | [S085](#s085) |
-| `react-redux` | 9.2.0 | MIT | [S090](#s090) |
-| `react-syntax-highlighter` | 16.0.0 | MIT | [S091](#s091) |
-| `redux` | 5.0.1 | MIT | [S090](#s090) |
-| `redux-immutable` | 4.0.0 | BSD-3-Clause | [S092](#s092) |
-| `refractor` | 5.0.0 | MIT | [S093](#s093) |
-| `regenerator-runtime` | 0.14.1 | MIT | [S055](#s055) |
-| `remarkable` | 2.0.1 | MIT | [S094](#s094) |
-| `repeat-string` | 1.6.1 | MIT | [S095](#s095) |
-| `requires-port` | 1.0.0 | MIT | [S080](#s080) |
-| `reselect` | 5.1.1 | MIT | [S096](#s096) |
-| `ret` | 0.2.2 | MIT | [S083](#s083) |
-| `safe-buffer` | 5.2.1 | MIT | [S097](#s097) |
-| `scheduler` | 0.23.2 | MIT | [S085](#s085) |
-| `serialize-error` | 8.1.0 | MIT | [S098](#s098) |
-| `set-function-length` | 1.2.2 | MIT | [S052](#s052) |
-| `sha.js` | 2.4.12 | (MIT AND BSD-3-Clause) | [S099](#s099) |
+| `https-proxy-agent` | 5.0.1 | MIT | [agent-base@6.0.2:README](#agent-base602readme) |
+| `ieee754` | 1.2.1 | BSD-3-Clause | [S056](#s056) |
+| `immutable` | 5.1.9 | MIT | [S057](#s057) |
+| `inherits` | 2.0.4 | ISC | [S058](#s058) |
+| `invariant` | 2.2.4 | MIT | [S059](#s059) |
+| `is-alphabetical` | 2.0.1 | MIT | [S030](#s030) |
+| `is-alphanumerical` | 2.0.1 | MIT | [S030](#s030) |
+| `is-callable` | 1.2.7 | MIT | [S060](#s060) |
+| `is-decimal` | 2.0.1 | MIT | [S030](#s030) |
+| `is-hexadecimal` | 2.0.1 | MIT | [S030](#s030) |
+| `is-typed-array` | 1.1.15 | MIT | [S060](#s060) |
+| `isarray` | 2.0.5 | MIT | [S061](#s061) |
+| `js-file-download` | 0.4.12 | MIT | [S062](#s062) |
+| `js-tokens` | 4.0.0 | MIT | [S063](#s063) |
+| `js-yaml` | 4.3.2 | MIT | [S064](#s064) |
+| `lodash` | 4.18.1 | MIT | [S065](#s065) |
+| `lodash.debounce` | 4.0.8 | MIT | [S066](#s066) |
+| `loose-envify` | 1.4.0 | MIT | [S067](#s067) |
+| `lowlight` | 1.20.0 | MIT | [S030](#s030) |
+| `math-intrinsics` | 1.1.0 | MIT | [S042](#s042) |
+| `mime-db` | 1.52.0 | MIT | [S068](#s068) |
+| `mime-types` | 2.1.35 | MIT | [S069](#s069) |
+| `minim` | 0.23.8 | MIT | [S070](#s070) |
+| `minimatch` | 10.2.6 | BlueOak-1.0.0 | [S071](#s071) |
+| `ms` | 2.1.3 | MIT | [S072](#s072) |
+| `neotraverse` | 1.0.1 | MIT | [S073](#s073) |
+| `node-abort-controller` | 3.1.1 | MIT | [S074](#s074) |
+| `node-addon-api` | 8.9.2 | MIT | [S075](#s075) |
+| `node-gyp-build` | 4.8.4 | MIT | [S076](#s076) |
+| `object-assign` | 4.1.1 | MIT | [S077](#s077) |
+| `openapi-path-templating` | 2.2.1 | Apache-2.0 | [S004](#s004), [S078](#s078) |
+| `openapi-server-url-templating` | 1.3.0 | Apache-2.0 | [S004](#s004), [S079](#s079) |
+| `parse-entities` | 4.0.2 | MIT | [S080](#s080) |
+| `possible-typed-array-names` | 1.1.0 | MIT | [S026](#s026) |
+| `prismjs` | 1.30.0 | MIT | [S081](#s081) |
+| `prop-types` | 15.8.1 | MIT | [S059](#s059) |
+| `property-information` | 7.1.0 | MIT | [S080](#s080) |
+| `proxy-from-env` | 2.1.0 | MIT | [S082](#s082) |
+| `querystringify` | 2.2.0 | MIT | [S083](#s083) |
+| `ramda` | 0.30.1 | MIT | [S084](#s084) |
+| `ramda-adjunct` | 5.1.0 | BSD-3-Clause | [S085](#s085) |
+| `randexp` | 0.5.3 | MIT | [S086](#s086) |
+| `randombytes` | 2.1.0 | MIT | [S087](#s087) |
+| `react` | 18.3.1 | MIT | [S088](#s088) |
+| `react-copy-to-clipboard` | 5.1.1 | MIT | [S089](#s089) |
+| `react-debounce-input` | 3.3.0 | MIT | [S089](#s089) |
+| `react-dom` | 18.3.1 | MIT | [S088](#s088) |
+| `react-immutable-proptypes` | 2.2.0 | MIT | [S090](#s090) |
+| `react-immutable-pure-component` | 2.2.2 | MIT | [S091](#s091) |
+| `react-inspector` | 6.0.2 | MIT | [S092](#s092) |
+| `react-is` | 16.13.1 | MIT | [S088](#s088) |
+| `react-redux` | 9.3.0 | MIT | [S093](#s093) |
+| `react-syntax-highlighter` | 16.0.0 | MIT | [S094](#s094) |
+| `redux` | 5.0.1 | MIT | [S093](#s093) |
+| `refractor` | 5.0.0 | MIT | [S095](#s095) |
+| `regenerator-runtime` | 0.14.1 | MIT | [S096](#s096) |
+| `remarkable` | 2.0.1 | MIT | [S097](#s097) |
+| `repeat-string` | 1.6.1 | MIT | [S098](#s098) |
+| `requires-port` | 1.0.0 | MIT | [S083](#s083) |
+| `reselect` | 5.1.1 | MIT | [S099](#s099) |
+| `ret` | 0.2.2 | MIT | [S086](#s086) |
+| `safe-buffer` | 5.2.1 | MIT | [S100](#s100) |
+| `scheduler` | 0.23.2 | MIT | [S088](#s088) |
+| `serialize-error` | 8.1.0 | MIT | [S101](#s101) |
+| `set-function-length` | 1.2.2 | MIT | [S054](#s054) |
+| `sha.js` | 2.4.12 | (MIT AND BSD-3-Clause) | [S102](#s102) |
 | `short-unique-id` | 5.3.2 | Apache-2.0 | [S004](#s004) |
-| `space-separated-tokens` | 2.0.2 | MIT | [S029](#s029) |
-| `sprintf-js` | 1.0.3 | BSD-3-Clause | [S100](#s100) |
-| `swagger-client` | 3.37.4 | Apache-2.0 | [S004](#s004), [S101](#s101) |
-| `swagger-ui` | 5.32.8 | Apache-2.0 | [S004](#s004), [S102](#s102) |
-| `to-buffer` | 1.2.1 | MIT | [S103](#s103) |
+| `space-separated-tokens` | 2.0.2 | MIT | [S030](#s030) |
+| `sprintf-js` | 1.0.3 | BSD-3-Clause | [S103](#s103) |
+| `swagger-client` | 3.39.0 | Apache-2.0 | [S004](#s004), [S104](#s104) |
+| `swagger-ui` | 5.36.0 | Apache-2.0 | [S004](#s004), [S105](#s105) |
+| `to-buffer` | 1.2.1 | MIT | [S106](#s106) |
 | `toggle-selection` | 1.0.6 | MIT | [pkg:format@0.2.2:standard-licenses/MIT.txt](#pkgformat022standard-licensesmittxt) |
-| `tree-sitter` | 0.21.1 | MIT | [S104](#s104), [S105](#s105), [S106](#s106) |
-| `tree-sitter` | 0.22.4 | MIT | [S104](#s104), [S106](#s106) |
-| `tree-sitter-json` | 0.24.8 | MIT | [S107](#s107) |
-| `ts-mixer` | 6.0.4 | MIT | [S108](#s108) |
-| `ts-toolbelt` | 9.6.0 | Apache-2.0 | [S109](#s109) |
-| `tslib` | 2.8.1 | 0BSD | [S110](#s110), [S111](#s111) |
-| `type-fest` | 0.20.2 | (MIT OR CC0-1.0) | [S112](#s112) |
-| `typed-array-buffer` | 1.0.3 | MIT | [S036](#s036) |
-| `types-ramda` | 0.30.1 | MIT | [S113](#s113) |
-| `unraw` | 3.0.0 | MIT | [S114](#s114) |
-| `url-parse` | 1.5.10 | MIT | [S080](#s080) |
-| `use-sync-external-store` | 1.4.0 | MIT | [S115](#s115) |
-| `web-tree-sitter` | 0.24.5 | MIT | [S105](#s105) |
-| `which-typed-array` | 1.1.18 | MIT | [S058](#s058) |
-| `xml` | 1.0.1 | MIT | [S116](#s116) |
-| `xml-but-prettier` | 1.0.1 | MIT | [S117](#s117) |
-| `zenscroll` | 4.0.2 | Unlicense | [S118](#s118) |
+| `tree-sitter` | 0.21.1 | MIT | [S107](#s107), [S108](#s108), [S109](#s109) |
+| `tree-sitter` | 0.22.4 | MIT | [S107](#s107), [S109](#s109) |
+| `tree-sitter-json` | 0.24.8 | MIT | [S110](#s110) |
+| `ts-mixer` | 6.0.4 | MIT | [S111](#s111) |
+| `ts-toolbelt` | 9.6.0 | Apache-2.0 | [S112](#s112) |
+| `tslib` | 2.8.1 | 0BSD | [S113](#s113), [S114](#s114) |
+| `type-fest` | 0.20.2 | (MIT OR CC0-1.0) | [S115](#s115) |
+| `typed-array-buffer` | 1.0.3 | MIT | [S038](#s038) |
+| `types-ramda` | 0.30.1 | MIT | [S116](#s116) |
+| `unraw` | 3.0.0 | MIT | [S117](#s117) |
+| `url-parse` | 1.5.10 | MIT | [S083](#s083) |
+| `use-sync-external-store` | 1.4.0 | MIT | [S118](#s118) |
+| `web-tree-sitter` | 0.24.5 | MIT | [S108](#s108) |
+| `which-typed-array` | 1.1.18 | MIT | [S060](#s060) |
+| `xml` | 1.0.1 | MIT | [S119](#s119) |
+| `xml-but-prettier` | 1.0.1 | MIT | [S120](#s120) |
+| `zenscroll` | 4.0.2 | Unlicense | [S121](#s121) |
 
 ## License texts
 
@@ -450,41 +460,46 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### S003
 
-- `@swagger-api/apidom-ast` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-core` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-error` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-json-pointer` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-api-design-systems` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-arazzo-1` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-asyncapi-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-json-schema-2019-09` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-json-schema-2020-12` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-4` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-6` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-7` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-openapi-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-openapi-3-0` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-openapi-3-1` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-ns-openapi-3-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-json` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.11.0: `LICENSES/AFL-3.0.txt`
-- `@swagger-api/apidom-reference` 1.11.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ast` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-core` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-error` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-json-pointer` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-a2a-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-api-design-systems` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-arazzo-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-asyncapi-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-json-schema-2019-09` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-json-schema-2020-12` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-4` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-6` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-7` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-openapi-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-openapi-3-0` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-openapi-3-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-ns-openapi-3-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-json-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-yaml-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-json` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-json-2020-12` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-yaml-2020-12` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.14.0: `LICENSES/AFL-3.0.txt`
+- `@swagger-api/apidom-reference` 1.14.0: `LICENSES/AFL-3.0.txt`
 
 ```text
 This Academic Free License (the "License") applies to any original work
@@ -673,47 +688,52 @@ certification process.
 
 ### S004
 
-- `@swagger-api/apidom-ast` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-core` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-error` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-json-pointer` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-api-design-systems` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-arazzo-1` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-asyncapi-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-json-schema-2019-09` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-json-schema-2020-12` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-4` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-6` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-7` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-openapi-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-openapi-3-0` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-openapi-3-1` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-ns-openapi-3-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-json` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.11.0: `LICENSES/Apache-2.0.txt`
-- `@swagger-api/apidom-reference` 1.11.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ast` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-core` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-error` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-json-pointer` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-a2a-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-api-design-systems` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-arazzo-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-asyncapi-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-json-schema-2019-09` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-json-schema-2020-12` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-4` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-6` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-7` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-openapi-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-openapi-3-0` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-openapi-3-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-ns-openapi-3-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-json-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-yaml-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-json` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-json-2020-12` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-yaml-2020-12` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.14.0: `LICENSES/Apache-2.0.txt`
+- `@swagger-api/apidom-reference` 1.14.0: `LICENSES/Apache-2.0.txt`
 - `@swaggerexpert/json-pointer` 2.10.2: `LICENSE`
-- `dompurify` 3.4.11: `LICENSE`
+- `dompurify` 3.4.17: `LICENSE`
 - `openapi-path-templating` 2.2.1: `LICENSE`
 - `openapi-server-url-templating` 1.3.0: `LICENSE`
-- `swagger-client` 3.37.4: `LICENSE`
-- `swagger-ui` 5.32.8: `LICENSE`
+- `swagger-client` 3.39.0: `LICENSE`
+- `swagger-ui` 5.36.0: `LICENSE`
 
 ```text
 
@@ -922,41 +942,46 @@ certification process.
 
 ### S005
 
-- `@swagger-api/apidom-ast` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-core` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-error` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-json-pointer` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-api-design-systems` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-arazzo-1` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-asyncapi-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-json-schema-2019-09` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-json-schema-2020-12` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-4` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-6` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-7` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-openapi-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-openapi-3-0` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-openapi-3-1` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-ns-openapi-3-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-json` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.11.0: `LICENSES/BSD-3-Clause.txt`
-- `@swagger-api/apidom-reference` 1.11.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ast` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-core` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-error` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-json-pointer` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-a2a-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-api-design-systems` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-arazzo-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-asyncapi-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-json-schema-2019-09` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-json-schema-2020-12` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-4` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-6` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-7` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-openapi-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-openapi-3-0` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-openapi-3-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-ns-openapi-3-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-json-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-yaml-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-json` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-json-2020-12` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-yaml-2020-12` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.14.0: `LICENSES/BSD-3-Clause.txt`
+- `@swagger-api/apidom-reference` 1.14.0: `LICENSES/BSD-3-Clause.txt`
 
 ```text
 Redistribution and use in source and binary forms, with or without
@@ -989,41 +1014,46 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### S006
 
-- `@swagger-api/apidom-ast` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-core` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-error` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-json-pointer` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-api-design-systems` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-arazzo-1` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-asyncapi-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-json-schema-2019-09` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-json-schema-2020-12` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-4` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-6` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-json-schema-draft-7` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-openapi-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-openapi-3-0` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-openapi-3-1` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-ns-openapi-3-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-json` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.11.0: `LICENSES/MIT.txt`
-- `@swagger-api/apidom-reference` 1.11.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ast` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-core` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-error` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-json-pointer` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-a2a-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-api-design-systems` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-arazzo-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-asyncapi-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-json-schema-2019-09` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-json-schema-2020-12` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-4` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-6` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-json-schema-draft-7` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-openapi-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-openapi-3-0` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-openapi-3-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-ns-openapi-3-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-json-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-a2a-yaml-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-json` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-json-2020-12` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-json-schema-yaml-2020-12` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.14.0: `LICENSES/MIT.txt`
+- `@swagger-api/apidom-reference` 1.14.0: `LICENSES/MIT.txt`
 
 ```text
 MIT License
@@ -1039,41 +1069,46 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### S007
 
-- `@swagger-api/apidom-ast` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-core` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-error` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-json-pointer` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-api-design-systems` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-arazzo-1` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-asyncapi-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-json-schema-2019-09` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-json-schema-2020-12` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-json-schema-draft-4` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-json-schema-draft-6` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-json-schema-draft-7` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-openapi-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-openapi-3-0` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-openapi-3-1` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-ns-openapi-3-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-json` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.11.0: `NOTICE`
-- `@swagger-api/apidom-reference` 1.11.0: `NOTICE`
+- `@swagger-api/apidom-ast` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-core` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-error` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-json-pointer` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-a2a-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-api-design-systems` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-arazzo-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-asyncapi-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-json-schema-2019-09` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-json-schema-2020-12` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-json-schema-draft-4` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-json-schema-draft-6` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-json-schema-draft-7` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-openapi-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-openapi-3-0` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-openapi-3-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-ns-openapi-3-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-a2a-json-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-a2a-yaml-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-json` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-api-design-systems-yaml` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-arazzo-json-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-arazzo-yaml-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-asyncapi-json-3` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-asyncapi-yaml-3` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-json` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-json-schema-json-2020-12` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-json-schema-yaml-2020-12` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-json-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-0` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-json-3-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-0` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-1` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-openapi-yaml-3-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-parser-adapter-yaml-1-2` 1.14.0: `NOTICE`
+- `@swagger-api/apidom-reference` 1.14.0: `NOTICE`
 
 ```text
 ApiDOM
@@ -1408,6 +1443,35 @@ are licensed under Simplified BSD License - https://spdx.org/licenses/BSD-2-Clau
 
 ### S011
 
+- `@tanstack/react-virtual` 3.14.10: `LICENSE`
+- `@tanstack/virtual-core` 3.17.8: `LICENSE`
+
+```text
+MIT License
+
+Copyright (c) 2021-present Tanner Linsley
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### S012
+
 - `@tree-sitter-grammars/tree-sitter-yaml` 0.7.1: `LICENSE`
 
 ```text
@@ -1433,7 +1497,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S012
+### S013
 
 - `@types/hast` 3.0.4: `LICENSE`
 - `@types/prismjs` 1.26.5: `LICENSE`
@@ -1467,7 +1531,7 @@ SOFTWARE.
     SOFTWARE
 ```
 
-### S013
+### S014
 
 - `apg-lite` 1.0.5: `LICENSE.md`
 
@@ -1502,7 +1566,7 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 </p>
 ```
 
-### S014
+### S015
 
 - `argparse` 1.0.10: `LICENSE`
 
@@ -1530,7 +1594,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S015
+### S016
 
 - `argparse` 2.0.1: `LICENSE`
 
@@ -1791,7 +1855,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### S016
+### S017
 
 - `asynckit` 0.4.0: `LICENSE`
 
@@ -1819,7 +1883,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S017
+### S018
 
 - `autolinker` 3.16.2: `LICENSE`
 
@@ -1848,7 +1912,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S018
+### S019
 
 - `available-typed-arrays` 1.0.7: `LICENSE`
 
@@ -1876,9 +1940,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S019
+### S020
 
-- `axios` 1.16.0: `LICENSE`
+- `axios` 1.21.0: `LICENSE`
 
 ```text
 # Copyright (c) 2014-present Matt Zabriskie & Collaborators
@@ -1890,7 +1954,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S020
+### S021
 
 - `balanced-match` 4.0.4: `LICENSE.md`
 
@@ -1920,7 +1984,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S021
+### S022
 
 - `base64-js` 1.5.1: `LICENSE`
 
@@ -1948,9 +2012,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S022
+### S023
 
-- `brace-expansion` 5.0.6: `LICENSE`
+- `brace-expansion` 5.0.12: `LICENSE`
 
 ```text
 MIT License
@@ -1978,7 +2042,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S023
+### S024
 
 - `buffer` 6.0.3: `LICENSE`
 
@@ -2006,7 +2070,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S024
+### S025
 
 - `call-bind` 1.0.8: `LICENSE`
 - `get-intrinsic` 1.2.7: `LICENSE`
@@ -2035,7 +2099,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S025
+### S026
 
 - `call-bind-apply-helpers` 1.0.2: `LICENSE`
 - `call-bound` 1.0.3: `LICENSE`
@@ -2068,7 +2132,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S026
+### S027
 
 - `character-entities` 2.0.2: `license`
 - `character-entities-legacy` 3.0.0: `license`
@@ -2100,7 +2164,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S027
+### S028
 
 - `classnames` 2.5.1: `LICENSE`
 
@@ -2128,7 +2192,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S028
+### S029
 
 - `combined-stream` 1.0.8: `License`
 - `delayed-stream` 1.0.0: `License`
@@ -2155,7 +2219,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S029
+### S030
 
 - `comma-separated-tokens` 2.0.3: `license`
 - `hast-util-parse-selector` 4.0.0: `license`
@@ -2191,7 +2255,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S030
+### S031
 
 - `copy-to-clipboard` 3.3.3: `LICENSE`
 
@@ -2219,7 +2283,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S031
+### S032
 
 - `core-js-pure` 3.40.0: `LICENSE`
 
@@ -2245,7 +2309,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S032
+### S033
 
 - `css.escape` 1.5.1: `LICENSE-MIT.txt`
 
@@ -2272,7 +2336,34 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S033
+### S034
+
+- `debug` 4.4.0: `LICENSE`
+
+```text
+(The MIT License)
+
+Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>
+Copyright (c) 2018-2021 Josh Junon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the 'Software'), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+```
+
+### S035
 
 - `decode-named-character-reference` 1.2.0: `license`
 - `hastscript` 9.0.1: `license`
@@ -2302,7 +2393,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S034
+### S036
 
 - `deep-extend` 0.6.0: `LICENSE`
 
@@ -2329,7 +2420,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S035
+### S037
 
 - `deepmerge` 4.3.1: `license.txt`
 
@@ -2357,7 +2448,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S036
+### S038
 
 - `define-data-property` 1.1.4: `LICENSE`
 - `typed-array-buffer` 1.0.3: `LICENSE`
@@ -2386,9 +2477,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S037
+### S039
 
-- `dompurify` 3.4.11: `LICENSE-MPL`
+- `dompurify` 3.4.17: `LICENSE-MPL`
 
 ```text
 Mozilla Public License Version 2.0
@@ -2766,15 +2857,15 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-### S038
+### S040
 
-- `dompurify` 3.4.11: `src/license_header`
+- `dompurify` 3.4.17: `src/license_header`
 
 ```text
 /*! @license DOMPurify VERSION | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/VERSION/LICENSE */
 ```
 
-### S039
+### S041
 
 - `drange` 1.1.1: `LICENSE`
 
@@ -2802,7 +2893,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S040
+### S042
 
 - `dunder-proto` 1.0.1: `LICENSE`
 - `math-intrinsics` 1.1.0: `LICENSE`
@@ -2831,7 +2922,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S041
+### S043
 
 - `es-set-tostringtag` 2.1.0: `LICENSE`
 
@@ -2859,7 +2950,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S042
+### S044
 
 - `fast-json-patch` 3.1.1: `LICENSE.txt`
 
@@ -2888,9 +2979,9 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S043
+### S045
 
-- `follow-redirects` 1.16.0: `LICENSE`
+- `follow-redirects` 1.16.3: `LICENSE`
 
 ```text
 Copyright 2014–present Olivier Lalonde <olalonde@gmail.com>, James Talmage <james@talmage.io>, Ruben Verborgh
@@ -2913,7 +3004,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S044
+### S046
 
 - `for-each` 0.3.5: `LICENSE`
 
@@ -2942,7 +3033,7 @@ SOFTWARE.
 
 ```
 
-### S045
+### S047
 
 - `form-data` 4.0.6: `License`
 
@@ -2968,7 +3059,7 @@ Copyright (c) 2012 Felix Geisendörfer (felix@debuggable.com) and contributors
  THE SOFTWARE.
 ```
 
-### S046
+### S048
 
 - `function-bind` 1.1.2: `LICENSE`
 
@@ -2995,7 +3086,7 @@ THE SOFTWARE.
 
 ```
 
-### S047
+### S049
 
 - `get-proto` 1.0.1: `LICENSE`
 
@@ -3023,7 +3114,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S048
+### S050
 
 - `gopd` 1.2.0: `LICENSE`
 
@@ -3051,7 +3142,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S049
+### S051
 
 - `has-property-descriptors` 1.0.2: `LICENSE`
 
@@ -3079,7 +3170,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S050
+### S052
 
 - `has-symbols` 1.1.0: `LICENSE`
 
@@ -3107,7 +3198,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S051
+### S053
 
 - `has-tostringtag` 1.0.2: `LICENSE`
 
@@ -3135,7 +3226,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S052
+### S054
 
 - `hasown` 2.0.2: `LICENSE`
 - `hasown` 2.0.4: `LICENSE`
@@ -3165,7 +3256,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S053
+### S055
 
 - `highlight.js` 10.7.3: `LICENSE`
 
@@ -3201,7 +3292,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### S054
+### S056
 
 - `ieee754` 1.2.1: `LICENSE`
 
@@ -3219,15 +3310,14 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### S055
+### S057
 
-- `immutable` 3.8.3: `LICENSE`
-- `regenerator-runtime` 0.14.1: `LICENSE`
+- `immutable` 5.1.9: `LICENSE`
 
 ```text
 MIT License
 
-Copyright (c) 2014-present, Facebook, Inc.
+Copyright (c) 2014-present, Lee Byron and other contributors.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -3248,7 +3338,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S056
+### S058
 
 - `inherits` 2.0.4: `LICENSE`
 
@@ -3271,7 +3361,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ```
 
-### S057
+### S059
 
 - `invariant` 2.2.4: `LICENSE`
 - `prop-types` 15.8.1: `LICENSE`
@@ -3300,7 +3390,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S058
+### S060
 
 - `is-callable` 1.2.7: `LICENSE`
 - `is-typed-array` 1.1.15: `LICENSE`
@@ -3331,7 +3421,7 @@ SOFTWARE.
 
 ```
 
-### S059
+### S061
 
 - `isarray` 2.0.5: `LICENSE`
 
@@ -3359,7 +3449,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S060
+### S062
 
 - `js-file-download` 0.4.12: `LICENSE`
 
@@ -3373,7 +3463,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 ```
 
-### S061
+### S063
 
 - `js-tokens` 4.0.0: `LICENSE`
 
@@ -3401,9 +3491,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S062
+### S064
 
-- `js-yaml` 4.2.0: `LICENSE`
+- `js-yaml` 4.3.2: `LICENSE`
 
 ```text
 (The MIT License)
@@ -3429,7 +3519,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S063
+### S065
 
 - `lodash` 4.18.1: `LICENSE`
 
@@ -3483,7 +3573,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-### S064
+### S066
 
 - `lodash.debounce` 4.0.8: `LICENSE`
 
@@ -3537,7 +3627,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-### S065
+### S067
 
 - `loose-envify` 1.4.0: `LICENSE`
 
@@ -3565,7 +3655,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S066
+### S068
 
 - `mime-db` 1.52.0: `LICENSE`
 
@@ -3595,7 +3685,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S067
+### S069
 
 - `mime-types` 2.1.35: `LICENSE`
 
@@ -3625,7 +3715,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S068
+### S070
 
 - `minim` 0.23.8: `LICENSE`
 
@@ -3652,9 +3742,9 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S069
+### S071
 
-- `minimatch` 10.2.5: `LICENSE.md`
+- `minimatch` 10.2.6: `LICENSE.md`
 
 ```text
 # Blue Oak Model License
@@ -3714,14 +3804,14 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim._**
 ```
 
-### S070
+### S072
 
-- `neotraverse` 0.6.18: `LICENSE`
+- `ms` 2.1.3: `license.md`
 
 ```text
-MIT License
+The MIT License (MIT)
 
-Copyright (c) 2010 James Halliday and contributors
+Copyright (c) 2020 Vercel, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -3742,7 +3832,35 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S071
+### S073
+
+- `neotraverse` 1.0.1: `LICENSE`
+
+```text
+MIT License
+
+Copyright (c) Puru Vijay
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### S074
 
 - `node-abort-controller` 3.1.1: `LICENSE`
 
@@ -3770,9 +3888,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S072
+### S075
 
-- `node-addon-api` 8.7.0: `LICENSE.md`
+- `node-addon-api` 8.9.2: `LICENSE.md`
 
 ```text
 The MIT License (MIT)
@@ -3786,7 +3904,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S073
+### S076
 
 - `node-gyp-build` 4.8.4: `LICENSE`
 
@@ -3814,7 +3932,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S074
+### S077
 
 - `object-assign` 4.1.1: `license`
 
@@ -3842,7 +3960,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S075
+### S078
 
 - `openapi-path-templating` 2.2.1: `NOTICE`
 
@@ -3859,7 +3977,7 @@ Definition of `template-expression-param-name` ABNF non-terminal is based on the
 Copy of the Apache 2.0 license can be found in `LICENSE` file.
 ```
 
-### S076
+### S079
 
 - `openapi-server-url-templating` 1.3.0: `NOTICE`
 
@@ -3876,7 +3994,7 @@ Definition of `server-variable-name` ABNF non-terminal is based on the OpenAPI S
 Copy of the Apache 2.0 license can be found in `LICENSE` file.
 ```
 
-### S077
+### S080
 
 - `parse-entities` 4.0.2: `license`
 - `property-information` 7.1.0: `license`
@@ -3906,7 +4024,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S078
+### S081
 
 - `prismjs` 1.30.0: `LICENSE`
 
@@ -3934,7 +4052,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S079
+### S082
 
 - `proxy-from-env` 2.1.0: `LICENSE`
 
@@ -3961,7 +4079,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S080
+### S083
 
 - `querystringify` 2.2.0: `LICENSE`
 - `requires-port` 1.0.0: `LICENSE`
@@ -3992,7 +4110,7 @@ SOFTWARE.
 
 ```
 
-### S081
+### S084
 
 - `ramda` 0.30.1: `LICENSE.txt`
 
@@ -4020,7 +4138,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S082
+### S085
 
 - `ramda-adjunct` 5.1.0: `LICENSE.md`
 
@@ -4052,7 +4170,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### S083
+### S086
 
 - `randexp` 0.5.3: `LICENSE`
 - `ret` 0.2.2: `LICENSE`
@@ -4081,7 +4199,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE. 
 ```
 
-### S084
+### S087
 
 - `randombytes` 2.1.0: `LICENSE`
 
@@ -4109,7 +4227,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S085
+### S088
 
 - `react` 18.3.1: `LICENSE`
 - `react-dom` 18.3.1: `LICENSE`
@@ -4140,9 +4258,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S086
+### S089
 
-- `react-copy-to-clipboard` 5.1.0: `LICENSE`
+- `react-copy-to-clipboard` 5.1.1: `LICENSE`
 - `react-debounce-input` 3.3.0: `LICENSE`
 
 ```text
@@ -4170,7 +4288,7 @@ SOFTWARE.
 
 ```
 
-### S087
+### S090
 
 - `react-immutable-proptypes` 2.2.0: `LICENSE`
 
@@ -4199,7 +4317,7 @@ SOFTWARE.
 
 ```
 
-### S088
+### S091
 
 - `react-immutable-pure-component` 2.2.2: `LICENSE`
 
@@ -4227,7 +4345,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S089
+### S092
 
 - `react-inspector` 6.0.2: `LICENSE`
 
@@ -4255,9 +4373,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S090
+### S093
 
-- `react-redux` 9.2.0: `LICENSE.md`
+- `react-redux` 9.3.0: `LICENSE.md`
 - `redux` 5.0.1: `LICENSE.md`
 
 ```text
@@ -4284,7 +4402,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S091
+### S094
 
 - `react-syntax-highlighter` 16.0.0: `LICENSE`
 
@@ -4312,38 +4430,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S092
-
-- `redux-immutable` 4.0.0: `LICENSE`
-
-```text
-Copyright (c) 2016, Gajus Kuizinas (http://gajus.com/)
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-    * Redistributions of source code must retain the above copyright
-      notice, this list of conditions and the following disclaimer.
-    * Redistributions in binary form must reproduce the above copyright
-      notice, this list of conditions and the following disclaimer in the
-      documentation and/or other materials provided with the distribution.
-    * Neither the name of the Gajus Kuizinas (http://gajus.com/) nor the
-      names of its contributors may be used to endorse or promote products
-      derived from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL ANUARY BE LIABLE FOR ANY
-DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-### S093
+### S095
 
 - `refractor` 5.0.0: `license`
 
@@ -4373,7 +4460,35 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S094
+### S096
+
+- `regenerator-runtime` 0.14.1: `LICENSE`
+
+```text
+MIT License
+
+Copyright (c) 2014-present, Facebook, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### S097
 
 - `remarkable` 2.0.1: `LICENSE`
 
@@ -4402,7 +4517,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S095
+### S098
 
 - `repeat-string` 1.6.1: `LICENSE`
 
@@ -4430,7 +4545,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S096
+### S099
 
 - `reselect` 5.1.1: `LICENSE`
 
@@ -4458,7 +4573,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S097
+### S100
 
 - `safe-buffer` 5.2.1: `LICENSE`
 
@@ -4486,7 +4601,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S098
+### S101
 
 - `serialize-error` 8.1.0: `license`
 
@@ -4502,7 +4617,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S099
+### S102
 
 - `sha.js` 2.4.12: `LICENSE`
 
@@ -4558,7 +4673,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ```
 
-### S100
+### S103
 
 - `sprintf-js` 1.0.3: `LICENSE`
 
@@ -4589,25 +4704,25 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### S101
+### S104
 
-- `swagger-client` 3.37.4: `NOTICE`
+- `swagger-client` 3.39.0: `NOTICE`
 
 ```text
-swagger-js/swagger-client
+swagger-client
 Copyright 2020-2021 SmartBear Software Inc.
 ```
 
-### S102
+### S105
 
-- `swagger-ui` 5.32.8: `NOTICE`
+- `swagger-ui` 5.36.0: `NOTICE`
 
 ```text
 swagger-ui
 Copyright 2020-2021 SmartBear Software Inc.
 ```
 
-### S103
+### S106
 
 - `to-buffer` 1.2.1: `LICENSE`
 
@@ -4635,7 +4750,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S104
+### S107
 
 - `tree-sitter` 0.21.1: `LICENSE`
 - `tree-sitter` 0.22.4: `LICENSE`
@@ -4664,7 +4779,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S105
+### S108
 
 - `tree-sitter` 0.21.1: `vendor/tree-sitter/LICENSE`
 - `web-tree-sitter` 0.24.5: `LICENSE`
@@ -4693,7 +4808,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S106
+### S109
 
 - `tree-sitter` 0.21.1: `vendor/tree-sitter/lib/src/unicode/LICENSE`
 - `tree-sitter` 0.22.4: `vendor/tree-sitter/lib/src/unicode/LICENSE`
@@ -5115,7 +5230,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### S107
+### S110
 
 - `tree-sitter-json` 0.24.8: `LICENSE`
 
@@ -5143,7 +5258,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S108
+### S111
 
 - `ts-mixer` 6.0.4: `LICENSE`
 
@@ -5171,7 +5286,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S109
+### S112
 
 - `ts-toolbelt` 9.6.0: `LICENSE`
 
@@ -5379,7 +5494,7 @@ SOFTWARE.
    limitations under the License.
 ```
 
-### S110
+### S113
 
 - `tslib` 2.8.1: `CopyrightNotice.txt`
 
@@ -5401,7 +5516,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ```
 
-### S111
+### S114
 
 - `tslib` 2.8.1: `LICENSE.txt`
 
@@ -5420,7 +5535,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### S112
+### S115
 
 - `type-fest` 0.20.2: `license`
 
@@ -5436,7 +5551,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S113
+### S116
 
 - `types-ramda` 0.30.1: `LICENSE.md`
 
@@ -5464,7 +5579,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### S114
+### S117
 
 - `unraw` 3.0.0: `license.md`
 
@@ -5492,7 +5607,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S115
+### S118
 
 - `use-sync-external-store` 1.4.0: `LICENSE`
 
@@ -5520,7 +5635,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S116
+### S119
 
 - `xml` 1.0.1: `LICENSE`
 
@@ -5549,7 +5664,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### S117
+### S120
 
 - `xml-but-prettier` 1.0.1: `LICENSE`
 
@@ -5577,7 +5692,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### S118
+### S121
 
 - `zenscroll` 4.0.2: `LICENSE`
 
@@ -5611,8 +5726,8 @@ For more information, please refer to <http://unlicense.org>
 
 ## Embedded and generated code
 
-The texts below are hand-kept in `tools/notices/swagger-supplement.md`: texts for packages that declare a
-license but ship no license file (mapped in `tools/notices/swagger-exceptions.json`); the Node.js core-module
+The texts below are hand-kept in `scripts/notices/swagger-supplement.md`: texts for packages that declare a
+license but ship no license file (mapped in `scripts/notices/swagger-exceptions.json`); the Node.js core-module
 polyfills that the webpack build adds to the bundles (build dependencies, not part of the production tree);
 attributions embedded in the bundles from outside the production package tree; and the license of the webpack
 runtime that the build generates into them. On every `swagger-ui-dist` bump, compare
@@ -5632,6 +5747,33 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+````
+
+### `agent-base@6.0.2:README`
+
+````text
+(The MIT License)
+
+Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
 ### `highlightjs-vue@1.0.0:CC0-1.0`
@@ -6080,7 +6222,7 @@ version: '3.40.0',
 ### `embedded:dompurify-dual-license-header`
 
 ````text
-/*! @license DOMPurify 3.4.11 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.11/LICENSE */
+/*! @license DOMPurify 3.4.17 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.17/LICENSE */
 ````
 
 ### `embedded:react-dom-included-modernizr-MIT`

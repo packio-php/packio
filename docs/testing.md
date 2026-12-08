@@ -439,7 +439,7 @@ When adding a new provider, add an integration contract test next to existing pr
 
 ## Reproducible public checks
 
-`.github/workflows/verify.yml` runs on disposable GitHub runners for pull requests, including forks, with read-only repository permissions and no deployment or publication credentials. Backend base and concurrency jobs each have their own PostgreSQL17 service. Frontend verification uses Node24.21.0 and the Playwright1.65.1 browser image matching `package-lock.json`. Missing Docker, browser or database infrastructure fails the required job. Production targets `prod`, `prod-worker`, and `prod-ssr` are built once, then verified by saved immutable IDs and candidate SHA. The same worker ID is passed to cold-worker and service supervision checks. The runtime job then runs the product check described below on those images; verification publishes nothing on pull requests and branch pushes; on a release tag the `publish` job pushes the already verified images after every other job has passed. The runtime report and image export are retained together. The runtime job is the expensive one: it runs only for manual runs of the workflow and for pushed `v*` tags, not for pull requests or ordinary pushes to `main` and `develop`.
+`.github/workflows/verify.yml` runs on disposable GitHub runners for pull requests, including forks, with read-only repository permissions and no deployment or publication credentials. Backend base and concurrency jobs each have their own PostgreSQL17 service. Frontend verification uses Node24.23.0 and the Playwright1.65.2 browser image matching `package-lock.json`. Missing Docker, browser or database infrastructure fails the required job. Production targets `prod`, `prod-worker`, and `prod-ssr` are built once, then verified by saved immutable IDs and candidate SHA. The same worker ID is passed to cold-worker and service supervision checks. The runtime job then runs the product check described below on those images; verification publishes nothing on pull requests and branch pushes; on a release tag the `publish` job pushes the already verified images after every other job has passed. The runtime report and image export are retained together. The runtime job is the expensive one: it runs only for manual runs of the workflow and for pushed `v*` tags, not for pull requests or ordinary pushes to `main` and `develop`.
 
 Commit the root lock and all six `tools/*/composer.lock` files when preserving reviewed changes. Tool vendors remain ignored. On a fresh checkout, `composer install` installs the root and tools from those locks. Validate the root with `composer validate --strict`, and each tool with `composer --working-dir=tools/TOOL validate --no-check-publish`; run `check-platform-reqs` and raw `audit --locked` for both root and tools. Audit failures require resolution, including abandoned packages.
 
@@ -456,7 +456,7 @@ npm ci
 sh test/Support/Release/product.test.sh "$APP_IMAGE" "$WORKER_IMAGE" "$SSR_IMAGE"
 ```
 
-It needs Docker, `git`, `openssl`, `jq` and Internet access (Docker pulls PostgreSQL 17, Mailpit, Caddy, Composer 2.8 and the Playwright 1.65.1 image when they are missing; the last step loads Cloudflare Turnstile). It never builds the candidate images. Each run uses its own Compose project and temporary directory with a disposable CA, random credentials and a tagged Git repository of `packio-fixture/private-package`, and removes them on exit. The run takes about five minutes.
+It needs Docker, `git`, `openssl`, `jq` and Internet access (Docker pulls PostgreSQL 17, Mailpit, Caddy, Composer 2.8 and the Playwright 1.65.2 image when they are missing; the last step loads Cloudflare Turnstile). It never builds the candidate images. Each run uses its own Compose project and temporary directory with a disposable CA, random credentials and a tagged Git repository of `packio-fixture/private-package`, and removes them on exit. The run takes about five minutes.
 
 The script drives the stack and runs the scenarios in `test/Support/Release/product.spec.ts` one group at a time, in a Playwright container on the stack's network:
 
@@ -493,28 +493,28 @@ The RoadRunner Go module notices and most of the Swagger notices are generated f
 locked `swagger-ui-dist` version:
 
 ```bash
-sh tools/notices/roadrunner.sh   # RoadRunner Go modules; needs Docker and network
+sh scripts/notices/roadrunner.sh   # RoadRunner Go modules; needs Docker and network
 npm run notices:swagger          # Swagger UI; needs network
 ```
 
 `roadrunner.sh` rewrites only the part of `THIRD_PARTY_NOTICES.md` between its `generated:roadrunner:`
 markers. `notices:swagger` rewrites `public/api-doc/assets/THIRD_PARTY_NOTICES.md` entirely, so hand edits to
-that file are lost: change `tools/notices/swagger-supplement.md` or `tools/notices/swagger-exceptions.json`
+that file are lost: change `scripts/notices/swagger-supplement.md` or `scripts/notices/swagger-exceptions.json`
 instead. CI runs both generators with `--check` and their unit tests
-(`sh tools/notices/roadrunner.sh --test`, `node --test tools/notices/swagger.test.mjs`). A diff failure means
+(`sh scripts/notices/roadrunner.sh --test`, `node --test scripts/notices/swagger.test.mjs`). A diff failure means
 the notices are stale: rerun the generator and commit the result. A failure about a missing license means a
 module or package ships no license file: add an exception with the license text and its source to
-`tools/notices/go/exceptions.json` or `tools/notices/swagger-exceptions.json`. Checksums and archive links are
+`scripts/notices/go/exceptions.json` or `scripts/notices/swagger-exceptions.json`. Checksums and archive links are
 intentionally not recorded: the lockfile and the module proxy already pin them.
 
-Some Swagger texts are hand-kept in `tools/notices/swagger-supplement.md`: the Node.js polyfills and the
+Some Swagger texts are hand-kept in `scripts/notices/swagger-supplement.md`: the Node.js polyfills and the
 webpack runtime that the build adds to the bundles, attributions embedded from outside the production
 package tree, and licenses of packages that ship none. `--check` does not verify them. On every
 `swagger-ui-dist` bump, compare `swagger-ui-bundle.js.LICENSE.txt` and
 `swagger-ui-standalone-preset.js.LICENSE.txt` and the upstream devDependency versions of the webpack
 polyfills and the webpack runtime against the supplement, then add, update or remove entries.
 
-On a RoadRunner bump, set `golang_image` (with its digest) in `tools/notices/roadrunner.sh` to the Go version
+On a RoadRunner bump, set `golang_image` (with its digest) in `scripts/notices/roadrunner.sh` to the Go version
 the new `rr` reports (`go version -m`). The entries in both exceptions files are pinned to exact versions, so
 "unused" and "no license file" failures after a bump are expected: update the version or reference, or
 remove the entry.

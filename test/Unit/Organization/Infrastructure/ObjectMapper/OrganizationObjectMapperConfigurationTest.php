@@ -173,7 +173,7 @@ final class OrganizationObjectMapperConfigurationTest extends TestCase
         $this->cacheDirectory = sys_get_temp_dir() . '/packio-organization-object-mapper-' . bin2hex(random_bytes(8));
         $organizationConfig   = require dirname(__DIR__, 5) . '/src/Module/Organization/config/object-mapper.config.php';
 
-        $objectMapper = (new ObjectMapperFactory())(new ServiceManager([
+        $objectMapper = new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config'                                      => [
                     'object_mapper' => array_merge($organizationConfig['object_mapper'], [

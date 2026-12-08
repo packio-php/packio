@@ -1,6 +1,6 @@
 // Regenerates public/api-doc/assets/THIRD_PARTY_NOTICES.md for the swagger-ui-dist version in package-lock.json
 // from the production dependency tree of the upstream swagger-ui release, plus swagger-supplement.md.
-// Usage (from the repository root): node tools/notices/swagger.mjs [--check]
+// Usage (from the repository root): node scripts/notices/swagger.mjs [--check]
 // --check prints a diff and exits 1 when the file is out of date. Needs npm and network.
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -21,7 +21,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const supplementFile = join(here, "swagger-supplement.md");
 const exceptionsFile = join(here, "swagger-exceptions.json");
 
-// Same rules as tools/notices/go/notices.go (skipped, isLegal, isCode, normalize; Go also treats .go as code).
+// Same rules as scripts/notices/go/notices.go (skipped, isLegal, isCode, normalize; Go also treats .go as code).
 const skipped = (name) => {
   name = name.toLowerCase();
   return (
@@ -142,7 +142,7 @@ export function render({ version, packages, supplement, exceptions = [] }) {
       }
     } else if (!exception) {
       throw new Error(
-        `${key} has no legal file; add the text that covers it to tools/notices/swagger-exceptions.json`,
+        `${key} has no legal file; add the text that covers it to scripts/notices/swagger-exceptions.json`,
       );
     } else {
       if (!exception.texts?.length || !exception.reason) {
@@ -252,7 +252,7 @@ async function download(url, path) {
 
 async function main(args) {
   if (args.length > 1 || (args.length === 1 && args[0] !== "--check")) {
-    throw new Error("usage: node tools/notices/swagger.mjs [--check]");
+    throw new Error("usage: node scripts/notices/swagger.mjs [--check]");
   }
   const check = args[0] === "--check";
   const lock = JSON.parse(await readFile("package-lock.json", "utf8"));

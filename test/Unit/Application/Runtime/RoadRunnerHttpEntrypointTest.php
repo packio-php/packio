@@ -73,6 +73,17 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
     }
 
     #[Test]
+    public function itLogsTheInstalledRoadRunnerVersionOnStart(): void
+    {
+        $roadRunnerEntrypointTestLogger = new RoadRunnerEntrypointTestLogger();
+        $longRunningHttpApplication     = new LongRunningHttpApplication($this->createStub(RequestHandlerInterface::class), $this->createStub(RuntimeResetterInterface::class));
+
+        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, $roadRunnerEntrypointTestLogger)->run(new FakeRoadRunnerHttpTransport([null], new RoadRunnerHttpTransportEvents()));
+
+        self::assertNotSame('unknown', $roadRunnerEntrypointTestLogger->startedRoadRunnerVersion());
+    }
+
+    #[Test]
     public function itReturnsBadRequestAndContinuesAfterMalformedInput(): void
     {
         $roadRunnerHttpTransportEvents  = new RoadRunnerHttpTransportEvents();
@@ -251,8 +262,14 @@ final class RoadRunnerEntrypointTestLogger extends AbstractLogger
     /** @var null|array{method: string, path: string, status: int, duration_ms: int} */
     private ?array $accessRecord = null;
 
+    private ?string $startedRoadRunnerVersion = null;
+
     public function log(mixed $level, string|Stringable $message, array $context = []): void
     {
+        if ('RoadRunner HTTP worker started' === $message && is_string($context['roadrunner_version'] ?? null)) {
+            $this->startedRoadRunnerVersion = $context['roadrunner_version'];
+        }
+
         if (
             'RoadRunner HTTP request completed' === $message
             && is_string($context['method'] ?? null)
@@ -277,5 +294,14 @@ final class RoadRunnerEntrypointTestLogger extends AbstractLogger
         }
 
         return $this->accessRecord;
+    }
+
+    public function startedRoadRunnerVersion(): string
+    {
+        if (null === $this->startedRoadRunnerVersion) {
+            throw new LogicException('Expected RoadRunner start log record was not written.');
+        }
+
+        return $this->startedRoadRunnerVersion;
     }
 }

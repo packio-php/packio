@@ -124,7 +124,7 @@ final class WebhookObjectMapperConfigurationTest extends TestCase
         $this->cacheDirectory = sys_get_temp_dir() . '/packio-webhook-object-mapper-' . bin2hex(random_bytes(8));
         $webhookConfig        = require dirname(__DIR__, 5) . '/src/Module/Webhook/config/object-mapper.config.php';
 
-        $objectMapper = (new ObjectMapperFactory())(new ServiceManager([
+        $objectMapper = new ObjectMapperFactory()(new ServiceManager([
             'services' => [
                 'config'                                              => [
                     'object_mapper' => array_merge($webhookConfig['object_mapper'], [

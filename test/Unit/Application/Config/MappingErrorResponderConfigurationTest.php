@@ -41,7 +41,7 @@ final class MappingErrorResponderConfigurationTest extends TestCase
     public function itResolvesTheRegisteredDefaultResponder(): void
     {
         $defaultMappingErrorResponder = new DefaultMappingErrorResponder(new ResponseFactory(), new StreamFactory());
-        $resolver                     = (new MappingErrorResponderResolverFactory())(new ServiceManager([
+        $resolver                     = new MappingErrorResponderResolverFactory()(new ServiceManager([
             'services' => [
                 MappingErrorResponderInterface::class  => $defaultMappingErrorResponder,
                 DefaultMappingErrorResponder::class    => $defaultMappingErrorResponder,
@@ -62,6 +62,6 @@ final class MappingErrorResponderConfigurationTest extends TestCase
         ]);
 
         $this->expectException(InvalidContainerServiceException::class);
-        (new MappingErrorResponderResolverFactory())($serviceManager);
+        new MappingErrorResponderResolverFactory()($serviceManager);
     }
 }

@@ -1,0 +1,42 @@
+[
+  {
+    "package": "@swagger-api/apidom-ns-asyncapi-3@1.14.0",
+    "texts": [
+      "@swagger-api/apidom-ast@1.14.0:LICENSES/Apache-2.0.txt",
+      "@swagger-api/apidom-ast@1.14.0:NOTICE"
+    ],
+    "reason": "Apache-2.0 package of the swagger-api/apidom monorepo published without LICENSES/ and NOTICE; the other apidom packages carry the same repository texts."
+  },
+  {
+    "package": "agent-base@6.0.2",
+    "texts": ["### `agent-base@6.0.2:README`"],
+    "reason": "package.json declares MIT; the tarball has no license file. The text is the MIT license from its README."
+  },
+  {
+    "package": "format@0.2.2",
+    "texts": ["### `pkg:format@0.2.2:standard-licenses/MIT.txt`"],
+    "reason": "package.json declares MIT (legacy licenses array); the tarball has no license file."
+  },
+  {
+    "package": "highlightjs-vue@1.0.0",
+    "texts": ["### `highlightjs-vue@1.0.0:CC0-1.0`"],
+    "reason": "package.json declares CC0-1.0; the tarball has no license file and the upstream repository has since relicensed, so the CC0 legal code is used."
+  },
+  {
+    "package": "https-proxy-agent@5.0.1",
+    "texts": ["### `agent-base@6.0.2:README`"],
+    "reason": "package.json declares MIT; the tarball has no license file. Same author and README license text as agent-base."
+  },
+  {
+    "package": "short-unique-id@5.3.2",
+    "texts": ["@swagger-api/apidom-ast@1.14.0:LICENSES/Apache-2.0.txt"],
+    "reason": "package.json declares Apache-2.0; the tarball has no license file. Same mapping as the old hand-written notices."
+  },
+  {
+    "package": "toggle-selection@1.0.6",
+    "texts": [
+      "### `toggle-selection@1.0.6:LICENSE (repository commit 538dc4e9)`"
+    ],
+    "reason": "package.json declares MIT; the tarball has no license file. The author added this LICENSE in the commit right after the 1.0.6 release (sudodoki/toggle-selection 538dc4e9), changing no other file."
+  }
+]

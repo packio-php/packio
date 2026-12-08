@@ -47,6 +47,4 @@ service:
 logs:
   mode: production
   level: info
-  encoding: json
   output: ["stderr"]
-  err_output: ["stderr"]

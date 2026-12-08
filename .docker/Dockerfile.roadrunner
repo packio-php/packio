@@ -1,8 +1,8 @@
 # The RoadRunner binary reference is deliberately immutable and matches the
-# spiral/roadrunner v2025.1.15 PHP package selected in composer.lock.
-FROM ghcr.io/roadrunner-server/roadrunner:2025.1.15@sha256:18378c1313a71ce1c3cfc493c99e75c189ef5fb2eaf85290b8a99080fcb0f64f AS roadrunner
+# roadrunner/roadrunner v3.3.2 PHP package selected in composer.lock.
+FROM ghcr.io/roadrunner-server/roadrunner:3.3.2@sha256:2d7d5af0bc7ec1c25db47f18e2ff1c3272d04ed9edfd37514a8815c178389114 AS roadrunner
 
-FROM php:8.5-cli-bookworm@sha256:d6991172c4282d2a09d6418073923a81664173bb0a0e07a16663a9a645746092 AS php-build
+FROM php:8.5-cli-trixie@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618 AS php-build
 
 ENV SOURCE_DATE_EPOCH=1790083926
 
@@ -70,7 +70,7 @@ RUN set -eux; \
     strip --strip-all /usr/local/bin/php; \
     find /usr/local/lib/php/extensions -name '*.so' -exec strip --strip-unneeded {} +
 
-FROM debian:bookworm-slim AS app-runtime
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS app-runtime
 
 ARG APP_USER=app
 ARG APP_UID=1000
@@ -84,10 +84,10 @@ RUN set -eux; \
         ca-certificates \
         curl \
         libargon2-1 \
-        libcurl4 \
+        libcurl4t64 \
         libonig5 \
         libpq5 \
-        libreadline8 \
+        libreadline8t64 \
         libxml2 \
         libsodium23; \
     rm -rf /var/lib/apt/lists/*; \
@@ -144,7 +144,7 @@ RUN set -eux; \
     test ! -d vendor/aws/aws-sdk-php/src/Ec2; \
     composer dump-autoload --no-dev --optimize --no-scripts
 
-FROM node:24.21.0-bookworm-slim AS frontend-build
+FROM node:24.23.0-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS frontend-build
 
 WORKDIR /app
 
@@ -210,9 +210,9 @@ COPY --chmod=755 .docker/entrypoint-*.sh .docker/healthcheck-*.sh .docker/mainte
 USER ${APP_USER}
 ENTRYPOINT ["/usr/local/bin/entrypoint-roadrunner-services.sh"]
 
-FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS node-runtime
+FROM node:24.23.0-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node-runtime
 
-FROM debian:bookworm-slim AS prod-ssr
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS prod-ssr
 WORKDIR /app
 RUN groupadd --gid 1000 node \
     && useradd --uid 1000 --gid node --shell /bin/bash --create-home node

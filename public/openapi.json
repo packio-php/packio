@@ -13,50 +13,26 @@
     ],
     "paths": {
         "/api/v1/user/api-tokens": {
-            "get": {
-                "tags": [
-                    "User API Tokens"
-                ],
-                "operationId": "listApiTokens",
-                "responses": {
-                    "200": {
-                        "description": "API token list"
-                    },
-                    "401": {
-                        "description": "Authentication required",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                }
-                            }
-                        }
-                    }
-                }
-            },
             "post": {
                 "tags": [
                     "User API Tokens"
                 ],
                 "operationId": "createApiToken",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "name"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "name": {
-                                        "description": "Human-readable token name.",
                                         "type": "string",
-                                        "example": "CI automation",
-                                        "minLength": 1
+                                        "description": "Human-readable token name.",
+                                        "minLength": 1,
+                                        "example": "CI automation"
                                     },
                                     "scopes": {
-                                        "description": "Requested scopes: `read`, `write`, `admin`, `*`, or `<family>:<read|write|*>` where family is members, organizations, packages, releases, sources, tokens or webhooks. The admin scope is only granted to users with the admin role.",
                                         "type": "array",
+                                        "description": "Requested scopes: `read`, `write`, `admin`, `*`, or `<family>:<read|write|*>` where family is members, organizations, packages, releases, sources, tokens or webhooks. The admin scope is only granted to users with the admin role.",
                                         "items": {
                                             "type": "string",
                                             "pattern": "^(read|write|admin|\\*|(members|organizations|packages|releases|sources|tokens|webhooks):(read|write|\\*))$"
@@ -67,19 +43,22 @@
                                         ]
                                     },
                                     "expires_at": {
-                                        "description": "Optional expiration date in RFC3339 format.",
                                         "type": [
                                             "string",
                                             "null"
                                         ],
                                         "format": "date-time",
+                                        "description": "Optional expiration date in RFC3339 format.",
                                         "example": "2026-12-31T23:59:59+00:00"
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "name"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -87,21 +66,21 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "required": [
-                                        "data",
-                                        "plain_token"
-                                    ],
+                                    "type": "object",
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/ApiAccessTokenResource"
                                         },
                                         "plain_token": {
-                                            "description": "Plain token value. It is returned once and is never stored in plaintext.",
                                             "type": "string",
+                                            "description": "Plain token value. It is returned once and is never stored in plaintext.",
                                             "example": "packio_api_example"
                                         }
                                     },
-                                    "type": "object"
+                                    "required": [
+                                        "data",
+                                        "plain_token"
+                                    ]
                                 }
                             }
                         }
@@ -118,6 +97,27 @@
                     },
                     "422": {
                         "description": "Invalid request",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "User API Tokens"
+                ],
+                "operationId": "listApiTokens",
+                "responses": {
+                    "200": {
+                        "description": "API token list"
+                    },
+                    "401": {
+                        "description": "Authentication required",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -186,16 +186,16 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "required": [
-                                        "status"
-                                    ],
+                                    "type": "object",
                                     "properties": {
                                         "status": {
                                             "type": "string",
                                             "example": "OK"
                                         }
                                     },
-                                    "type": "object"
+                                    "required": [
+                                        "status"
+                                    ]
                                 }
                             }
                         }
@@ -216,15 +216,15 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "required": [
-                                        "data"
-                                    ],
+                                    "type": "object",
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/UserResource"
                                         }
                                     },
-                                    "type": "object"
+                                    "required": [
+                                        "data"
+                                    ]
                                 }
                             }
                         }
@@ -287,14 +287,14 @@
                 ],
                 "operationId": "createOrganization",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CreateOrganizationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -335,6 +335,41 @@
                     }
                 }
             },
+            "patch": {
+                "tags": [
+                    "Organizations"
+                ],
+                "operationId": "updateOrganization",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/OrganizationPath"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateOrganizationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Organization updated"
+                    },
+                    "401": {
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "description": "Owner permissions required"
+                    },
+                    "422": {
+                        "description": "Invalid request"
+                    }
+                }
+            },
             "delete": {
                 "tags": [
                     "Organizations"
@@ -354,41 +389,6 @@
                     },
                     "403": {
                         "description": "Owner permissions required"
-                    }
-                }
-            },
-            "patch": {
-                "tags": [
-                    "Organizations"
-                ],
-                "operationId": "updateOrganization",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/OrganizationPath"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateOrganizationRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Organization updated"
-                    },
-                    "401": {
-                        "description": "Authentication required"
-                    },
-                    "403": {
-                        "description": "Owner permissions required"
-                    },
-                    "422": {
-                        "description": "Invalid request"
                     }
                 }
             }
@@ -418,6 +418,41 @@
             }
         },
         "/api/v1/organizations/{organization}/members/{memberId}": {
+            "patch": {
+                "tags": [
+                    "Organization Members"
+                ],
+                "operationId": "updateOrganizationMember",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/OrganizationPath"
+                    },
+                    {
+                        "$ref": "#/components/parameters/MemberIdPath"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateMemberRoleRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Member updated"
+                    },
+                    "403": {
+                        "description": "Owner permissions required"
+                    },
+                    "404": {
+                        "description": "Member not found"
+                    }
+                }
+            },
             "delete": {
                 "tags": [
                     "Organization Members"
@@ -434,41 +469,6 @@
                 "responses": {
                     "204": {
                         "description": "Member removed"
-                    },
-                    "403": {
-                        "description": "Owner permissions required"
-                    },
-                    "404": {
-                        "description": "Member not found"
-                    }
-                }
-            },
-            "patch": {
-                "tags": [
-                    "Organization Members"
-                ],
-                "operationId": "updateOrganizationMember",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/OrganizationPath"
-                    },
-                    {
-                        "$ref": "#/components/parameters/MemberIdPath"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateMemberRoleRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Member updated"
                     },
                     "403": {
                         "description": "Owner permissions required"
@@ -510,14 +510,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CreateInvitationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -617,14 +617,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CreateRegistryTokenRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -770,14 +770,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/SourceProviderInstanceRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -793,6 +793,41 @@
             }
         },
         "/api/v1/organizations/{organization}/source-provider-instances/{instanceId}": {
+            "patch": {
+                "tags": [
+                    "Source Provider Instances"
+                ],
+                "operationId": "updateSourceProviderInstance",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/OrganizationPath"
+                    },
+                    {
+                        "$ref": "#/components/parameters/InstanceIdPath"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SourceProviderInstanceRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Provider instance updated"
+                    },
+                    "403": {
+                        "description": "Manage sources permission required"
+                    },
+                    "404": {
+                        "description": "Provider instance not found"
+                    }
+                }
+            },
             "delete": {
                 "tags": [
                     "Source Provider Instances"
@@ -812,41 +847,6 @@
                     },
                     "403": {
                         "description": "Manage sources permission required"
-                    }
-                }
-            },
-            "patch": {
-                "tags": [
-                    "Source Provider Instances"
-                ],
-                "operationId": "updateSourceProviderInstance",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/OrganizationPath"
-                    },
-                    {
-                        "$ref": "#/components/parameters/InstanceIdPath"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/SourceProviderInstanceRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Provider instance updated"
-                    },
-                    "403": {
-                        "description": "Manage sources permission required"
-                    },
-                    "404": {
-                        "description": "Provider instance not found"
                     }
                 }
             }
@@ -938,14 +938,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CreateProviderAuthorizationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -1051,14 +1051,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": false,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/DeleteProviderAuthorizationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": false
                 },
                 "responses": {
                     "200": {
@@ -1088,14 +1088,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/DeleteProviderAuthorizationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1176,14 +1176,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/CreateSourceRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "202": {
@@ -1221,6 +1221,41 @@
                     }
                 }
             },
+            "patch": {
+                "tags": [
+                    "Sources"
+                ],
+                "operationId": "updateSource",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/OrganizationPath"
+                    },
+                    {
+                        "$ref": "#/components/parameters/SourceIdPath"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSourceRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Source updated"
+                    },
+                    "403": {
+                        "description": "Manage sources permission required"
+                    },
+                    "422": {
+                        "description": "Invalid request"
+                    }
+                }
+            },
             "delete": {
                 "tags": [
                     "Sources"
@@ -1240,41 +1275,6 @@
                     },
                     "403": {
                         "description": "Manage sources permission required"
-                    }
-                }
-            },
-            "patch": {
-                "tags": [
-                    "Sources"
-                ],
-                "operationId": "updateSource",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/OrganizationPath"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SourceIdPath"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateSourceRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Source updated"
-                    },
-                    "403": {
-                        "description": "Manage sources permission required"
-                    },
-                    "422": {
-                        "description": "Invalid request"
                     }
                 }
             }
@@ -1418,8 +1418,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "maximum": 100,
-                            "minimum": 1
+                            "minimum": 1,
+                            "maximum": 100
                         }
                     }
                 ],
@@ -1702,14 +1702,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/ReleaseActivityRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1881,14 +1881,14 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/AdminUserUpdateRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1966,6 +1966,38 @@
                     }
                 }
             },
+            "patch": {
+                "tags": [
+                    "Admin"
+                ],
+                "operationId": "updateAdminOrganization",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/OrganizationIdPath"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdminOrganizationUpdateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Admin organization updated"
+                    },
+                    "403": {
+                        "description": "Admin role and admin scope required"
+                    },
+                    "422": {
+                        "description": "Invalid request"
+                    }
+                }
+            },
             "delete": {
                 "tags": [
                     "Admin"
@@ -1985,38 +2017,6 @@
                     },
                     "404": {
                         "description": "Organization not found"
-                    }
-                }
-            },
-            "patch": {
-                "tags": [
-                    "Admin"
-                ],
-                "operationId": "updateAdminOrganization",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/OrganizationIdPath"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/AdminOrganizationUpdateRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Admin organization updated"
-                    },
-                    "403": {
-                        "description": "Admin role and admin scope required"
-                    },
-                    "422": {
-                        "description": "Invalid request"
                     }
                 }
             }
@@ -2074,14 +2074,14 @@
                 ],
                 "operationId": "updateAdminSettings",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/AdminSettingsUpdateRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2100,15 +2100,10 @@
     "components": {
         "schemas": {
             "ErrorResponse": {
-                "required": [
-                    "error"
-                ],
+                "type": "object",
                 "properties": {
                     "error": {
-                        "required": [
-                            "code",
-                            "message"
-                        ],
+                        "type": "object",
                         "properties": {
                             "code": {
                                 "type": "string",
@@ -2125,20 +2120,18 @@
                                 ]
                             }
                         },
-                        "type": "object"
+                        "required": [
+                            "code",
+                            "message"
+                        ]
                     }
                 },
-                "type": "object"
+                "required": [
+                    "error"
+                ]
             },
             "PaginationMeta": {
-                "required": [
-                    "total",
-                    "current_page",
-                    "per_page",
-                    "last_page",
-                    "from",
-                    "to"
-                ],
+                "type": "object",
                 "properties": {
                     "total": {
                         "type": "integer",
@@ -2165,15 +2158,17 @@
                         "minimum": 0
                     }
                 },
-                "type": "object"
+                "required": [
+                    "total",
+                    "current_page",
+                    "per_page",
+                    "last_page",
+                    "from",
+                    "to"
+                ]
             },
             "PaginationLinks": {
-                "required": [
-                    "first",
-                    "prev",
-                    "next",
-                    "last"
-                ],
+                "type": "object",
                 "properties": {
                     "first": {
                         "type": "string",
@@ -2198,14 +2193,15 @@
                         "format": "uri"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "first",
+                    "prev",
+                    "next",
+                    "last"
+                ]
             },
             "AdminUserPaginatedResponse": {
-                "required": [
-                    "data",
-                    "meta",
-                    "links"
-                ],
+                "type": "object",
                 "properties": {
                     "data": {
                         "type": "array",
@@ -2220,19 +2216,14 @@
                         "$ref": "#/components/schemas/PaginationLinks"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "data",
+                    "meta",
+                    "links"
+                ]
             },
             "UserResource": {
-                "required": [
-                    "id",
-                    "email",
-                    "display_name",
-                    "roles",
-                    "created_at",
-                    "has_password",
-                    "is_email_verified",
-                    "is_banned"
-                ],
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2285,17 +2276,19 @@
                         ]
                     }
                 },
-                "type": "object"
-            },
-            "ApiAccessTokenResource": {
                 "required": [
                     "id",
-                    "name",
-                    "token_prefix",
-                    "scopes",
+                    "email",
+                    "display_name",
+                    "roles",
                     "created_at",
-                    "revoked"
-                ],
+                    "has_password",
+                    "is_email_verified",
+                    "is_banned"
+                ]
+            },
+            "ApiAccessTokenResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2349,17 +2342,17 @@
                         "type": "boolean"
                     }
                 },
-                "type": "object"
-            },
-            "OrganizationResource": {
                 "required": [
                     "id",
-                    "slug",
                     "name",
-                    "anonymous_access",
-                    "active",
-                    "status"
-                ],
+                    "token_prefix",
+                    "scopes",
+                    "created_at",
+                    "revoked"
+                ]
+            },
+            "OrganizationResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2395,15 +2388,17 @@
                         "format": "date-time"
                     }
                 },
-                "type": "object"
-            },
-            "OrganizationMemberResource": {
                 "required": [
                     "id",
-                    "organization_id",
-                    "user_id",
-                    "role"
-                ],
+                    "slug",
+                    "name",
+                    "anonymous_access",
+                    "active",
+                    "status"
+                ]
+            },
+            "OrganizationMemberResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2439,16 +2434,15 @@
                         "format": "date-time"
                     }
                 },
-                "type": "object"
-            },
-            "OrganizationInvitationResource": {
                 "required": [
                     "id",
                     "organization_id",
-                    "invited_by_user_id",
-                    "role",
-                    "status"
-                ],
+                    "user_id",
+                    "role"
+                ]
+            },
+            "OrganizationInvitationResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2521,16 +2515,16 @@
                         "format": "date-time"
                     }
                 },
-                "type": "object"
-            },
-            "RegistryTokenResource": {
                 "required": [
                     "id",
-                    "name",
-                    "permissions",
-                    "created_at",
-                    "masked_token"
-                ],
+                    "organization_id",
+                    "invited_by_user_id",
+                    "role",
+                    "status"
+                ]
+            },
+            "RegistryTokenResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2560,17 +2554,16 @@
                         "type": "string"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "id",
+                    "name",
+                    "permissions",
+                    "created_at",
+                    "masked_token"
+                ]
             },
             "SourceProviderResource": {
-                "required": [
-                    "key",
-                    "name",
-                    "description",
-                    "capabilities",
-                    "oauth_enabled",
-                    "oauth_available"
-                ],
+                "type": "object",
                 "properties": {
                     "key": {
                         "type": "string"
@@ -2600,18 +2593,17 @@
                         "type": "boolean"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "key",
+                    "name",
+                    "description",
+                    "capabilities",
+                    "oauth_enabled",
+                    "oauth_available"
+                ]
             },
             "SourceProviderInstanceResource": {
-                "required": [
-                    "id",
-                    "organization_id",
-                    "provider_type",
-                    "label",
-                    "base_url",
-                    "auth_mode",
-                    "status"
-                ],
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2650,17 +2642,18 @@
                         "type": "object"
                     }
                 },
-                "type": "object"
-            },
-            "ProviderAuthorizationResource": {
                 "required": [
                     "id",
                     "organization_id",
-                    "provider",
-                    "auth_strategy",
-                    "status",
-                    "configured"
-                ],
+                    "provider_type",
+                    "label",
+                    "base_url",
+                    "auth_mode",
+                    "status"
+                ]
+            },
+            "ProviderAuthorizationResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2726,16 +2719,17 @@
                         "format": "date-time"
                     }
                 },
-                "type": "object"
-            },
-            "ProviderResourceResource": {
                 "required": [
                     "id",
+                    "organization_id",
                     "provider",
-                    "name",
-                    "canonical_url",
-                    "private"
-                ],
+                    "auth_strategy",
+                    "status",
+                    "configured"
+                ]
+            },
+            "ProviderResourceResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string"
@@ -2760,21 +2754,16 @@
                         "type": "boolean"
                     }
                 },
-                "type": "object"
-            },
-            "SourceResource": {
                 "required": [
                     "id",
                     "provider",
-                    "type",
-                    "display_name",
+                    "name",
                     "canonical_url",
-                    "organization_id",
-                    "visibility",
-                    "active",
-                    "archived",
-                    "status"
-                ],
+                    "private"
+                ]
+            },
+            "SourceResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -2846,8 +2835,8 @@
                         "type": "string"
                     },
                     "provider_config": {
-                        "description": "Provider settings. The webhook_secret key is present only when the caller may manage the source (or is a site admin) and the token grants sources:write (e.g. write).",
-                        "type": "object"
+                        "type": "object",
+                        "description": "Provider settings. The webhook_secret key is present only when the caller may manage the source (or is a site admin) and the token grants sources:write (e.g. write)."
                     },
                     "credentials_configured": {
                         "type": "boolean"
@@ -2857,16 +2846,21 @@
                         "minimum": 0
                     }
                 },
-                "type": "object"
-            },
-            "PackageResource": {
                 "required": [
-                    "name",
+                    "id",
+                    "provider",
                     "type",
+                    "display_name",
+                    "canonical_url",
+                    "organization_id",
                     "visibility",
                     "active",
-                    "organization_id"
-                ],
+                    "archived",
+                    "status"
+                ]
+            },
+            "PackageResource": {
+                "type": "object",
                 "properties": {
                     "name": {
                         "type": "string"
@@ -2935,16 +2929,16 @@
                         "format": "date-time"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "name",
+                    "type",
+                    "visibility",
+                    "active",
+                    "organization_id"
+                ]
             },
             "ReleaseResource": {
-                "required": [
-                    "organization_id",
-                    "package_name",
-                    "version",
-                    "reference",
-                    "active"
-                ],
+                "type": "object",
                 "properties": {
                     "organization_id": {
                         "type": "string",
@@ -3002,18 +2996,16 @@
                         ]
                     }
                 },
-                "type": "object"
+                "required": [
+                    "organization_id",
+                    "package_name",
+                    "version",
+                    "reference",
+                    "active"
+                ]
             },
             "WebhookEventResource": {
-                "required": [
-                    "source_id",
-                    "provider",
-                    "delivery_id",
-                    "event",
-                    "status",
-                    "created_at",
-                    "reprocess_count"
-                ],
+                "type": "object",
                 "properties": {
                     "source_id": {
                         "type": "string",
@@ -3060,13 +3052,18 @@
                         "minimum": 0
                     }
                 },
-                "type": "object"
+                "required": [
+                    "source_id",
+                    "provider",
+                    "delivery_id",
+                    "event",
+                    "status",
+                    "created_at",
+                    "reprocess_count"
+                ]
             },
             "WebhookResultResource": {
-                "required": [
-                    "status_code",
-                    "message"
-                ],
+                "type": "object",
                 "properties": {
                     "status_code": {
                         "type": "integer"
@@ -3081,19 +3078,13 @@
                         ]
                     }
                 },
-                "type": "object"
+                "required": [
+                    "status_code",
+                    "message"
+                ]
             },
             "JobResource": {
-                "required": [
-                    "id",
-                    "type",
-                    "status",
-                    "priority",
-                    "attempt_count",
-                    "max_attempts",
-                    "created_at",
-                    "can_retry"
-                ],
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -3183,17 +3174,19 @@
                         "type": "boolean"
                     }
                 },
-                "type": "object"
-            },
-            "JobLogResource": {
                 "required": [
                     "id",
-                    "job_id",
-                    "level",
-                    "message",
-                    "context",
-                    "created_at"
-                ],
+                    "type",
+                    "status",
+                    "priority",
+                    "attempt_count",
+                    "max_attempts",
+                    "created_at",
+                    "can_retry"
+                ]
+            },
+            "JobLogResource": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -3217,13 +3210,17 @@
                         "format": "date-time"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "id",
+                    "job_id",
+                    "level",
+                    "message",
+                    "context",
+                    "created_at"
+                ]
             },
             "WebhookRegistrationResultResource": {
-                "required": [
-                    "success",
-                    "already_exists"
-                ],
+                "type": "object",
                 "properties": {
                     "success": {
                         "type": "boolean"
@@ -3256,22 +3253,26 @@
                         ]
                     }
                 },
-                "type": "object"
+                "required": [
+                    "success",
+                    "already_exists"
+                ]
             },
             "CreateOrganizationRequest": {
-                "required": [
-                    "name"
-                ],
+                "type": "object",
                 "properties": {
                     "name": {
                         "type": "string",
-                        "example": "Acme",
-                        "minLength": 1
+                        "minLength": 1,
+                        "example": "Acme"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "name"
+                ]
             },
             "UpdateOrganizationRequest": {
+                "type": "object",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -3280,13 +3281,10 @@
                     "anonymous_access": {
                         "type": "boolean"
                     }
-                },
-                "type": "object"
+                }
             },
             "CreateInvitationRequest": {
-                "required": [
-                    "role"
-                ],
+                "type": "object",
                 "properties": {
                     "role": {
                         "type": "string",
@@ -3296,12 +3294,12 @@
                         ]
                     }
                 },
-                "type": "object"
+                "required": [
+                    "role"
+                ]
             },
             "UpdateMemberRoleRequest": {
-                "required": [
-                    "role"
-                ],
+                "type": "object",
                 "properties": {
                     "role": {
                         "type": "string",
@@ -3311,12 +3309,12 @@
                         ]
                     }
                 },
-                "type": "object"
+                "required": [
+                    "role"
+                ]
             },
             "CreateRegistryTokenRequest": {
-                "required": [
-                    "name"
-                ],
+                "type": "object",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -3329,12 +3327,12 @@
                         }
                     }
                 },
-                "type": "object"
+                "required": [
+                    "name"
+                ]
             },
             "CreateProviderAuthorizationRequest": {
-                "required": [
-                    "provider"
-                ],
+                "type": "object",
                 "properties": {
                     "provider": {
                         "type": "string"
@@ -3347,9 +3345,12 @@
                         "type": "object"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "provider"
+                ]
             },
             "DeleteProviderAuthorizationRequest": {
+                "type": "object",
                 "properties": {
                     "new_authorization_id": {
                         "type": [
@@ -3358,15 +3359,10 @@
                         ],
                         "format": "uuid"
                     }
-                },
-                "type": "object"
+                }
             },
             "SourceProviderInstanceRequest": {
-                "required": [
-                    "provider_type",
-                    "label",
-                    "base_url"
-                ],
+                "type": "object",
                 "properties": {
                     "provider_type": {
                         "type": "string"
@@ -3397,13 +3393,14 @@
                         "type": "object"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "provider_type",
+                    "label",
+                    "base_url"
+                ]
             },
             "CreateSourceRequest": {
-                "required": [
-                    "provider",
-                    "resource"
-                ],
+                "type": "object",
                 "properties": {
                     "provider": {
                         "type": "string"
@@ -3437,9 +3434,13 @@
                         "type": "object"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "provider",
+                    "resource"
+                ]
             },
             "UpdateSourceRequest": {
+                "type": "object",
                 "properties": {
                     "visibility": {
                         "type": "string",
@@ -3455,21 +3456,21 @@
                         "type": "integer",
                         "minimum": 0
                     }
-                },
-                "type": "object"
+                }
             },
             "ReleaseActivityRequest": {
-                "required": [
-                    "active"
-                ],
+                "type": "object",
                 "properties": {
                     "active": {
                         "type": "boolean"
                     }
                 },
-                "type": "object"
+                "required": [
+                    "active"
+                ]
             },
             "AdminUserUpdateRequest": {
+                "type": "object",
                 "properties": {
                     "email": {
                         "type": "string",
@@ -3488,10 +3489,10 @@
                             ]
                         }
                     }
-                },
-                "type": "object"
+                }
             },
             "AdminOrganizationUpdateRequest": {
+                "type": "object",
                 "properties": {
                     "name": {
                         "type": "string"
@@ -3502,16 +3503,15 @@
                     "anonymous_access": {
                         "type": "boolean"
                     }
-                },
-                "type": "object"
+                }
             },
             "AdminSettingsUpdateRequest": {
+                "type": "object",
                 "properties": {
                     "settings": {
                         "type": "object"
                     }
-                },
-                "type": "object"
+                }
             }
         },
         "parameters": {
@@ -3644,8 +3644,8 @@
                 "required": false,
                 "schema": {
                     "type": "integer",
-                    "maximum": 100,
-                    "minimum": 1
+                    "minimum": 1,
+                    "maximum": 100
                 }
             },
             "SearchQuery": {
@@ -3673,8 +3673,8 @@
         "securitySchemes": {
             "BearerAuth": {
                 "type": "http",
-                "bearerFormat": "Packio API token",
-                "scheme": "bearer"
+                "scheme": "bearer",
+                "bearerFormat": "Packio API token"
             },
             "ApiToken": {
                 "type": "apiKey",

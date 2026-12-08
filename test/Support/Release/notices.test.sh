@@ -12,7 +12,7 @@ public/api-doc/assets/swagger-ui-bundle.js.LICENSE.txt
 public/api-doc/assets/swagger-ui-standalone-preset.js.LICENSE.txt"
 protobuf=/usr/local/lib/php/doc/protobuf
 
-# The Swagger supplement is written by hand for one swagger-ui-dist version.
+# The Swagger notices are generated (npm run notices:swagger) for one swagger-ui-dist version.
 swagger="$(jq -r '.packages["node_modules/swagger-ui-dist"].version' package-lock.json)"
 grep -qxF "Applies to the distributed Swagger UI $swagger assets:" public/api-doc/assets/THIRD_PARTY_NOTICES.md || {
     echo "public/api-doc/assets/THIRD_PARTY_NOTICES.md does not describe swagger-ui-dist $swagger" >&2

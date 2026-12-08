@@ -8,7 +8,7 @@ To try Packio without installing it, register at [packio.us](https://packio.us),
 
 ## Supported deployment
 
-Packio supports a Linux single host on amd64, using RoadRunner 2025.1.15, PHP 8.5.x, Node 24.21.0 for the image build, and PostgreSQL 17. The `deploy/` Compose files run the application, queue and maintenance workers, optional Inertia SSR, and PostgreSQL. See [the support scope](docs/support.md) for the full list of supported, experimental and unsupported configurations.
+Packio supports a Linux single host on amd64, using RoadRunner 3.3.2, PHP 8.5.x, Node 24.23.0 for the image build, and PostgreSQL 17. The `deploy/` Compose files run the application, queue and maintenance workers, optional Inertia SSR, and PostgreSQL. See [the support scope](docs/support.md) for the full list of supported, experimental and unsupported configurations.
 
 ## Try it locally
 
@@ -100,7 +100,7 @@ Replace the package name and version with one published by your organization.
 
 ## Development and reference
 
-For local development, use [the development Compose guide](docs/docker.md#local-command-matrix). The host tooling targets PHP 8.5.x and Node 24.21.0. Copy `.env.example` to `.env`; local defaults use PostgreSQL on `localhost:15432` and Packio's localhost development domains.
+For local development, use [the development Compose guide](docs/docker.md#local-command-matrix). The host tooling targets PHP 8.5.x and Node 24.23.0. Copy `.env.example` to `.env`; local defaults use PostgreSQL on `localhost:15432` and Packio's localhost development domains.
 
 - [Environment variables](ENV.md)
 - [Self-hosting guide](docs/self-hosting.md)

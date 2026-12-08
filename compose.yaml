@@ -51,7 +51,7 @@ services:
       - packio-network
 
   setup-node:
-    image: node:24.21.0-alpine
+    image: node:24.23.0-alpine
     user: "${PACKIO_DOCKER_UID:-1000}:${PACKIO_DOCKER_GID:-1000}"
     restart: "no"
     working_dir: /app
@@ -122,7 +122,7 @@ services:
       - packio-network
 
   vite:
-    image: node:24.21.0-alpine
+    image: node:24.23.0-alpine
     container_name: packio-mezzio-vite
     restart: unless-stopped
     user: "${PACKIO_DOCKER_UID:-1000}:${PACKIO_DOCKER_GID:-1000}"
@@ -232,7 +232,7 @@ services:
       start_period: 30s
 
   ssr:
-    image: node:24.21.0-alpine
+    image: node:24.23.0-alpine
     container_name: packio-mezzio-ssr
     restart: unless-stopped
     user: "${PACKIO_DOCKER_UID:-1000}:${PACKIO_DOCKER_GID:-1000}"

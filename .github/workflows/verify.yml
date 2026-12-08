@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -157,7 +157,7 @@ jobs:
       PACKIO_TEST_DATABASE_USER: packio_test
       PACKIO_TEST_DATABASE_PASS: packio_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
@@ -181,27 +181,37 @@ jobs:
           done
       - if: matrix.suite == 'base'
         run: composer check && composer openapi-check && sh test/Support/Docs/links.test.sh && sh test/Support/Compose/dev-compose.test.sh && sh test/Support/Compose/deploy-compose.test.sh && sh test/Support/Release/image-tags.test.sh
+      - if: matrix.suite == 'base'
+        name: Test the RoadRunner notices generator
+        run: sh scripts/notices/roadrunner.sh --test
+      - if: matrix.suite == 'base'
+        name: Require generated RoadRunner notices to be up to date
+        run: sh scripts/notices/roadrunner.sh --check
       - if: matrix.suite == 'concurrency'
         run: composer test:concurrency
 
   frontend:
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --ipc=host
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: node --version && npm --version && npm ci --no-audit --no-fund
       - run: node tools/npm-audit.mjs && npm ls
+      - name: Test the Swagger UI notices generator
+        run: node --test scripts/notices/swagger.test.mjs
+      - name: Require generated Swagger UI notices to be up to date
+        run: npm run notices:swagger -- --check
       - run: npm run check
       - run: npm run openapi-assets
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: frontend-reports
@@ -217,7 +227,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -229,7 +239,7 @@ jobs:
           tools: composer:v2
       - run: composer install --no-interaction --prefer-dist --no-progress
       # The product step mounts node_modules into its browser container.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -333,7 +343,7 @@ jobs:
             docker compose down -v --remove-orphans
             echo "::endgroup::"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: verified-runtime-images
@@ -354,7 +364,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Compute image tags
@@ -375,7 +385,7 @@ jobs:
           daemon-config: '{"features":{"containerd-snapshotter":true}}'
       - name: Download the verified images
         if: steps.tags.outputs.publish == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: verified-runtime-images
           path: verified-images

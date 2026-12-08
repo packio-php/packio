@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Swagger UI is updated to 5.36.0.
 - The OpenAPI document is generated in swagger-php hybrid mode: same content, different key order in some objects.
 - Composer and npm dependencies, PHP tools, pinned GitHub Actions and runtime versions are updated.
+- The images are based on Debian 13 (trixie) instead of Debian 12.
 
 ## [0.9.0] - 2026-12-07
 

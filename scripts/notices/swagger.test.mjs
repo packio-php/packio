@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { collectLegalFiles, render } from "./swagger.mjs";
+import {
+  collectLegalFiles,
+  installedPackages,
+  licenseField,
+  render,
+} from "./swagger.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "swagger.mjs");
 const mit = "MIT License\n\nCopyright (c) Example\n";
@@ -191,4 +196,124 @@ test("check fails when version differs", () => {
   });
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /5\.32\.9/);
+});
+
+test("skips images and does not descend into node_modules", async () => {
+  const dir = writeTree({
+    "LICENSES/MIT.txt": mit,
+    "LICENSES/logo.png": "\x89PNG\r\n\x1a\n\0\0\0",
+    "node_modules/inner/LICENSE": "belongs to another package\n",
+    "node_modules/inner/LICENSES/x.txt": "also another package\n",
+  });
+  assert.deepEqual(
+    (await collectLegalFiles(dir)).map((file) => file.path),
+    ["LICENSES/MIT.txt"],
+  );
+});
+
+test("lists every installed package once, scoped and nested included", async () => {
+  const manifest = (name, version, extra = {}) =>
+    JSON.stringify({ name, version, ...extra });
+  const root = writeTree({
+    "node_modules/a/package.json": manifest("a", "1.0.0", { license: "MIT" }),
+    "node_modules/a/LICENSE": mit,
+    "node_modules/@scope/b/package.json": manifest("@scope/b", "2.0.0"),
+    "node_modules/a/node_modules/c/package.json": manifest("c", "3.0.0"),
+    "node_modules/d/node_modules/c/package.json": manifest("c", "3.0.0"),
+    "node_modules/d/package.json": manifest("d", "4.0.0"),
+    "node_modules/.bin/tool": "#!/bin/sh\n",
+    "node_modules/.package-lock.json": "{}",
+  });
+  const found = await installedPackages(root);
+  assert.deepEqual(found.map((pkg) => `${pkg.name}@${pkg.version}`).sort(), [
+    "@scope/b@2.0.0",
+    "a@1.0.0",
+    "c@3.0.0",
+    "d@4.0.0",
+  ]);
+  const a = found.find((pkg) => pkg.name === "a");
+  assert.equal(a.license, "MIT");
+  assert.deepEqual(a.files, [{ path: "LICENSE", text: mit }]);
+});
+
+test("reads every form of the license field", () => {
+  assert.equal(licenseField({ license: "MIT" }), "MIT");
+  assert.equal(licenseField({ license: { type: "ISC" } }), "ISC");
+  assert.equal(
+    licenseField({ licenses: [{ type: "MIT" }, { type: "Apache-2.0" }] }),
+    "MIT OR Apache-2.0",
+  );
+  assert.equal(licenseField({}), undefined);
+});
+
+test("fails on a duplicate exception", () => {
+  assert.throws(
+    () =>
+      render({
+        version: "5.32.8",
+        packages,
+        supplement,
+        exceptions: [...exceptions, exceptions[1]],
+      }),
+    /d-pkg@4\.0\.0 is listed twice/,
+  );
+});
+
+test("fails when two headings share an anchor", () => {
+  assert.throws(
+    () =>
+      render({
+        version: "5.32.8",
+        packages,
+        supplement: supplement + "\n### `isc;text`\n\n```text\nx\n```\n",
+        exceptions,
+      }),
+    /"#isctext" is used by more than one heading/,
+  );
+});
+
+test("ignores heading-like lines inside license texts", () => {
+  const out = render({
+    version: "5.32.8",
+    packages: [
+      ...packages,
+      {
+        name: "e-pkg",
+        version: "5.0.0",
+        license: "MIT",
+        files: [{ path: "LICENSE", text: "### `isc:text`\n## Packages\n" }],
+      },
+    ],
+    supplement,
+    exceptions,
+  });
+  assert.match(out, /^\| `e-pkg` \| 5\.0\.0 \|/m);
+});
+
+test("fails on a legal file that is not UTF-8 text", async () => {
+  const dir = writeTree({
+    LICENSE: Buffer.from("﻿MIT License\n", "utf16le").toString("latin1"),
+  });
+  await assert.rejects(collectLegalFiles(dir), /LICENSE is not UTF-8 text/);
+});
+
+test("ignores headings inside any fence of the supplement", () => {
+  const fenced =
+    supplement +
+    "\n~~~text\n### `isc:text`\n~~~\n\n  ````text\n### `hidden`\n``````\n";
+  // The tilde fence hides a repeat of an existing heading; the indented fence hides an exception target.
+  render({ version: "5.32.8", packages, supplement: fenced, exceptions });
+  assert.throws(
+    () =>
+      render({
+        version: "5.32.8",
+        packages,
+        supplement: fenced,
+        exceptions: [
+          exceptions[0],
+          { ...exceptions[1], texts: ["### `hidden`"] },
+        ],
+      }),
+    /no "### `hidden`" in the supplement/,
+  );
 });

@@ -34,7 +34,9 @@
   },
   {
     "package": "toggle-selection@1.0.6",
-    "texts": ["### `pkg:format@0.2.2:standard-licenses/MIT.txt`"],
-    "reason": "package.json declares MIT; the tarball has no license file. Same mapping as the old hand-written notices."
+    "texts": [
+      "### `toggle-selection@1.0.6:LICENSE (repository commit 538dc4e9)`"
+    ],
+    "reason": "package.json declares MIT; the tarball has no license file. The author added this LICENSE in the commit right after the 1.0.6 release (sudodoki/toggle-selection 538dc4e9), changing no other file."
   }
 ]

@@ -199,7 +199,7 @@ file listed under them. Code embedded from outside this tree is attributed after
 | `swagger-client` | 3.39.0 | Apache-2.0 | [S004](#s004), [S104](#s104) |
 | `swagger-ui` | 5.36.0 | Apache-2.0 | [S004](#s004), [S105](#s105) |
 | `to-buffer` | 1.2.1 | MIT | [S106](#s106) |
-| `toggle-selection` | 1.0.6 | MIT | [pkg:format@0.2.2:standard-licenses/MIT.txt](#pkgformat022standard-licensesmittxt) |
+| `toggle-selection` | 1.0.6 | MIT | [toggle-selection@1.0.6:LICENSE (repository commit 538dc4e9)](#toggle-selection106license-repository-commit-538dc4e9) |
 | `tree-sitter` | 0.21.1 | MIT | [S107](#s107), [S108](#s108), [S109](#s109) |
 | `tree-sitter` | 0.22.4 | MIT | [S107](#s107), [S109](#s109) |
 | `tree-sitter-json` | 0.24.8 | MIT | [S110](#s110) |
@@ -5747,6 +5747,32 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+````
+
+### `toggle-selection@1.0.6:LICENSE (repository commit 538dc4e9)`
+
+````text
+MIT License
+
+Copyright (c) 2017 sudodoki <smd.deluzion@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ````
 
 ### `agent-base@6.0.2:README`

@@ -32,36 +32,49 @@ const isLegal = (name) =>
   legalPrefixes.some((prefix) => name.toLowerCase().startsWith(prefix));
 // npm packages ship code named after licenses (apidom `License.mjs`, `license/index.cjs`): not legal texts.
 const isCode = (name) => /\.([cm]?[jt]sx?|map)$/i.test(name);
+// Logos and scans in license folders are not texts to reproduce.
+const isImage = (name) => /\.(png|jpe?g|gif|svg|ico|webp|pdf)$/i.test(name);
 const normalize = (text) => {
   text = text.replace(/\r\n?/g, "\n");
   return text.endsWith("\n") ? text : text + "\n";
 };
 const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
-// Every legal file in the package tree, sorted by path; nested node_modules are separate packages.
-// A file counts if its name or any folder above it is legal-named (LICENSES/MIT.txt); source code never does.
+// Every legal file in the package tree, sorted by path; nested node_modules are separate packages and are not entered.
+// A file counts if its name or any folder above it is legal-named (LICENSES/MIT.txt); source code and images never do.
 export async function collectLegalFiles(packageDir) {
   const files = [];
-  for (const entry of await readdir(packageDir, {
-    recursive: true,
-    withFileTypes: true,
-  })) {
-    const path = relative(packageDir, join(entry.parentPath, entry.name));
-    const parts = path.split(sep);
-    if (
-      !entry.isFile() ||
-      !parts.some(isLegal) ||
-      isCode(entry.name) ||
-      parts.includes("node_modules") ||
-      parts.some(skipped)
-    ) {
-      continue;
+  async function walk(dir, inLegalFolder) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || skipped(entry.name)) continue;
+      const path = join(dir, entry.name);
+      const legal = inLegalFolder || isLegal(entry.name);
+      if (entry.isDirectory()) {
+        await walk(path, legal);
+        continue;
+      }
+      if (
+        !entry.isFile() ||
+        !legal ||
+        isCode(entry.name) ||
+        isImage(entry.name)
+      ) {
+        continue;
+      }
+      const data = await readFile(path);
+      // UTF-16 or an unknown binary: fail rather than drop or garble a legal text.
+      if (data.includes(0)) {
+        throw new Error(
+          `${relative(packageDir, path)} is not UTF-8 text; convert it or extend isImage`,
+        );
+      }
+      files.push({
+        path: relative(packageDir, path).split(sep).join("/"),
+        text: normalize(data.toString("utf8")),
+      });
     }
-    files.push({
-      path: parts.join("/"),
-      text: normalize(await readFile(join(packageDir, path), "utf8")),
-    });
   }
+  await walk(packageDir, false);
   return files.sort(byPath);
 }
 
@@ -93,6 +106,48 @@ const anchor = (heading) =>
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .replace(/\s/g, "-");
 
+// ATX headings outside fenced code blocks, as {level, text}. Setext headings (=== or --- underlines) are not
+// recognised; the notices and the supplement do not use them.
+function headings(markdown) {
+  const found = [];
+  let fence = null;
+  for (const line of markdown.split("\n")) {
+    if (fence) {
+      const close = line.match(/^ {0,3}(`{3,}|~{3,})\s*$/);
+      if (
+        close &&
+        close[1][0] === fence[0] &&
+        close[1].length >= fence.length
+      ) {
+        fence = null;
+      }
+      continue;
+    }
+    const open = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (open) {
+      fence = open[1];
+      continue;
+    }
+    const heading = line.match(
+      /^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/,
+    );
+    if (heading) found.push({ level: heading[1].length, text: heading[2] });
+  }
+  return found;
+}
+
+// GitHub adds -1, -2 to repeated anchors, which the links here do not; so every heading must have its own anchor.
+function checkAnchors(markdown) {
+  const seen = new Set();
+  for (const { text } of headings(markdown)) {
+    const id = anchor(text);
+    if (seen.has(id)) {
+      throw new Error(`"#${id}" is used by more than one heading`);
+    }
+    seen.add(id);
+  }
+}
+
 // packages: [{name, version, license, files: [{path, text}]}]; supplement is appended as is.
 // exceptions: [{package: "name@version", texts: ["name@version:path" | "### supplement heading"], reason}]
 // cover the packages that ship no legal file; each must be used.
@@ -120,9 +175,19 @@ export function render({ version, packages, supplement, exceptions = [] }) {
     }
   }
 
-  const unused = new Map(exceptions.map((e) => [e.package, e]));
-  const headings = new Set(
-    (supplement ?? "").split("\n").filter((line) => line.startsWith("### ")),
+  const unused = new Map();
+  for (const exception of exceptions) {
+    if (unused.has(exception.package)) {
+      throw new Error(
+        `exception for ${exception.package} is listed twice in scripts/notices/swagger-exceptions.json`,
+      );
+    }
+    unused.set(exception.package, exception);
+  }
+  const supplementHeadings = new Set(
+    headings(supplement ?? "")
+      .filter(({ level }) => level === 3)
+      .map(({ text }) => `### ${text}`),
   );
   const rows = sorted.map((pkg) => {
     const key = `${pkg.name}@${pkg.version}`;
@@ -150,7 +215,7 @@ export function render({ version, packages, supplement, exceptions = [] }) {
       }
       for (const ref of exception.texts) {
         if (ref.startsWith("### ")) {
-          if (!headings.has(ref)) {
+          if (!supplementHeadings.has(ref)) {
             throw new Error(
               `exception for ${key}: no "${ref}" in the supplement`,
             );
@@ -175,7 +240,7 @@ export function render({ version, packages, supplement, exceptions = [] }) {
     );
   }
 
-  return (
+  const output =
     "# Third-party notices for Swagger UI assets\n\n" +
     `Applies to the distributed Swagger UI ${version} assets:\n\n` +
     "- `swagger-ui-bundle.js`\n- `swagger-ui-standalone-preset.js`\n\n" +
@@ -193,12 +258,13 @@ export function render({ version, packages, supplement, exceptions = [] }) {
           `\n### ${block.id}\n\n${block.origins.join("")}\n${fence(block.text)}`,
       )
       .join("") +
-    (supplement ? `\n${supplement}` : "")
-  );
+    (supplement ? `\n${supplement}` : "");
+  checkAnchors(output);
+  return output;
 }
 
 // Also reads the object form and the legacy `licenses` array.
-const licenseField = ({ license, licenses }) =>
+export const licenseField = ({ license, licenses }) =>
   typeof license === "string"
     ? license
     : (license?.type ?? licenses?.map((entry) => entry.type).join(" OR "));
@@ -216,7 +282,7 @@ async function readPackage(dir) {
 }
 
 // Every package under node_modules, nested ones included, once per name and version.
-async function installedPackages(root) {
+export async function installedPackages(root) {
   const found = new Map();
   async function walk(modules) {
     let entries;
@@ -245,7 +311,11 @@ async function installedPackages(root) {
 }
 
 async function download(url, path) {
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(60_000),
+  }).catch((error) => {
+    throw new Error(`${url}: ${error.message}`, { cause: error });
+  });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   await writeFile(path, Buffer.from(await response.arrayBuffer()));
 }
@@ -294,7 +364,12 @@ async function main(args) {
         stdio: ["ignore", 2, 2],
       },
     );
-    if (npm.status !== 0) throw new Error(`npm ci failed in ${work}`);
+    if (npm.status !== 0) {
+      // work is removed below, so the message must not point at it.
+      throw new Error(
+        `npm ci failed (${npm.error?.message ?? npm.signal ?? `exit code ${npm.status}`}); see its output above`,
+      );
+    }
 
     const root = await readPackage(work);
     if (root.name !== "swagger-ui" || root.version !== version) {

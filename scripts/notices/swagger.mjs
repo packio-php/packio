@@ -310,6 +310,27 @@ export async function installedPackages(root) {
   return [...found.values()];
 }
 
+// Production entries whose lockfile `resolved` points outside registry.npmjs.org (git, other hosts, local paths).
+// Dev entries are not installed with --omit=dev; an entry without `resolved` is fetched from the registry that
+// npm ci is pinned to below.
+export function nonRegistryPackages(lock) {
+  if (!lock.packages) {
+    throw new Error(
+      "upstream package-lock.json has no packages map (lockfileVersion 1?)",
+    );
+  }
+  return Object.entries(lock.packages)
+    .filter(
+      ([path, entry]) =>
+        path !== "" &&
+        !entry.dev &&
+        entry.resolved !== undefined &&
+        !entry.resolved.startsWith("https://registry.npmjs.org/"),
+    )
+    .map(([path, entry]) => `${path}: ${entry.resolved}`)
+    .sort();
+}
+
 async function download(url, path) {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(60_000),
@@ -356,12 +377,37 @@ async function main(args) {
     ]) {
       await download(base + file, join(work, file));
     }
+    const foreign = nonRegistryPackages(
+      JSON.parse(await readFile(join(work, "package-lock.json"), "utf8")),
+    );
+    if (foreign.length > 0) {
+      throw new Error(
+        `upstream package-lock.json installs from outside the npm registry:\n${foreign.join("\n")}`,
+      );
+    }
     const npm = spawnSync(
       "npm",
-      ["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"],
+      [
+        "ci",
+        "--registry=https://registry.npmjs.org/",
+        "--omit=dev",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+      ],
       {
         cwd: work,
         stdio: ["ignore", 2, 2],
+        // No user or global .npmrc and no npm_config_* variables: a scoped registry there would beat --registry.
+        env: {
+          ...Object.fromEntries(
+            Object.entries(process.env).filter(
+              ([key]) => !key.toLowerCase().startsWith("npm_config_"),
+            ),
+          ),
+          npm_config_userconfig: join(work, "no-user-npmrc"),
+          npm_config_globalconfig: join(work, "no-global-npmrc"),
+        },
       },
     );
     if (npm.status !== 0) {

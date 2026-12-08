@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Third-party notices for the RoadRunner Go modules and Swagger UI are generated; checksums and archive links are removed, license texts are kept.
+- RoadRunner is updated from 2025.1.15 to 3.3.2. Its JSON logs use `time` (RFC 3339) instead of `ts` and uppercase levels such as `INFO`; maintenance service logs have `logger: "service"` and the service name in a separate `service` field.
+- Swagger UI is updated to 5.36.0.
+- The OpenAPI document is generated in swagger-php hybrid mode: same content, different key order in some objects.
+- Composer and npm dependencies, PHP tools, pinned GitHub Actions and runtime versions are updated.
 
 ## [0.9.0] - 2026-12-07
 

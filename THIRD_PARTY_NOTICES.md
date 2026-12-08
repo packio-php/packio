@@ -8174,7 +8174,7 @@ The app and worker runtime includes PHP 8.5.13, compiled from the official
 the configure options in [the Docker recipe](.docker/Dockerfile.roadrunner).
 The source archive SHA-256 is
 `607602acaf0c3061818e9916ec44a058e8b3d43959a83862b9cd3ec7bf5b785f`.
-The runtime enables GNU Readline 8.2 (Debian 8.2-1.3, GPL-3-or-later) and
+The runtime enables GNU Readline 8.2 (Debian 8.2-6, GPL-3-or-later) and
 mbstring with its bundled libmbfl 1.3.2 (LGPL-2.1).
 
 For the code covered by PHP License 3.01 and Zend Engine License 2.00, this

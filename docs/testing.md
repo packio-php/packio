@@ -504,7 +504,8 @@ instead. CI runs both generators with `--check` and their unit tests
 (`sh scripts/notices/roadrunner.sh --test`, `node --test scripts/notices/swagger.test.mjs`). A diff failure means
 the notices are stale: rerun the generator and commit the result. A failure about a missing license means a
 module or package ships no license file: add an exception with the license text and its source to
-`scripts/notices/go/exceptions.json` or `scripts/notices/swagger-exceptions.json`. Checksums and archive links are
+`scripts/notices/go/exceptions.json` or `scripts/notices/swagger-exceptions.json`. A Go exception also needs a
+`note` saying why the text applies; it is printed under the module in the notices. Checksums and archive links are
 intentionally not recorded: the lockfile and the module proxy already pin them.
 
 Some Swagger texts are hand-kept in `scripts/notices/swagger-supplement.md`: the Node.js polyfills and the

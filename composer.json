@@ -202,7 +202,7 @@
             "@openapi-generate",
             "git diff --exit-code -- public/openapi.json"
         ],
-        "openapi-generate": "vendor/bin/openapi src/Module/Rest/src -o public/openapi.json --format json -m classic",
+        "openapi-generate": "vendor/bin/openapi src/Module/Rest/src -o public/openapi.json --format json -c cleanup.enabled=false",
         "phpstan": "php tools/phpstan/vendor/bin/phpstan analyse -c phpstan.neon --memory-limit=2G",
         "prune-aws-sdk": "Aws\\Script\\Composer\\Composer::removeUnusedServices",
         "rector": "php tools/rector/vendor/bin/rector process --dry-run --memory-limit=2G",

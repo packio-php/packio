@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Packio\Rest\Infrastructure\OpenApi;
 
-use OpenApi\Annotations\OpenApi;
-use OpenApi\Generator;
+use OpenApi\Builder;
+use OpenApi\Utils\Pipeline;
 
 use function array_filter;
 use function array_values;
@@ -52,20 +52,19 @@ final class OpenApiSpecGenerator
      */
     private function scan(): ?array
     {
-        $generator = new Generator();
-        $generator->setConfig([
-            'generator.ignoreOtherAttributes' => true,
-        ]);
-
         $scanPaths = $this->docsConfig['scan_paths'] ?? [dirname(__DIR__, 2)];
         $scanPaths = is_array($scanPaths) ? $scanPaths : [dirname(__DIR__, 2)];
 
-        $openApi = $generator->generate($scanPaths, validate: false);
-        if (! $openApi instanceof OpenApi) {
-            return null;
-        }
+        $result = new Builder()
+            ->addSource($scanPaths)
+            // keep unreferenced components, as public/openapi.json does
+            ->withAugmenters(static fn (Pipeline $augmenters) => $augmenters->configure([
+                'cleanup.enabled' => false,
+            ]))
+            ->build()
+        ;
 
-        $decoded = json_decode($openApi->toJson(JSON_UNESCAPED_SLASHES), true);
+        $decoded = json_decode($result->toJson(JSON_UNESCAPED_SLASHES), true);
         if (! is_array($decoded)) {
             return null;
         }

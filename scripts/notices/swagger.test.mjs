@@ -9,6 +9,7 @@ import {
   collectLegalFiles,
   installedPackages,
   licenseField,
+  nonRegistryPackages,
   render,
 } from "./swagger.mjs";
 
@@ -315,5 +316,31 @@ test("ignores headings inside any fence of the supplement", () => {
         ],
       }),
     /no "### `hidden`" in the supplement/,
+  );
+});
+
+test("lists lockfile entries resolved outside the npm registry", () => {
+  const lock = {
+    packages: {
+      "": { name: "swagger-ui" },
+      "node_modules/a": {
+        resolved: "https://registry.npmjs.org/a/-/a-1.0.0.tgz",
+      },
+      "node_modules/b": { resolved: "git+ssh://git@github.com/x/b.git#abc" },
+      "node_modules/c": { resolved: "https://example.com/c.tgz" },
+      "node_modules/d": { resolved: "https://example.com/d.tgz", dev: true },
+      "node_modules/e": { version: "1.0.0" },
+    },
+  };
+  assert.deepEqual(nonRegistryPackages(lock), [
+    "node_modules/b: git+ssh://git@github.com/x/b.git#abc",
+    "node_modules/c: https://example.com/c.tgz",
+  ]);
+});
+
+test("fails on a lockfile without a packages map", () => {
+  assert.throws(
+    () => nonRegistryPackages({ lockfileVersion: 1, dependencies: {} }),
+    /no packages map/,
   );
 });

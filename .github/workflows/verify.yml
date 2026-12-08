@@ -182,8 +182,11 @@ jobs:
       - if: matrix.suite == 'base'
         run: composer check && composer openapi-check && sh test/Support/Docs/links.test.sh && sh test/Support/Compose/dev-compose.test.sh && sh test/Support/Compose/deploy-compose.test.sh && sh test/Support/Release/image-tags.test.sh
       - if: matrix.suite == 'base'
+        name: Test the RoadRunner notices generator
+        run: sh scripts/notices/roadrunner.sh --test
+      - if: matrix.suite == 'base'
         name: Require generated RoadRunner notices to be up to date
-        run: sh scripts/notices/roadrunner.sh --test && sh scripts/notices/roadrunner.sh --check
+        run: sh scripts/notices/roadrunner.sh --check
       - if: matrix.suite == 'concurrency'
         run: composer test:concurrency
 
@@ -202,7 +205,10 @@ jobs:
           cache: npm
       - run: node --version && npm --version && npm ci --no-audit --no-fund
       - run: node tools/npm-audit.mjs && npm ls
-      - run: node --test scripts/notices/swagger.test.mjs && npm run notices:swagger -- --check
+      - name: Test the Swagger UI notices generator
+        run: node --test scripts/notices/swagger.test.mjs
+      - name: Require generated Swagger UI notices to be up to date
+        run: npm run notices:swagger -- --check
       - run: npm run check
       - run: npm run openapi-assets
       - uses: actions/upload-artifact@v7

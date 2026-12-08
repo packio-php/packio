@@ -395,3 +395,23 @@ func TestRowLinksFollowBlockOrder(t *testing.T) {
 		t.Fatalf("links not in block order:\n%s", out)
 	}
 }
+
+func TestDownloadUsesOnlyTheModuleProxy(t *testing.T) {
+	dir := t.TempDir()
+	script := "#!/bin/sh\nprintf '{\"Path\":\"example.com/a\",\"Version\":\"v1.0.0\",\"Dir\":\"%s,%s,%s,%s,%s,%s,%s\"}' " +
+		"\"$GOPROXY\" \"$GOPRIVATE\" \"$GONOPROXY\" \"$GONOSUMDB\" \"$GOINSECURE\" \"$GOSUMDB\" \"$GOENV\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "go"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("GOPRIVATE", "example.com/*")
+	t.Setenv("GOPROXY", "https://proxy.golang.org,direct")
+	t.Setenv("GOSUMDB", "off")
+	dirs, err := download([]Module{{"example.com/a", "v1.0.0"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := dirs[Module{"example.com/a", "v1.0.0"}]; got != "https://proxy.golang.org,,,,,sum.golang.org,off" {
+		t.Fatalf("download environment: got %q", got)
+	}
+}

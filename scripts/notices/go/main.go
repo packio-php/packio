@@ -90,7 +90,9 @@ func download(modules []Module) (map[Module]string, error) {
 	cmd := exec.Command("go", args...)
 	// Outside any module, so the command cannot touch this tool's go.mod.
 	cmd.Dir = os.TempDir()
-	cmd.Env = append(os.Environ(), "GOFLAGS=-mod=mod")
+	// Only the checksum-verified module proxy: no direct VCS fetch and no private-module bypass. An empty value
+	// falls back to the go env file, so GOENV=off is needed for the cleared ones to stay clear.
+	cmd.Env = append(os.Environ(), "GOENV=off", "GOFLAGS=-mod=mod", "GOPROXY=https://proxy.golang.org", "GOPRIVATE=", "GONOPROXY=", "GONOSUMDB=", "GOINSECURE=", "GOSUMDB=sum.golang.org")
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
 	dirs := map[Module]string{}

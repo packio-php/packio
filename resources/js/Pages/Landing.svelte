@@ -86,7 +86,7 @@
     "Organization-scoped registries",
     "Private package access tokens",
     "Full REST API for automation",
-    "Repository webhooks and automated source sync",
+    "Webhooks and automated source sync",
     "Hosted, self-hosted, and generic Git sources",
     "OAuth and token-based source access",
   ];

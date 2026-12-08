@@ -26,6 +26,8 @@ type Exception struct {
 	Version string `json:"version"`
 	Text    string `json:"text"`
 	Source  string `json:"source"`
+	// Note says why the text applies although the module archive lacks it; it is printed as a nested item under the origin.
+	Note string `json:"note"`
 }
 
 var legalPrefixes = []string{"license", "licence", "copying", "copyright", "notice", "patents"}
@@ -34,6 +36,8 @@ var legalPrefixes = []string{"license", "licence", "copying", "copyright", "noti
 // skipping test and mock material.
 func Collect(modDir string) ([]LegalFile, error) {
 	var files []LegalFile
+	// Folders whose files all count (LICENSES/, LICENSES/sub/); a Go package named license is not one.
+	legalDirs := map[string]bool{}
 	err := filepath.WalkDir(modDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -47,16 +51,25 @@ func Collect(modDir string) ([]LegalFile, error) {
 			}
 			return nil
 		}
+		if d.IsDir() {
+			if isLegal(d.Name()) || legalDirs[filepath.Dir(p)] {
+				hasGo, err := containsGo(p)
+				if err != nil {
+					return err
+				}
+				legalDirs[p] = !hasGo
+			}
+			return nil
+		}
 		if !d.Type().IsRegular() || isCode(d.Name()) {
+			return nil
+		}
+		if !isLegal(d.Name()) && !legalDirs[filepath.Dir(p)] {
 			return nil
 		}
 		rel, err := filepath.Rel(modDir, p)
 		if err != nil {
 			return err
-		}
-		// A file counts if its name or any folder above it is legal-named (LICENSES/MIT.txt).
-		if !slices.ContainsFunc(strings.Split(filepath.ToSlash(rel), "/"), isLegal) {
-			return nil
 		}
 		data, err := os.ReadFile(p)
 		if err != nil {
@@ -67,6 +80,14 @@ func Collect(modDir string) ([]LegalFile, error) {
 	})
 	slices.SortFunc(files, func(a, b LegalFile) int { return strings.Compare(a.Path, b.Path) })
 	return files, err
+}
+
+func containsGo(dir string) (bool, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return !e.IsDir() && strings.HasSuffix(e.Name(), ".go") }), nil
 }
 
 func skipped(name string) bool {
@@ -105,11 +126,29 @@ func Effective(m *debug.Module) Module {
 	return Module{m.Path, m.Version}
 }
 
-type origin struct{ module, version, file string }
+// Modules lists the main module and every effective dependency; a local-directory replacement has no published source.
+func Modules(info *buildinfo.BuildInfo) ([]Module, error) {
+	modules := []Module{{info.Main.Path, info.Main.Version}}
+	for _, dep := range info.Deps {
+		m := Effective(dep)
+		if m.Version == "" {
+			return nil, fmt.Errorf("%s is replaced by local directory %s: its source is not published, so its legal files cannot be fetched", dep.Path, m.Path)
+		}
+		modules = append(modules, m)
+	}
+	return modules, nil
+}
+
+type origin struct{ module, version, file, note string }
 
 type block struct {
 	text    string
 	origins []origin
+}
+
+type row struct {
+	name, version string
+	blocks        []*block
 }
 
 // Render writes the "RoadRunner" and "RoadRunner: Go standard library and linked modules" sections.
@@ -127,6 +166,9 @@ func Render(info *buildinfo.BuildInfo, files map[Module][]LegalFile, exc []Excep
 
 	exceptions := map[Module]Exception{}
 	for _, e := range exc {
+		if strings.TrimSpace(e.Note) == "" {
+			return "", fmt.Errorf("exception for %s@%s has no note: say why the text applies", e.Module, e.Version)
+		}
 		exceptions[Module{e.Module, e.Version}] = e
 	}
 
@@ -135,22 +177,29 @@ func Render(info *buildinfo.BuildInfo, files map[Module][]LegalFile, exc []Excep
 
 	var blocks []*block
 	byText := map[string]*block{}
-	var table strings.Builder
+	var rows []row
+	var unused []string
 	for _, dep := range deps {
 		mod := Effective(dep)
 		legal := slices.Clone(files[mod])
 		slices.SortFunc(legal, func(a, b LegalFile) int { return strings.Compare(a.Path, b.Path) })
+		note := ""
 		if e, ok := exceptions[mod]; ok {
+			delete(exceptions, mod)
 			if len(legal) > 0 {
-				return "", fmt.Errorf("exception for %s@%s is unused: the module has its own legal files", mod.Path, mod.Version)
+				unused = append(unused, mod.Path+"@"+mod.Version+" (has its own legal files)")
+				continue
 			}
 			legal = []LegalFile{{Path: e.Source, Text: normalize(e.Text)}}
-			delete(exceptions, mod)
+			note = e.Note
 		}
 		if len(legal) == 0 {
 			return "", fmt.Errorf("no legal files in module %s@%s; add the upstream text to exceptions.json", mod.Path, mod.Version)
 		}
-		var ids []string
+		r := row{name: "`" + dep.Path + "`", version: mod.Version}
+		if dep.Replace != nil {
+			r.name += " => `" + mod.Path + "`"
+		}
 		for _, f := range legal {
 			b, ok := byText[f.Text]
 			if !ok {
@@ -158,23 +207,36 @@ func Render(info *buildinfo.BuildInfo, files map[Module][]LegalFile, exc []Excep
 				byText[f.Text] = b
 				blocks = append(blocks, b)
 			}
-			b.origins = append(b.origins, origin{mod.Path, mod.Version, f.Path})
-			if id := blockID(slices.Index(blocks, b)); !slices.Contains(ids, id) {
-				ids = append(ids, id)
+			b.origins = append(b.origins, origin{mod.Path, mod.Version, f.Path, note})
+			if !slices.Contains(r.blocks, b) {
+				r.blocks = append(r.blocks, b)
 			}
 		}
-		name := "`" + dep.Path + "`"
-		if dep.Replace != nil {
-			name += " => `" + mod.Path + "`"
-		}
-		links := make([]string, len(ids))
-		for i, id := range ids {
-			links[i] = fmt.Sprintf("[%s](#%s)", id, strings.ToLower(id))
-		}
-		fmt.Fprintf(&table, "| %s | %s | %s |\n", name, mod.Version, strings.Join(links, ", "))
+		rows = append(rows, r)
 	}
 	for mod := range exceptions {
-		return "", fmt.Errorf("exception for %s@%s is unused: the module is not in the binary", mod.Path, mod.Version)
+		unused = append(unused, mod.Path+"@"+mod.Version+" (not in the binary)")
+	}
+	if len(unused) > 0 {
+		slices.Sort(unused)
+		return "", fmt.Errorf("unused exceptions: %s", strings.Join(unused, ", "))
+	}
+
+	// Texts are numbered in text order, not by the module that lists them first.
+	slices.SortFunc(blocks, func(a, b *block) int { return strings.Compare(a.text, b.text) })
+	var table strings.Builder
+	for _, r := range rows {
+		ids := make([]int, len(r.blocks))
+		for i, b := range r.blocks {
+			ids[i] = slices.Index(blocks, b)
+		}
+		slices.Sort(ids)
+		links := make([]string, len(ids))
+		for i, n := range ids {
+			id := blockID(n)
+			links[i] = fmt.Sprintf("[%s](#%s)", id, strings.ToLower(id))
+		}
+		fmt.Fprintf(&table, "| %s | %s | %s |\n", r.name, r.version, strings.Join(links, ", "))
 	}
 
 	goVersion := strings.TrimPrefix(info.GoVersion, "go")
@@ -205,6 +267,9 @@ func Render(info *buildinfo.BuildInfo, files map[Module][]LegalFile, exc []Excep
 				fmt.Fprintf(&out, "- `%s` %s: %s\n", o.module, o.version, o.file)
 			} else {
 				fmt.Fprintf(&out, "- `%s` %s: `%s`\n", o.module, o.version, o.file)
+			}
+			if o.note != "" {
+				fmt.Fprintf(&out, "  - %s\n", o.note)
 			}
 		}
 		fmt.Fprintf(&out, "\n%s", fence(b.text))

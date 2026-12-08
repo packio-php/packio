@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -138,7 +139,7 @@ func TestMissingLicenseFails(t *testing.T) {
 }
 
 func TestExceptionSuppliesMissingLicense(t *testing.T) {
-	exc := []Exception{{Module: "example.com/nolicense", Version: "v1.0.0", Text: "Granted\n", Source: "https://example.com/LICENSE"}}
+	exc := []Exception{{Module: "example.com/nolicense", Version: "v1.0.0", Text: "Granted\n", Source: "https://example.com/LICENSE", Note: "n"}}
 	out, err := Render(info(&debug.Module{Path: "example.com/nolicense", Version: "v1.0.0"}), baseFiles(), exc)
 	if err != nil {
 		t.Fatal(err)
@@ -152,9 +153,9 @@ func TestUnusedExceptionFails(t *testing.T) {
 	files := baseFiles()
 	files[Module{"example.com/a", "v1.0.0"}] = []LegalFile{{Path: "LICENSE", Text: mit}}
 	for _, exc := range []Exception{
-		{Module: "example.com/absent", Version: "v1.0.0", Text: "x", Source: "https://example.com"},
+		{Module: "example.com/absent", Version: "v1.0.0", Text: "x", Source: "https://example.com", Note: "n"},
 		// A module that ships its own license needs no exception either.
-		{Module: "example.com/a", Version: "v1.0.0", Text: "x", Source: "https://example.com"},
+		{Module: "example.com/a", Version: "v1.0.0", Text: "x", Source: "https://example.com", Note: "n"},
 	} {
 		_, err := Render(info(&debug.Module{Path: "example.com/a", Version: "v1.0.0"}), files, []Exception{exc})
 		if err == nil || !strings.Contains(err.Error(), exc.Module) {
@@ -245,5 +246,152 @@ func TestCollectSkipsCode(t *testing.T) {
 	}
 	if got := strings.Join(paths(files), ","); got != "LICENSE.txt" {
 		t.Fatalf("got %s", got)
+	}
+}
+
+func TestExceptionNoteIsRendered(t *testing.T) {
+	exc := []Exception{{Module: "example.com/nolicense", Version: "v1.0.0", Text: "Granted\n", Source: "https://example.com/LICENSE", Note: "The archive omits the file."}}
+	out, err := Render(info(&debug.Module{Path: "example.com/nolicense", Version: "v1.0.0"}), baseFiles(), exc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "- `example.com/nolicense` v1.0.0: https://example.com/LICENSE\n  - The archive omits the file.\n") {
+		t.Fatalf("note not rendered under the origin:\n%s", out)
+	}
+}
+
+func TestExceptionWithoutNoteFails(t *testing.T) {
+	exc := []Exception{{Module: "example.com/nolicense", Version: "v1.0.0", Text: "Granted\n", Source: "https://example.com/LICENSE"}}
+	_, err := Render(info(&debug.Module{Path: "example.com/nolicense", Version: "v1.0.0"}), baseFiles(), exc)
+	if err == nil || !strings.Contains(err.Error(), "note") {
+		t.Fatalf("want error about the missing note, got %v", err)
+	}
+}
+
+func TestAllUnusedExceptionsAreNamedInOrder(t *testing.T) {
+	exc := []Exception{
+		{Module: "example.com/z", Version: "v1.0.0", Text: "x", Source: "https://example.com", Note: "n"},
+		{Module: "example.com/m", Version: "v1.0.0", Text: "x", Source: "https://example.com", Note: "n"},
+	}
+	_, err := Render(info(), baseFiles(), exc)
+	if err == nil || !strings.Contains(err.Error(), "example.com/m@v1.0.0 (not in the binary), example.com/z@v1.0.0 (not in the binary)") {
+		t.Fatalf("want both modules sorted, got %v", err)
+	}
+}
+
+func TestBlocksAreNumberedByText(t *testing.T) {
+	files := baseFiles()
+	files[Module{"example.com/a", "v1.0.0"}] = []LegalFile{{Path: "LICENSE", Text: "zeta\n"}}
+	files[Module{"example.com/b", "v1.0.0"}] = []LegalFile{{Path: "LICENSE", Text: "alpha\n"}}
+	out, err := Render(info(
+		&debug.Module{Path: "example.com/a", Version: "v1.0.0"},
+		&debug.Module{Path: "example.com/b", Version: "v1.0.0"},
+	), files, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"| `example.com/a` | v1.0.0 | [G002](#g002) |",
+		"| `example.com/b` | v1.0.0 | [G001](#g001) |",
+		"### G001\n\n- `example.com/b` v1.0.0: `LICENSE`\n\n```text\nalpha\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in:\n%s", want, out)
+		}
+	}
+}
+
+func TestCollectIgnoresGoPackageNamedLicense(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"license/check.go":    "package license",
+		"license/README.md":   "docs",
+		"license/spdx.json":   "{}",
+		"license/LICENSE":     mit,
+		"LICENSES/MIT.txt":    mit,
+		"notice/sub/data.txt": "data",
+		"notice/notice.go":    "package notice",
+	})
+	files, err := Collect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(paths(files), ","); got != "LICENSES/MIT.txt,license/LICENSE" {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestModulesRejectsLocalReplacement(t *testing.T) {
+	_, err := Modules(info(&debug.Module{
+		Path: "example.com/a", Version: "v1.0.0",
+		Replace: &debug.Module{Path: "../a"},
+	}))
+	if err == nil || !strings.Contains(err.Error(), "example.com/a is replaced by local directory ../a") {
+		t.Fatalf("want error naming the local replacement, got %v", err)
+	}
+}
+
+// fakeGo puts a "go" on PATH that prints out and exits with code.
+func fakeGo(t *testing.T, out string, code int) {
+	t.Helper()
+	dir := writeFiles(t, map[string]string{"out.json": out})
+	script := "#!/bin/sh\ncat '" + filepath.Join(dir, "out.json") + "'\nexit " + strconv.Itoa(code) + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "go"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+func TestDownloadReturnsDirectories(t *testing.T) {
+	fakeGo(t, `{"Path":"example.com/a","Version":"v1.0.0","Dir":"/mod/a"}
+{"Path":"example.com/b","Version":"v2.0.0","Dir":"/mod/b"}`, 0)
+	dirs, err := download([]Module{{"example.com/a", "v1.0.0"}, {"example.com/b", "v2.0.0"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dirs[Module{"example.com/a", "v1.0.0"}] != "/mod/a" || dirs[Module{"example.com/b", "v2.0.0"}] != "/mod/b" {
+		t.Fatalf("got %v", dirs)
+	}
+}
+
+func TestDownloadReportsEveryFailure(t *testing.T) {
+	fakeGo(t, `{"Path":"example.com/a","Version":"v1.0.0","Error":"a: not found"}
+{"Path":"example.com/b","Version":"v2.0.0","Error":"b: checksum mismatch"}`, 1)
+	_, err := download([]Module{{"example.com/a", "v1.0.0"}, {"example.com/b", "v2.0.0"}})
+	if err == nil || !strings.Contains(err.Error(), "a: not found\nb: checksum mismatch") {
+		t.Fatalf("want both failures, got %v", err)
+	}
+}
+
+func TestDownloadFailsOnMissingDirectory(t *testing.T) {
+	fakeGo(t, `{"Path":"example.com/a","Version":"v1.0.0","Dir":"/mod/a"}`, 0)
+	_, err := download([]Module{{"example.com/a", "v1.0.0"}, {"example.com/b", "v2.0.0"}})
+	if err == nil || !strings.Contains(err.Error(), "example.com/b@v2.0.0") {
+		t.Fatalf("want error naming the missing module, got %v", err)
+	}
+}
+
+func TestBothKindsOfUnusedExceptionsAreNamed(t *testing.T) {
+	files := baseFiles()
+	files[Module{"example.com/a", "v1.0.0"}] = []LegalFile{{Path: "LICENSE", Text: mit}}
+	exc := []Exception{
+		{Module: "example.com/a", Version: "v1.0.0", Text: "x", Source: "https://example.com", Note: "n"},
+		{Module: "example.com/absent", Version: "v1.0.0", Text: "x", Source: "https://example.com", Note: "n"},
+	}
+	_, err := Render(info(&debug.Module{Path: "example.com/a", Version: "v1.0.0"}), files, exc)
+	want := "example.com/a@v1.0.0 (has its own legal files), example.com/absent@v1.0.0 (not in the binary)"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("want %q, got %v", want, err)
+	}
+}
+
+func TestRowLinksFollowBlockOrder(t *testing.T) {
+	files := baseFiles()
+	files[Module{"example.com/a", "v1.0.0"}] = []LegalFile{{Path: "A_LICENSE", Text: "zeta\n"}, {Path: "B_NOTICE", Text: "alpha\n"}}
+	out, err := Render(info(&debug.Module{Path: "example.com/a", Version: "v1.0.0"}), files, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "| `example.com/a` | v1.0.0 | [G001](#g001), [G002](#g002) |") {
+		t.Fatalf("links not in block order:\n%s", out)
 	}
 }

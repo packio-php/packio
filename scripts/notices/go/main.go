@@ -53,9 +53,9 @@ func run(binary, exceptionsPath, version string) (string, error) {
 		return "", fmt.Errorf("%s: %w", exceptionsPath, err)
 	}
 
-	modules := []Module{{info.Main.Path, info.Main.Version}}
-	for _, dep := range info.Deps {
-		modules = append(modules, Effective(dep))
+	modules, err := Modules(info)
+	if err != nil {
+		return "", err
 	}
 	dirs, err := download(modules)
 	if err != nil {

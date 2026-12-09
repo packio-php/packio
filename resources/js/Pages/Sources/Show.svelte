@@ -79,6 +79,7 @@
   }
   let rotateConfirmOpen = $state(false);
   let rotating = $state(false);
+  let registering = $state(false);
   let lastDelivery = $derived(webhook_events[0] ?? null);
   let supportsWebhookProcessing = $derived(source.provider !== "generic_git");
   type ActivityTab = "deliveries" | "audit";
@@ -256,6 +257,23 @@
         editingSettings = false;
       },
     });
+  }
+
+  function registerWebhook(event: SubmitEvent): void {
+    event.preventDefault();
+    if (registering) {
+      return;
+    }
+
+    registering = true;
+    router.post(
+      withOrganization(`/sources/${source.id}/webhook/register`),
+      {},
+      {
+        preserveScroll: true,
+        onFinish: () => (registering = false),
+      },
+    );
   }
 
   function confirmRotate(): void {
@@ -657,19 +675,13 @@
                 action={withOrganization(
                   `/sources/${source.id}/webhook/register`,
                 )}
-                onsubmit={(event) => {
-                  event.preventDefault();
-                  submit(
-                    event as SubmitEvent & {
-                      currentTarget: EventTarget & HTMLFormElement;
-                    },
-                  );
-                }}
+                onsubmit={registerWebhook}
               >
                 <Button
                   className="rounded-full px-4 py-2 text-sm"
                   type="submit"
                   variant={source.webhook_registered ? "secondary" : "primary"}
+                  disabled={registering}
                 >
                   {source.webhook_registered
                     ? "Register webhook again"

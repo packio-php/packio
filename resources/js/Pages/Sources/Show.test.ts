@@ -412,6 +412,25 @@ describe("Source details page", () => {
       ).toBeNull();
     });
 
+    it("locks the register button while the request is running", async () => {
+      renderBlocks({ webhook_registered: true, webhook_external_id: "123456" });
+      vi.mocked(router.post).mockClear();
+
+      const button = screen.getByRole("button", {
+        name: "Register webhook again",
+      });
+      await fireEvent.click(button);
+      await fireEvent.click(button);
+
+      expect(router.post).toHaveBeenCalledTimes(1);
+      expect(router.post).toHaveBeenCalledWith(
+        "/organization/acme/sources/source-1/webhook/register",
+        {},
+        expect.anything(),
+      );
+      expect(button).toBeDisabled();
+    });
+
     it("asks for confirmation before rotating the secret", async () => {
       renderBlocks();
       vi.mocked(router.post).mockClear();

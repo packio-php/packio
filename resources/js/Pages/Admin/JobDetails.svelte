@@ -225,6 +225,8 @@
                     {organization_record.name}
                   </Link>
                   <p class="text-xs ui-muted">/{organization_record.slug}</p>
+                {:else if job.organizationId.startsWith("system:")}
+                  <span class="ui-muted">System</span>
                 {:else}
                   <span class="break-all ui-muted">{job.organizationId}</span>
                 {/if}

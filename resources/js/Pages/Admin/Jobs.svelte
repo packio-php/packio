@@ -933,6 +933,8 @@
                       <p class="text-xs ui-muted">
                         /{job.organization.slug}
                       </p>
+                    {:else if job.organizationId.startsWith("system:")}
+                      <span class="text-xs ui-muted">System</span>
                     {:else}
                       <span class="break-all text-xs ui-muted">
                         {job.organizationId}

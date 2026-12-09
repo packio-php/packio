@@ -146,6 +146,34 @@ describe("Admin jobs page", () => {
     expect(screen.queryByText("Per page:")).not.toBeInTheDocument();
   });
 
+  it("shows System instead of the scope id for system jobs", () => {
+    const job = {
+      id: "job-1",
+      organizationId: "system:identity",
+      organization: null,
+      type: "identity.sign_in_geolocation",
+      payload: {},
+      deletionRunId: null,
+      idempotencyKey: null,
+      status: "completed",
+      priority: 0,
+      scheduledAt: "2026-12-09T10:00:00+00:00",
+      startedAt: null,
+      completedAt: null,
+      attemptCount: 1,
+      maxAttempts: 3,
+      errorMessage: null,
+      workerId: null,
+      createdAt: "2026-12-09T10:00:00+00:00",
+      durationSeconds: null,
+      warningCount: 0,
+    };
+    render(AdminJobs, { props: { jobs: [job] } });
+
+    expect(screen.getByText("System")).toBeInTheDocument();
+    expect(screen.queryByText("system:identity")).not.toBeInTheDocument();
+  });
+
   it("trims text filters before navigating", async () => {
     render(AdminJobs);
 

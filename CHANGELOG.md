@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `SENTRY_RELEASE` is removed. The Sentry release is always the version the image was built from (`data/build/release.json`); a value left in `.env` is ignored.
+
 ### Fixed
 
 - The landing page and the README list self-hosted Forgejo among the source providers, and the generic Git provider is described as HTTPS only.

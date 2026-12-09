@@ -1,6 +1,5 @@
 <script lang="ts">
   import { usePage } from "@inertiajs/svelte";
-  import { SvelteURLSearchParams } from "svelte/reactivity";
   import { router } from "@inertiajs/svelte";
 
   import AppShell from "@/Layouts/AppShell.svelte";
@@ -79,6 +78,7 @@
   }
   let rotateConfirmOpen = $state(false);
   let rotating = $state(false);
+  let registering = $state(false);
   let lastDelivery = $derived(webhook_events[0] ?? null);
   let supportsWebhookProcessing = $derived(source.provider !== "generic_git");
   type ActivityTab = "deliveries" | "audit";
@@ -124,14 +124,6 @@
         ? "Source is inactive. Enable it before running a manual re-sync."
         : "",
   );
-  let showManageAccess = $derived(
-    can_manage_sources &&
-      !syncing &&
-      source.last_sync_status === "failed" &&
-      (source.credentials?.auth_health === "reauthorization_required" ||
-        (!source.credentials?.configured && source.visibility === "private")),
-  );
-
   // Poll while a sync job is queued or running; $effect never runs during SSR.
   $effect(() => {
     if (!syncing) {
@@ -194,27 +186,6 @@
   const page = usePage<AppPageProps>();
   let backUrl = $derived(safeBackUrl(page.url ?? ""));
 
-  // Opens the access dialog on the list for this source's provider and returns here when done.
-  let manageAccessHref = $derived.by(() => {
-    const detailsPath = withOrganization(`/sources/${source.id}`);
-    const here = page.url ?? "";
-    const params = new SvelteURLSearchParams({ manage_access: "1" });
-    if (source.provider) {
-      params.set("provider", source.provider);
-    }
-    if (source.provider_instance_id) {
-      params.set("provider_instance_id", source.provider_instance_id);
-    }
-    params.set(
-      "return_to",
-      here === detailsPath || here.startsWith(`${detailsPath}?`)
-        ? here
-        : detailsPath,
-    );
-
-    return withOrganization(`/sources?${params}`);
-  });
-
   function maskedSecret(secret: string): string {
     if (!secret) {
       return "";
@@ -256,6 +227,23 @@
         editingSettings = false;
       },
     });
+  }
+
+  function registerWebhook(event: SubmitEvent): void {
+    event.preventDefault();
+    if (registering) {
+      return;
+    }
+
+    registering = true;
+    router.post(
+      withOrganization(`/sources/${source.id}/webhook/register`),
+      {},
+      {
+        preserveScroll: true,
+        onFinish: () => (registering = false),
+      },
+    );
   }
 
   function confirmRotate(): void {
@@ -426,18 +414,6 @@
             {source.last_sync_error}
           </p>
         {/if}
-        {#if showManageAccess}
-          <p>
-            <Link class="ui-link-accent font-medium" href={manageAccessHref}>
-              Manage provider access
-            </Link>
-            {#if source.credentials?.auth_failure_reason}
-              <span class="break-words" style="color: var(--flash-error-text);">
-                {source.credentials.auth_failure_reason}
-              </span>
-            {/if}
-          </p>
-        {/if}
         <p>
           {stats.packages_count ?? 0} packages · {stats.releases_count ?? 0} releases
         </p>
@@ -513,12 +489,6 @@
               >
                 Edit settings
               </Button>
-              <Link
-                class="ui-link-accent self-center text-sm font-medium"
-                href={manageAccessHref}
-              >
-                Manage provider access
-              </Link>
             </div>
           {:else}
             <form
@@ -651,27 +621,23 @@
                 )}
               </p>
             {/if}
-            {#if can_manage_sources && source.supports_auto_registration && !source.webhook_registered}
+            {#if can_manage_sources && source.supports_auto_registration}
               <form
                 method="POST"
                 action={withOrganization(
                   `/sources/${source.id}/webhook/register`,
                 )}
-                onsubmit={(event) => {
-                  event.preventDefault();
-                  submit(
-                    event as SubmitEvent & {
-                      currentTarget: EventTarget & HTMLFormElement;
-                    },
-                  );
-                }}
+                onsubmit={registerWebhook}
               >
                 <Button
                   className="rounded-full px-4 py-2 text-sm"
                   type="submit"
-                  variant="primary"
+                  variant={source.webhook_registered ? "secondary" : "primary"}
+                  disabled={registering}
                 >
-                  Register webhook at provider
+                  {source.webhook_registered
+                    ? "Register webhook again"
+                    : "Register webhook at provider"}
                 </Button>
               </form>
             {/if}
@@ -961,7 +927,7 @@
     open={rotateConfirmOpen}
     eyebrow="Webhook"
     title="Rotate webhook secret?"
-    description={`Rotating generates a new secret and the old one stops working at once. ${resolvedBranding.name} does not update the webhook at the provider, not even an automatically registered one: replace the secret in the provider webhook settings yourself, otherwise deliveries will be rejected.`}
+    description={`Rotating generates a new secret and the old one stops working at once. For providers with automatic registration, ${resolvedBranding.name} deletes the webhook at the provider and registers it again with the new secret. Otherwise replace the secret in the provider webhook settings yourself, or deliveries will be rejected.`}
     confirmLabel="Rotate secret"
     cancelLabel="Keep current secret"
     confirming={rotating}

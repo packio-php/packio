@@ -70,7 +70,7 @@
   let workflow = $derived([
     {
       title: "Connect sources",
-      text: "Attach GitHub, GitLab, Bitbucket, Codeberg, self-hosted GitLab, or a generic Git repository.",
+      text: "Attach GitHub, GitLab, Bitbucket, Codeberg, self-hosted GitLab or Forgejo, or a generic Git repository.",
     },
     {
       title: "Publish from tags",
@@ -86,7 +86,7 @@
     "Organization-scoped registries",
     "Private package access tokens",
     "Full REST API for automation",
-    "Repository webhooks and automated source sync",
+    "Webhooks and automated source sync",
     "Hosted, self-hosted, and generic Git sources",
     "OAuth and token-based source access",
   ];
@@ -119,9 +119,14 @@
       text: "Codeberg repositories, tags, archives, and webhook updates.",
     },
     {
+      provider: "forgejo",
+      label: "Forgejo",
+      text: "Organization-managed self-hosted Forgejo instances.",
+    },
+    {
       provider: "generic_git",
       label: "Generic Git",
-      text: "Manual HTTPS or SSH repository URLs for custom Git hosting.",
+      text: "Manual HTTPS repository URLs for custom Git hosting.",
     },
   ];
 
@@ -358,8 +363,8 @@
               </h2>
             </div>
             <p class="text-sm leading-6 ui-muted">
-              Mix hosted providers, self-hosted GitLab instances, and manual Git
-              URLs in the same organization registry.
+              Mix hosted providers, self-hosted GitLab and Forgejo instances,
+              and manual Git URLs in the same organization registry.
             </p>
             <div class="grid gap-3 sm:grid-cols-2">
               {#each providerCoverage as provider (provider.label)}

@@ -9,6 +9,7 @@ use Packio\Application\Inertia\InertiaNotificationMessenger;
 use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Application\Infrastructure\Http\RouteAttributes;
 use Packio\Source\Api\Dto\SourceDto;
+use Packio\Source\Api\Dto\WebhookRegistrationResultDto;
 use Packio\Source\Api\Policy\SourcePolicy;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -45,12 +46,24 @@ final readonly class SourceWebhookRotateHandler implements RequestHandlerInterfa
             ? $this->sourceApiFacade->rotateWebhookSecretInContext($actorContext, $sourceUuid)
             : null;
 
-        $this->inertiaNotificationMessenger->flash(
-            $request,
-            $source instanceof SourceDto ? 'success' : 'error',
-            $source instanceof SourceDto ? 'Webhook secret rotated.' : 'Source not found.',
-        );
+        [$level, $message] = $source instanceof SourceDto
+            ? $this->rotatedMessage($this->sourceApiFacade->reregisterWebhook($source->id))
+            : ['error', 'Source not found.'];
+        $this->inertiaNotificationMessenger->flash($request, $level, $message);
 
         return new RedirectResponse('/organization/' . $organizationDto->slug . '/sources/' . $sourceId);
+    }
+
+    /**
+     * @return array{string, string}
+     */
+    private function rotatedMessage(?WebhookRegistrationResultDto $webhookRegistrationResultDto): array
+    {
+        return match (true) {
+            ! $webhookRegistrationResultDto instanceof WebhookRegistrationResultDto  => ['success', 'Webhook secret rotated. Update it in the provider webhook settings.'],
+            $webhookRegistrationResultDto->success                                   => ['success', 'Webhook secret rotated and the webhook registered again at the upstream provider.'],
+            'reauthorization_required' === $webhookRegistrationResultDto->authHealth => ['error', 'Webhook secret rotated, but provider authorization is invalid or expired. Reconnect, then register the webhook again.'],
+            default                                                                  => ['error', 'Webhook secret rotated, but the webhook could not be registered again. Register the webhook again or update the secret in the provider webhook settings.'],
+        };
     }
 }

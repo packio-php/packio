@@ -8,7 +8,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { router } from "@/test/inertia";
 import SourceConnectionModal from "./SourceConnectionModal.svelte";
 import type {
   ProviderAuthorizationPayload,
@@ -119,9 +118,6 @@ type ModalTestProps = {
   organization: typeof organization | null;
   isSubmitting: boolean;
   user_oauth_accounts: UserOAuthAccountPayload[];
-  initialProvider: string;
-  initialProviderInstanceId: string;
-  returnTo: string;
   connectResult?: {
     queued: string[];
     skipped: string[];
@@ -158,9 +154,6 @@ function renderModal(overrides: Partial<ModalTestProps> = {}) {
     organization,
     isSubmitting: false,
     user_oauth_accounts: [],
-    initialProvider: "",
-    initialProviderInstanceId: "",
-    returnTo: "",
     onClose,
     onConnectSubmit,
     onAccessSubmit,
@@ -688,89 +681,6 @@ describe("SourceConnectionModal", () => {
     expect(screen.getByLabelText("GitLab instance")).toBeInTheDocument();
   });
 
-  describe("opened from a source page", () => {
-    const returnTo = "/organization/acme/sources/source-1?tab=activity";
-
-    it("preselects the initial provider and instance", () => {
-      renderModal({
-        activeModal: "access",
-        providers: [githubProvider, gitlabProvider],
-        sourceProviderInstances: [gitlabInstance],
-        initialProvider: "gitlab_self_hosted",
-        initialProviderInstanceId: gitlabInstance.id,
-      });
-
-      expect(screen.getByLabelText("GitLab instance")).toHaveValue(
-        gitlabInstance.id,
-      );
-    });
-
-    it("ignores an initial provider that does not exist", () => {
-      renderModal({
-        activeModal: "access",
-        initialProvider: "missing",
-      });
-
-      expect(screen.getByRole("combobox", { name: "Provider" })).toHaveValue(
-        "github",
-      );
-    });
-
-    it("shows Done without Continue to add source, and Done closes", async () => {
-      const modal = renderModal({ activeModal: "access", returnTo });
-      await fireEvent.click(screen.getByRole("button", { name: "Done" }));
-      expect(modal.onClose).toHaveBeenCalledOnce();
-      expect(
-        screen.queryByRole("button", { name: "Continue to add source" }),
-      ).toBeNull();
-    });
-
-    it("sends return_to with the token form", () => {
-      renderModal({
-        activeModal: "access",
-        providers: [{ ...forgejoProvider, name: "Forgejo Self-Hosted" }],
-        sourceProviderInstances: [{ ...forgejoInstance, auth_mode: "token" }],
-        providerAuthorizationsAll: [],
-        returnTo,
-      });
-
-      const form = document
-        .querySelector<HTMLInputElement>('input[name="authorization_token"]')!
-        .closest("form")!;
-      expect(new FormData(form).get("return_to")).toBe(returnTo);
-    });
-
-    it("visits returnTo after OAuth success instead of opening the connect wizard", async () => {
-      vi.mocked(router.visit).mockClear();
-      vi.mocked(apiClient.post).mockResolvedValue({
-        ok: true,
-        status: 200,
-        data: { authorization: { ...authorization, id: "auth-new" } },
-      });
-      const modal = renderModal({ activeModal: "access", returnTo });
-
-      window.dispatchEvent(
-        new MessageEvent("message", {
-          origin: window.location.origin,
-          data: {
-            type: "packio:source-oauth",
-            success: true,
-            provider: "github",
-            sourceOAuthAccountId: "oauth-1",
-          },
-        }),
-      );
-
-      await waitFor(() => expect(router.visit).toHaveBeenCalledWith(returnTo));
-      expect(apiClient.get).not.toHaveBeenCalled();
-      expect(modal.onAuthorizationCreated).toHaveBeenCalled();
-      expect(
-        screen.getByRole("dialog", { name: "Manage provider access" }),
-      ).toBeInTheDocument();
-      expect(sessionStorage.getItem("sources_modal_state")).toBeNull();
-    });
-  });
-
   it("submits the Forgejo token form with the selected instance", async () => {
     const modal = renderModal({
       activeModal: "access",
@@ -889,21 +799,6 @@ describe("SourceConnectionModal", () => {
       expect(screen.getByText("The token was rejected.")).toBeInTheDocument();
       expect(token).toHaveValue("bad-token");
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
-    });
-
-    it("keeps the form and error with returnTo", async () => {
-      const view = renderModal({
-        activeModal: "access",
-        providerAuthorizationsAll: [],
-        returnTo: "/organization/acme/sources/source-1",
-      });
-      await view.rerender({
-        accessErrors: { authorization_token: ["Token rejected."] },
-      });
-      expect(screen.getByText("Token rejected.")).toBeInTheDocument();
-      expect(
-        document.querySelector('input[name="authorization_token"]'),
-      ).not.toBeNull();
     });
 
     it("clears and closes the form and confirms after a save", async () => {

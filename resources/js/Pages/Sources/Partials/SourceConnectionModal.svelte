@@ -1,6 +1,5 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
-  import { router } from "@inertiajs/svelte";
   import { onMount, tick, untrack } from "svelte";
   import Button from "@/Components/ui/Button.svelte";
   import Card from "@/Components/ui/Card.svelte";
@@ -82,9 +81,6 @@
     organization: OrganizationSummary | null;
     isSubmitting: boolean;
     user_oauth_accounts?: UserOAuthAccountPayload[];
-    initialProvider?: string;
-    initialProviderInstanceId?: string;
-    returnTo?: string;
     connectResult?: PackioFlashPayload["source_connect_result"] | null;
     // Access-form feedback from the page: validation errors of the last failed save, and a counter bumped on each success.
     accessErrors?: ValidationErrors;
@@ -114,9 +110,6 @@
     organization,
     isSubmitting,
     user_oauth_accounts = [],
-    initialProvider = "",
-    initialProviderInstanceId = "",
-    returnTo = "",
     connectResult = null,
     accessErrors = {},
     accessSaved = 0,
@@ -152,7 +145,7 @@
   $effect(() => {
     if (accessSaved !== lastAccessSaved) {
       lastAccessSaved = accessSaved;
-      if (accessOrigin === "connect" && !returnTo) {
+      if (accessOrigin === "connect") {
         accessOrigin = null;
         activeModal = "connect";
       }
@@ -326,15 +319,9 @@
       connectVisibility = state.connectVisibility ?? "private";
       keepLastReleases = state.keepLastReleases ?? "0";
       showAdvancedConnect = state.showAdvancedConnect ?? false;
-      hasClickedLoad = false;
       sessionStorage.removeItem("sources_modal_state");
-    } else {
-      hasClickedLoad = false;
-      if (providers.some((p) => p.key === initialProvider)) {
-        selectedProvider = initialProvider;
-        selectedProviderInstanceId = initialProviderInstanceId;
-      }
     }
+    hasClickedLoad = false;
 
     return () => {
       window.removeEventListener("message", handleSourceOAuthMessage);
@@ -391,11 +378,6 @@
       }
 
       providerAuthorizationsAll = [...providerAuthorizationsAll, authorization];
-      if (returnTo && activeModal === "access") {
-        onAuthorizationCreated(authorization);
-        router.visit(returnTo);
-        return;
-      }
       if (activeModal === "access") {
         oauthSaved += 1;
         onAuthorizationCreated(authorization);
@@ -484,7 +466,7 @@
     }
 
     // Access mode stays put unless it was opened from the wizard, which resumes.
-    if (activeModal === "access" && accessOrigin === "connect" && !returnTo) {
+    if (activeModal === "access" && accessOrigin === "connect") {
       accessOrigin = null;
       activeModal = "connect";
     }
@@ -812,7 +794,6 @@
                 {manageableProviderInstances}
                 {manageableAuthorizations}
                 {user_oauth_accounts}
-                {returnTo}
                 formId={accessFormId}
                 bind:tokenFormOpen={accessTokenFormOpen}
                 errors={accessErrors}

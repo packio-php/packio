@@ -28,7 +28,6 @@
     manageableProviderInstances: SourceProviderInstancePayload[];
     manageableAuthorizations: ProviderAuthorizationPayload[];
     user_oauth_accounts: UserOAuthAccountPayload[];
-    returnTo: string;
     formId: string;
     // Validation errors of the last failed save, and a counter bumped on every successful save.
     errors?: ValidationErrors;
@@ -57,7 +56,6 @@
     manageableProviderInstances,
     manageableAuthorizations,
     user_oauth_accounts,
-    returnTo,
     formId,
     providerName,
     withOrganization,
@@ -282,9 +280,6 @@
           }}
         >
           <input type="hidden" name="provider" value={selectedProvider} />
-          {#if returnTo}
-            <input type="hidden" name="return_to" value={returnTo} />
-          {/if}
           {#if providerNeedsInstance}
             <input
               type="hidden"

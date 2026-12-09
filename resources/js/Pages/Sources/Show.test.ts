@@ -270,42 +270,6 @@ describe("Source details page", () => {
       vi.advanceTimersByTime(15000);
       expect(router.reload).not.toHaveBeenCalled();
     });
-
-    it("links to provider access after a failed sync that needs reauthorization", () => {
-      renderSummary({
-        credentials: {
-          auth_health: "reauthorization_required",
-          configured: true,
-        },
-        last_sync_error: "Bad credentials",
-        last_sync_status: "failed",
-      });
-
-      expect(screen.getByText("Failed")).toBeInTheDocument();
-      expect(screen.getByText(/Bad credentials/)).toBeInTheDocument();
-      for (const link of screen.getAllByRole("link", {
-        name: "Manage provider access",
-      })) {
-        expect(link).toHaveAttribute(
-          "href",
-          "/organization/acme/sources?manage_access=1&provider=github&return_to=%2Forganization%2Facme%2Fsources%2Fsource-1",
-        );
-      }
-    });
-
-    it("shows the summary access link for missing credentials only on private sources", () => {
-      const failed = {
-        credentials: { configured: false, auth_failure_reason: "Token gone" },
-        last_sync_status: "failed",
-      } as const;
-      const { unmount } = renderSummary({ ...failed, visibility: "public" });
-      // Only the settings block link, not the summary one
-      expect(screen.getAllByText("Token gone")).toHaveLength(1);
-      unmount();
-
-      renderSummary({ ...failed, visibility: "private" });
-      expect(screen.getAllByText("Token gone")).toHaveLength(2);
-    });
   });
 
   describe("settings and webhook blocks", () => {
@@ -332,18 +296,15 @@ describe("Source details page", () => {
       });
     }
 
-    it("shows both blocks, edit form with Save and Cancel, and the access link", async () => {
+    it("shows both blocks and the edit form with Save and Cancel", async () => {
       renderBlocks();
 
       expect(screen.getByText("Source settings")).toBeInTheDocument();
       expect(screen.getByText("Webhook")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
       expect(
-        screen.getAllByRole("link", { name: "Manage provider access" }).at(-1),
-      ).toHaveAttribute(
-        "href",
-        "/organization/acme/sources?manage_access=1&provider=github&return_to=%2Forganization%2Facme%2Fsources%2Fsource-1",
-      );
+        screen.queryByRole("link", { name: "Manage provider access" }),
+      ).toBeNull();
 
       await fireEvent.click(
         screen.getByRole("button", { name: "Edit settings" }),
@@ -386,6 +347,20 @@ describe("Source details page", () => {
       ).toBeInTheDocument();
     });
 
+    it("offers to register a registered webhook again", () => {
+      renderBlocks({
+        webhook_registered: true,
+        webhook_external_id: "123456",
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Register webhook again" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Register webhook at provider" }),
+      ).toBeNull();
+    });
+
     it("shows the manual flow when auto-registration is unsupported", () => {
       renderBlocks({ supports_auto_registration: false });
 
@@ -398,6 +373,25 @@ describe("Source details page", () => {
       ).toBeNull();
     });
 
+    it("locks the register button while the request is running", async () => {
+      renderBlocks({ webhook_registered: true, webhook_external_id: "123456" });
+      vi.mocked(router.post).mockClear();
+
+      const button = screen.getByRole("button", {
+        name: "Register webhook again",
+      });
+      await fireEvent.click(button);
+      await fireEvent.click(button);
+
+      expect(router.post).toHaveBeenCalledTimes(1);
+      expect(router.post).toHaveBeenCalledWith(
+        "/organization/acme/sources/source-1/webhook/register",
+        {},
+        expect.anything(),
+      );
+      expect(button).toBeDisabled();
+    });
+
     it("asks for confirmation before rotating the secret", async () => {
       renderBlocks();
       vi.mocked(router.post).mockClear();
@@ -407,7 +401,7 @@ describe("Source details page", () => {
       );
       expect(router.post).not.toHaveBeenCalled();
       expect(
-        screen.getByText(/does not update the webhook at the provider/),
+        screen.getByText(/registers it again with the new secret/),
       ).toBeInTheDocument();
 
       const buttons = screen.getAllByRole("button", { name: "Rotate secret" });

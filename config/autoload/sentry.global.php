@@ -7,28 +7,19 @@ use Sirix\Mezzio\Authentication\Exception\AuthenticationException;
 
 $dsn         = (string) \env('SENTRY_DSN', '', 'string');
 $environment = (string) \env('SENTRY_ENVIRONMENT', '', 'string');
-$release     = (string) \env('SENTRY_RELEASE', '', 'string');
-$releaseFile = (string) \env('APP_RELEASE_FILE', 'data/build/release.json', 'string');
-$releaseFile = '' !== $releaseFile ? $releaseFile : 'data/build/release.json';
-$releaseFile = '/' !== $releaseFile[0]
-    ? \dirname(__DIR__, 2) . '/' . \ltrim($releaseFile, '/')
-    : $releaseFile;
-$releaseFromFile = null;
-$production      = (bool) \env('APP_PRODUCTION', false, 'bool');
+$production  = (bool) \env('APP_PRODUCTION', false, 'bool');
 
-if (\is_file($releaseFile)) {
-    $contents        = \file_get_contents($releaseFile);
-    $payload         = false !== $contents ? \json_decode($contents, true) : null;
-    $releaseFromFile = \is_array($payload) && isset($payload['version']) && \is_string($payload['version'])
-        ? $payload['version']
-        : null;
-}
+// The release is the version the image was built from (bin/generate-release-metadata.php), so it always matches the build.
+$releaseFile    = (string) \env('APP_RELEASE_FILE', 'data/build/release.json', 'string');
+$releaseFile    = \str_starts_with($releaseFile, '/') ? $releaseFile : \dirname(__DIR__, 2) . '/' . $releaseFile;
+$releasePayload = \is_file($releaseFile) ? \json_decode((string) \file_get_contents($releaseFile), true) : null;
+$release        = \is_array($releasePayload) && \is_string($releasePayload['version'] ?? null) ? $releasePayload['version'] : null;
 
 return [
     'sentry'     => [
         'dsn'                => '' !== $dsn ? $dsn : null,
         'environment'        => '' !== $environment ? $environment : ($production ? 'production' : 'local'),
-        'release'            => '' !== $release ? $release : $releaseFromFile,
+        'release'            => $release,
         'sample_rate'        => \env('SENTRY_SAMPLE_RATE', 1.0, 'float'),
         'traces_sample_rate' => \env('SENTRY_TRACES_SAMPLE_RATE', 0.0, 'float'),
         'send_default_pii'   => false,

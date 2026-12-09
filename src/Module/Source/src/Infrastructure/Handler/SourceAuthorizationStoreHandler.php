@@ -28,9 +28,6 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Post;
 use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 use Throwable;
 
-use function preg_match;
-use function preg_quote;
-
 #[Authenticated]
 #[Can('sources.manage', [
     'organization' => RequestContextAttributes::CURRENT_ORGANIZATION,
@@ -68,8 +65,6 @@ final readonly class SourceAuthorizationStoreHandler implements RequestHandlerIn
 
         $isSelfHosted = $this->sourceProviderMetadataCatalog->isSelfHosted($form->provider);
 
-        $failed = false;
-
         try {
             $this->sourceApiFacade->authorizeProviderInContext(
                 $actorContext,
@@ -100,7 +95,6 @@ final readonly class SourceAuthorizationStoreHandler implements RequestHandlerIn
 
             $this->inertiaNotificationMessenger->toast($request, 'success', 'Provider authorization saved. Available resources were refreshed.');
         } catch (Throwable $exception) {
-            $failed = true;
             $this->logger?->error('Provider authorization failed.', SafeExceptionContext::forRequest($exception, $request));
             $this->validationRedirectState->errors($request, [
                 'authorization_token' => [
@@ -111,13 +105,7 @@ final readonly class SourceAuthorizationStoreHandler implements RequestHandlerIn
             ]);
         }
 
-        // A failed save returns to the list so the dialog stays open on the form with the error.
-        $base = '/organization/' . $organizationDto->slug . '/sources';
-
-        return new RedirectResponse(
-            ! $failed && 1 === preg_match('#\A' . preg_quote($base, '#') . '/[0-9a-fA-F-]{36}(\?[A-Za-z0-9_=&%.\-]*)?\z#', $form->returnTo)
-                ? $form->returnTo
-                : $base,
-        );
+        // Back to the list either way: on failure the dialog stays open on the form with the error.
+        return new RedirectResponse('/organization/' . $organizationDto->slug . '/sources');
     }
 }

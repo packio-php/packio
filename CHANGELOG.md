@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - `SENTRY_RELEASE` is removed. The Sentry release is always the version the image was built from (`data/build/release.json`); a value left in `.env` is ignored.
+- The source details page no longer links to Manage provider access. Provider access is managed on the sources list.
 
 ### Fixed
 

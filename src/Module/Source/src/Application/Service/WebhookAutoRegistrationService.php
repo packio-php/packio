@@ -98,6 +98,34 @@ final readonly class WebhookAutoRegistrationService
     }
 
     /**
+     * Makes the upstream webhook use the source's current secret, e.g. after rotation.
+     *
+     * Providers find the existing hook by URL and keep its old secret, so an existing hook
+     * is deleted and created again. Never throws.
+     */
+    public function reregister(Source $source): WebhookRegistrationResult
+    {
+        $result = $this->register($source);
+        if (! $result->alreadyExists) {
+            return $result;
+        }
+
+        // register() has just stored the hook id that deregister() needs.
+        $source = $this->sourceRepository->findById($source->getIdentifier()->toString()) ?? $source;
+        if (! $this->deregister($source)) {
+            return WebhookRegistrationResult::failure('Could not delete the previous webhook at the upstream provider.');
+        }
+
+        $result = $this->register($source);
+        if ($result->alreadyExists) {
+            // The stored id pointed at another hook; the one with the old secret is still there.
+            return WebhookRegistrationResult::failure('The previous webhook is still registered at the upstream provider.');
+        }
+
+        return $result;
+    }
+
+    /**
      * Attempts to delete a previously registered webhook at the upstream provider.
      *
      * Returns true if deleted, already absent, or provider not supported.

@@ -651,7 +651,7 @@
                 )}
               </p>
             {/if}
-            {#if can_manage_sources && source.supports_auto_registration && !source.webhook_registered}
+            {#if can_manage_sources && source.supports_auto_registration}
               <form
                 method="POST"
                 action={withOrganization(
@@ -669,9 +669,11 @@
                 <Button
                   className="rounded-full px-4 py-2 text-sm"
                   type="submit"
-                  variant="primary"
+                  variant={source.webhook_registered ? "secondary" : "primary"}
                 >
-                  Register webhook at provider
+                  {source.webhook_registered
+                    ? "Register webhook again"
+                    : "Register webhook at provider"}
                 </Button>
               </form>
             {/if}
@@ -961,7 +963,7 @@
     open={rotateConfirmOpen}
     eyebrow="Webhook"
     title="Rotate webhook secret?"
-    description={`Rotating generates a new secret and the old one stops working at once. ${resolvedBranding.name} does not update the webhook at the provider, not even an automatically registered one: replace the secret in the provider webhook settings yourself, otherwise deliveries will be rejected.`}
+    description={`Rotating generates a new secret and the old one stops working at once. For providers with automatic registration, ${resolvedBranding.name} deletes the webhook at the provider and registers it again with the new secret. Otherwise replace the secret in the provider webhook settings yourself, or deliveries will be rejected.`}
     confirmLabel="Rotate secret"
     cancelLabel="Keep current secret"
     confirming={rotating}

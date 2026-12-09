@@ -257,6 +257,12 @@ interface SourceApiFacadeInterface
     public function tryRegisterWebhook(string $id): WebhookRegistrationResultDto;
 
     /**
+     * Best-effort: delete the upstream webhook and register it again with the current secret.
+     * Null when the provider has no automatic registration. Never throws.
+     */
+    public function reregisterWebhook(string $id): ?WebhookRegistrationResultDto;
+
+    /**
      * Returns true if the given provider supports automatic webhook registration.
      */
     public function supportsWebhookAutoRegistration(string $provider): bool;

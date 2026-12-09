@@ -22,6 +22,8 @@ use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use RuntimeException;
 
+use function count;
+
 #[CoversClass(WebhookAutoRegistrationService::class)]
 #[AllowMockObjectsWithoutExpectations]
 final class WebhookAutoRegistrationServiceTest extends TestCase
@@ -342,6 +344,71 @@ final class WebhookAutoRegistrationServiceTest extends TestCase
             'rejected'  => [true],
             'transient' => [false],
         ];
+    }
+
+    public function testReregisterKeepsANewlyCreatedHook(): void
+    {
+        $registrar = $this->reregisterRegistrar([$this->created()]);
+        $registrar->expects(self::never())->method('deregister');
+
+        $webhookRegistrationResult = $this->webhookAutoRegistrationService->reregister($this->createSourceMock());
+
+        self::assertTrue($webhookRegistrationResult->success);
+        self::assertFalse($webhookRegistrationResult->alreadyExists);
+    }
+
+    public function testReregisterReplacesAnExistingHook(): void
+    {
+        $registrar = $this->reregisterRegistrar([$this->existing(), $this->created()]);
+        $registrar->expects(self::once())->method('deregister')->willReturn(true);
+
+        $webhookRegistrationResult = $this->webhookAutoRegistrationService->reregister($this->createSourceMock());
+
+        self::assertTrue($webhookRegistrationResult->success);
+        self::assertFalse($webhookRegistrationResult->alreadyExists);
+    }
+
+    public function testReregisterFailsWhenTheExistingHookCannotBeDeleted(): void
+    {
+        $registrar = $this->reregisterRegistrar([$this->existing()]);
+        $registrar->expects(self::once())->method('deregister')->willReturn(false);
+
+        $webhookRegistrationResult = $this->webhookAutoRegistrationService->reregister($this->createSourceMock());
+
+        self::assertFalse($webhookRegistrationResult->success);
+    }
+
+    public function testReregisterFailsWhenTheOldHookIsStillThere(): void
+    {
+        $registrar = $this->reregisterRegistrar([$this->existing(), $this->existing()]);
+        $registrar->method('deregister')->willReturn(true);
+
+        $webhookRegistrationResult = $this->webhookAutoRegistrationService->reregister($this->createSourceMock());
+
+        self::assertFalse($webhookRegistrationResult->success);
+    }
+
+    /**
+     * @param list<WebhookRegistrationResult> $registrations
+     */
+    private function reregisterRegistrar(array $registrations): MockObject&WebhookRegistrarInterface
+    {
+        $registrar = $this->createMock(WebhookRegistrarInterface::class);
+        $registrar->expects(self::exactly(count($registrations)))->method('register')->willReturnOnConsecutiveCalls(...$registrations);
+        $this->registry->method('forProvider')->willReturn($registrar);
+        $this->sourceRepository->method('findById')->willReturn(null);
+
+        return $registrar;
+    }
+
+    private function created(): WebhookRegistrationResult
+    {
+        return new WebhookRegistrationResult(true, 'new-hook', 'Webhook registered successfully.', false);
+    }
+
+    private function existing(): WebhookRegistrationResult
+    {
+        return new WebhookRegistrationResult(true, self::EXTERNAL_ID, 'Webhook already registered.', true);
     }
 
     private function createUuidMock(string $uuidString): UuidInterface

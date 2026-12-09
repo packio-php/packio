@@ -386,6 +386,20 @@ describe("Source details page", () => {
       ).toBeInTheDocument();
     });
 
+    it("offers to register a registered webhook again", () => {
+      renderBlocks({
+        webhook_registered: true,
+        webhook_external_id: "123456",
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Register webhook again" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Register webhook at provider" }),
+      ).toBeNull();
+    });
+
     it("shows the manual flow when auto-registration is unsupported", () => {
       renderBlocks({ supports_auto_registration: false });
 
@@ -407,7 +421,7 @@ describe("Source details page", () => {
       );
       expect(router.post).not.toHaveBeenCalled();
       expect(
-        screen.getByText(/does not update the webhook at the provider/),
+        screen.getByText(/registers it again with the new secret/),
       ).toBeInTheDocument();
 
       const buttons = screen.getAllByRole("button", { name: "Rotate secret" });

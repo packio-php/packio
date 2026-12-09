@@ -54,13 +54,12 @@ final readonly class SourceWebhookRegisterHandler implements RequestHandlerInter
             return new RedirectResponse('/organization/' . $organizationDto->slug . '/sources/' . $sourceId);
         }
 
-        $webhookRegistrationResultDto = $this->sourceApiFacade->tryRegisterWebhook($sourceId);
+        // An existing hook is replaced: it may still carry an old secret, which the provider does not reveal.
+        $webhookRegistrationResultDto = $this->sourceApiFacade->reregisterWebhook($sourceId);
 
-        if ($webhookRegistrationResultDto->success && $webhookRegistrationResultDto->alreadyExists) {
-            $this->inertiaNotificationMessenger->toast($request, 'info', 'Webhook is already registered at the upstream provider.');
-        } elseif ($webhookRegistrationResultDto->success) {
-            $this->inertiaNotificationMessenger->toast($request, 'success', 'Webhook registered successfully at the upstream provider.');
-        } elseif ('reauthorization_required' === $webhookRegistrationResultDto->authHealth) {
+        if (true === $webhookRegistrationResultDto?->success) {
+            $this->inertiaNotificationMessenger->toast($request, 'success', 'Webhook registered at the upstream provider with the current secret.');
+        } elseif ('reauthorization_required' === $webhookRegistrationResultDto?->authHealth) {
             $this->inertiaNotificationMessenger->toast($request, 'error', 'Provider authorization is invalid or expired. Please reconnect.');
         } else {
             $this->inertiaNotificationMessenger->toast($request, 'error', 'Could not register webhook automatically.');

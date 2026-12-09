@@ -348,102 +348,6 @@ describe("Sources index page", () => {
     expect(screen.getByLabelText("Search sources")).toHaveValue("acme");
   });
 
-  it("opens the access modal for manage_access and strips the param", async () => {
-    window.history.replaceState(
-      {},
-      "",
-      "/organization/acme/sources?manage_access=1&page=2",
-    );
-    render(SourcesIndex, {
-      props: {
-        organization,
-        providers: [genericProvider],
-        source_stats: { active: 0, archived: 0, total: 0 },
-        can_manage_sources: true,
-      },
-    });
-
-    expect(
-      await screen.findByRole("dialog", { name: "Manage provider access" }),
-    ).toBeInTheDocument();
-    expect(window.location.search).toBe("?page=2");
-  });
-
-  describe("opened from a source page", () => {
-    const sourcePath =
-      "/organization/acme/sources/11111111-1111-4111-8111-111111111111";
-    const renderPage = () =>
-      render(SourcesIndex, {
-        props: {
-          organization,
-          providers: [githubProvider, genericProvider],
-          source_stats: { active: 0, archived: 0, total: 0 },
-          can_manage_sources: true,
-        },
-      });
-    const open = (query: string) =>
-      window.history.replaceState(
-        {},
-        "",
-        `/organization/acme/sources?manage_access=1&${query}`,
-      );
-
-    it("preselects the provider and strips the params", async () => {
-      open(
-        `provider=generic_git&return_to=${encodeURIComponent(`${sourcePath}?tab=activity`)}`,
-      );
-      renderPage();
-
-      const dialog = await screen.findByRole("dialog", {
-        name: "Manage provider access",
-      });
-      expect(
-        within(dialog).getByLabelText(/Generic Git authorization token/),
-      ).toBeInTheDocument();
-      expect(window.location.search).toBe("");
-    });
-
-    it("visits returnTo on close", async () => {
-      vi.mocked(router.visit).mockClear();
-      open(
-        `provider=github&return_to=${encodeURIComponent(`${sourcePath}?tab=activity`)}`,
-      );
-      renderPage();
-
-      const dialog = await screen.findByRole("dialog", {
-        name: "Manage provider access",
-      });
-      await fireEvent.keyDown(dialog, { key: "Escape" });
-      await waitFor(() =>
-        expect(router.visit).toHaveBeenCalledWith(`${sourcePath}?tab=activity`),
-      );
-      expect(router.visit).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      ["external", "https://evil.test/organization/acme/sources/source-1"],
-      ["protocol-relative", "//evil.test/organization/acme/sources/x"],
-      ["other organization", "/organization/other/sources/source-1"],
-      ["list page", "/organization/acme/sources"],
-      ["path traversal", "/organization/acme/sources/../../x"],
-    ])("ignores a %s return_to", async (_name, target) => {
-      vi.mocked(router.visit).mockClear();
-      open(`provider=github&return_to=${encodeURIComponent(target)}`);
-      renderPage();
-
-      const dialog = await screen.findByRole("dialog", {
-        name: "Manage provider access",
-      });
-      await fireEvent.keyDown(dialog, { key: "Escape" });
-      await waitFor(() =>
-        expect(
-          screen.queryByRole("dialog", { name: "Manage provider access" }),
-        ).toBeNull(),
-      );
-      expect(router.visit).not.toHaveBeenCalled();
-    });
-  });
-
   describe("focus return", () => {
     const renderPage = () =>
       render(SourcesIndex, {
@@ -486,11 +390,10 @@ describe("Sources index page", () => {
       await waitFor(() => expect(opener).toHaveFocus());
     });
 
-    it("falls back to the header button when opened by manage_access", async () => {
-      window.history.replaceState(
-        {},
-        "",
-        "/organization/acme/sources?manage_access=1",
+    it("falls back to the header button when reopened after OAuth", async () => {
+      sessionStorage.setItem(
+        "sources_modal_state",
+        JSON.stringify({ activeModal: "access" }),
       );
       renderPage();
       const dialog = await screen.findByRole("dialog", {

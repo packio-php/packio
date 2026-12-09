@@ -33,56 +33,13 @@ use Throwable;
 #[AllowMockObjectsWithoutExpectations]
 final class SourceAuthorizationStoreHandlerTest extends TestCase
 {
-    private const string SOURCE_PATH = '/organization/my-org/sources/33333333-3333-4333-8333-333333333333';
-
     #[Test]
-    #[DataProvider('validReturnTargets')]
-    public function redirectsToValidReturnTo(string $returnTo): void
+    public function successRedirectsToTheSourcesList(): void
     {
-        self::assertSame($returnTo, $this->redirectFor($returnTo));
-    }
+        $facade = $this->createStub(SourceApiFacadeInterface::class);
+        $facade->method('authorizeProviderInContext')->willReturn(new ProviderAuthorizationDto('auth-1', 'org-1', 'github', 'token', 'active'));
 
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function validReturnTargets(): iterable
-    {
-        yield 'plain' => [self::SOURCE_PATH];
-
-        yield 'with query' => [self::SOURCE_PATH . '?tab=activity&page=2'];
-    }
-
-    #[Test]
-    #[DataProvider('ignoredReturnTargets')]
-    public function ignoresInvalidReturnTo(string $returnTo): void
-    {
-        self::assertSame('/organization/my-org/sources', $this->redirectFor($returnTo));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function ignoredReturnTargets(): iterable
-    {
-        yield 'empty' => [''];
-
-        yield 'foreign organization' => ['/organization/other/sources/33333333-3333-4333-8333-333333333333'];
-
-        yield 'external url' => ['https://evil.test/organization/my-org/sources/33333333-3333-4333-8333-333333333333'];
-
-        yield 'protocol relative' => ['//evil.test/organization/my-org/sources/33333333-3333-4333-8333-333333333333'];
-
-        yield 'not a uuid' => ['/organization/my-org/sources/abc'];
-
-        yield 'list page' => ['/organization/my-org/sources'];
-
-        yield 'extra path' => [self::SOURCE_PATH . '/delete'];
-
-        yield 'fragment' => [self::SOURCE_PATH . '#x'];
-
-        yield 'crlf' => [self::SOURCE_PATH . "?a=1\r\nX-Evil: 1"];
-
-        yield 'trailing newline' => [self::SOURCE_PATH . "\n"];
+        self::assertSame('/organization/my-org/sources', $this->handler($facade)->handle($this->request())->getHeaderLine('Location'));
     }
 
     #[Test]
@@ -93,7 +50,7 @@ final class SourceAuthorizationStoreHandlerTest extends TestCase
         $facade->method('authorizeProviderInContext')->willThrowException($exception);
         $session = new Session([]);
         $inertia = new TestInertia();
-        $request = $this->request(self::SOURCE_PATH)->withAttribute(SessionMiddleware::SESSION_ATTRIBUTE, $session)->withAttribute(InertiaMiddleware::INERTIA_ATTRIBUTE, $inertia);
+        $request = $this->request()->withAttribute(SessionMiddleware::SESSION_ATTRIBUTE, $session)->withAttribute(InertiaMiddleware::INERTIA_ATTRIBUTE, $inertia);
 
         $response = $this->handler($facade)->handle($request);
 
@@ -114,7 +71,7 @@ final class SourceAuthorizationStoreHandlerTest extends TestCase
         yield 'public' => [new PublicValidationException('Token is expired.'), 'Token is expired.'];
     }
 
-    private function request(string $returnTo): ServerRequest
+    private function request(): ServerRequest
     {
         return new ServerRequest()
             ->withAttribute(RequestContextAttributes::CURRENT_ORGANIZATION, new OrganizationDto('org-1', 'my-org', 'My Org'))
@@ -123,7 +80,7 @@ final class SourceAuthorizationStoreHandlerTest extends TestCase
             ->withAttribute(SessionMiddleware::SESSION_ATTRIBUTE, new Session([]))
             ->withAttribute(
                 ProviderAuthorizationRequest::class,
-                new ProviderAuthorizationRequest(provider: 'github', authorizationToken: 't', returnTo: $returnTo),
+                new ProviderAuthorizationRequest(provider: 'github', authorizationToken: 't'),
             )
         ;
     }
@@ -137,13 +94,5 @@ final class SourceAuthorizationStoreHandlerTest extends TestCase
             new SourceProviderMetadataCatalog(),
             new ValidationRedirectState(),
         );
-    }
-
-    private function redirectFor(string $returnTo): string
-    {
-        $facade = $this->createStub(SourceApiFacadeInterface::class);
-        $facade->method('authorizeProviderInContext')->willReturn(new ProviderAuthorizationDto('auth-1', 'org-1', 'github', 'token', 'active'));
-
-        return $this->handler($facade)->handle($this->request($returnTo))->getHeaderLine('Location');
     }
 }

@@ -123,10 +123,6 @@
   type ModalView = "access" | "connect" | null;
 
   let activeModal: ModalView = $state(null);
-  // Set when opened from a source page: preselects the provider and sends the user back there on close.
-  let initialProvider = $state("");
-  let initialProviderInstanceId = $state("");
-  let returnTo = $state("");
   let isSubmitting = $state(false);
   let accessErrors = $state<ValidationErrors>({});
   let accessSaved = $state(0);
@@ -177,42 +173,6 @@
       initial_list_view_mode,
     );
     listViewModeInitialized = true;
-
-    const url = new URL(window.location.href);
-    if (url.searchParams.has("manage_access")) {
-      const requestedReturn = url.searchParams.get("return_to") ?? "";
-      // Mirrors the backend rule: one source page of this organization, optional query.
-      const sourcePrefix = withOrganization("/sources/").replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&",
-      );
-      if (
-        new RegExp(
-          `^${sourcePrefix}[0-9a-fA-F-]{36}(\\?[A-Za-z0-9_=&%.\\-]*)?$`,
-        ).test(requestedReturn)
-      ) {
-        returnTo = requestedReturn;
-      }
-      initialProvider = url.searchParams.get("provider") ?? "";
-      initialProviderInstanceId =
-        url.searchParams.get("provider_instance_id") ?? "";
-      for (const key of [
-        "manage_access",
-        "provider",
-        "provider_instance_id",
-        "return_to",
-      ]) {
-        url.searchParams.delete(key);
-      }
-      window.history.replaceState(
-        window.history.state,
-        "",
-        `${url.pathname}${url.search}${url.hash}`,
-      );
-      if (resolvedCanManage) {
-        activeModal = "access";
-      }
-    }
 
     const savedModalState = sessionStorage.getItem("sources_modal_state");
     if (savedModalState) {
@@ -266,11 +226,6 @@
   async function dismissModal(): Promise<void> {
     if (!activeModal) {
       return; // Escape bubbles through two handlers
-    }
-    if (returnTo) {
-      closeModal();
-      router.visit(returnTo);
-      return;
     }
     const fallbackId =
       activeModal === "access"
@@ -679,9 +634,6 @@
       {organization}
       {isSubmitting}
       {user_oauth_accounts}
-      {initialProvider}
-      {initialProviderInstanceId}
-      {returnTo}
       {connectResult}
       {accessErrors}
       {accessSaved}

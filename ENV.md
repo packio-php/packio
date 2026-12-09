@@ -129,7 +129,7 @@ Enabling IP geolocation sends sign-in IP addresses to ip-geo.info; the admin Set
 
 | Variable | Default | Description |
 |---|---|---|
-| `APP_RELEASE_FILE` | `data/build/release.json` | Generated release metadata file used by the application version payload |
+| `APP_RELEASE_FILE` | `data/build/release.json` | Generated release metadata file used by the application version payload and as the Sentry release |
 | `INERTIA_SSR_ENABLED` | `true` | Enable best-effort Inertia SSR for full-page responses |
 | `INERTIA_SSR_URL` | `http://127.0.0.1:13714/render` | Inertia SSR render endpoint used by the PHP app |
 | `INERTIA_SSR_TIMEOUT` | `1.0` | Maximum SSR render request time in seconds before falling back to CSR |
@@ -167,7 +167,6 @@ origins and CSRF contract tests; do not enable it by adding this header here.
 |---|---|---|
 | `SENTRY_DSN` | `""` | Hosted Sentry project DSN. Empty disables event delivery. |
 | `SENTRY_ENVIRONMENT` | `""` | Sentry environment. Empty falls back to `production` when `APP_PRODUCTION=true`, otherwise `local`. |
-| `SENTRY_RELEASE` | `""` | Release id. Empty uses `data/build/release.json` when present. |
 | `SENTRY_SAMPLE_RATE` | `1.0` | Error event sample rate; `1.0` sends all captured backend errors. |
 | `SENTRY_TRACES_SAMPLE_RATE` | `0.0` | Performance tracing sample rate; disabled by default. |
 | `SENTRY_FLUSH_ON_HTTP_ERROR` | `false` | Flush synchronously after captured HTTP exceptions. |

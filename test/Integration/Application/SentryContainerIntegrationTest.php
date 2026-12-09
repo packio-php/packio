@@ -125,7 +125,6 @@ final class SentryContainerIntegrationTest extends TestCase
             'APP_PRODUCTION=false',
             'SENTRY_DSN=',
             'SENTRY_ENVIRONMENT=',
-            'SENTRY_RELEASE=',
             'SENTRY_SAMPLE_RATE=1.0',
             'SENTRY_TRACES_SAMPLE_RATE=0.0',
             'SENTRY_FLUSH_ON_HTTP_ERROR=false',

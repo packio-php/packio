@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The landing page and the README list self-hosted Forgejo among the source providers, and the generic Git provider is described as HTTPS only.
 - Rotating a webhook secret deletes the webhook at the provider and registers it again with the new secret, for providers with automatic registration (web and REST API). Before, the provider kept signing deliveries with the old secret and they were rejected.
+- The Register webhook button replaces an existing webhook at the provider with one that uses the current secret, and is also shown when the webhook is registered. Before, it reported an existing webhook as registered even when its secret was out of date. The REST `webhook/register` endpoint is unchanged.
 
 ## [0.9.1] - 2026-12-08
 

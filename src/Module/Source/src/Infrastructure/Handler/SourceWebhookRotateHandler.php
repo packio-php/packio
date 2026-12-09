@@ -62,8 +62,8 @@ final readonly class SourceWebhookRotateHandler implements RequestHandlerInterfa
         return match (true) {
             ! $webhookRegistrationResultDto instanceof WebhookRegistrationResultDto  => ['success', 'Webhook secret rotated. Update it in the provider webhook settings.'],
             $webhookRegistrationResultDto->success                                   => ['success', 'Webhook secret rotated and the webhook registered again at the upstream provider.'],
-            'reauthorization_required' === $webhookRegistrationResultDto->authHealth => ['error', 'Webhook secret rotated, but provider authorization is invalid or expired. Reconnect, then rotate the secret again.'],
-            default                                                                  => ['error', 'Webhook secret rotated, but the webhook could not be registered again. Rotate the secret again or update it in the provider webhook settings.'],
+            'reauthorization_required' === $webhookRegistrationResultDto->authHealth => ['error', 'Webhook secret rotated, but provider authorization is invalid or expired. Reconnect, then register the webhook again.'],
+            default                                                                  => ['error', 'Webhook secret rotated, but the webhook could not be registered again. Register the webhook again or update the secret in the provider webhook settings.'],
         };
     }
 }

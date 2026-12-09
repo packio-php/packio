@@ -651,7 +651,7 @@
                 )}
               </p>
             {/if}
-            {#if can_manage_sources && source.supports_auto_registration && !source.webhook_registered}
+            {#if can_manage_sources && source.supports_auto_registration}
               <form
                 method="POST"
                 action={withOrganization(
@@ -669,9 +669,11 @@
                 <Button
                   className="rounded-full px-4 py-2 text-sm"
                   type="submit"
-                  variant="primary"
+                  variant={source.webhook_registered ? "secondary" : "primary"}
                 >
-                  Register webhook at provider
+                  {source.webhook_registered
+                    ? "Register webhook again"
+                    : "Register webhook at provider"}
                 </Button>
               </form>
             {/if}

@@ -87,7 +87,7 @@ final class SourceWebhookHandlerTest extends TestCase
             organizationId: 'org-1',
         ));
         $sourceApiFacade->expects(self::once())->method('supportsWebhookAutoRegistration')->with('github')->willReturn(true);
-        $sourceApiFacade->expects(self::once())->method('tryRegisterWebhook')->with('33333333-3333-4333-8333-333333333333')->willReturn(new WebhookRegistrationResultDto(
+        $sourceApiFacade->expects(self::once())->method('reregisterWebhook')->with('33333333-3333-4333-8333-333333333333')->willReturn(new WebhookRegistrationResultDto(
             success: false,
             externalId: '',
             message: 'Provider authorization is invalid or expired. Please reconnect.',

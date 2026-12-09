@@ -407,7 +407,7 @@ describe("Source details page", () => {
       );
       expect(router.post).not.toHaveBeenCalled();
       expect(
-        screen.getByText(/does not update the webhook at the provider/),
+        screen.getByText(/registers it again with the new secret/),
       ).toBeInTheDocument();
 
       const buttons = screen.getAllByRole("button", { name: "Rotate secret" });

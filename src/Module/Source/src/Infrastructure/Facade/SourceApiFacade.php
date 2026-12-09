@@ -24,6 +24,7 @@ use Packio\Source\Application\Command\AuthorizeProviderCommand;
 use Packio\Source\Application\Command\RegisterSourceCommand;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceProviderInstanceService;
+use Packio\Source\Application\Dto\WebhookRegistrationResult;
 use Packio\Source\Application\Port\OAuthProviderPort;
 use Packio\Source\Application\Provider\SourceProviderLabelResolver;
 use Packio\Source\Application\Query\SourceQueryService;
@@ -575,6 +576,13 @@ final readonly class SourceApiFacade implements SourceApiFacadeInterface
             $this->sourceCommandService->tryRegisterWebhook($id),
             WebhookRegistrationResultDto::class,
         );
+    }
+
+    public function reregisterWebhook(string $id): ?WebhookRegistrationResultDto
+    {
+        $result = $this->sourceCommandService->reregisterWebhook($id);
+
+        return $result instanceof WebhookRegistrationResult ? $this->objectMapper->map($result, WebhookRegistrationResultDto::class) : null;
     }
 
     public function supportsWebhookAutoRegistration(string $provider): bool

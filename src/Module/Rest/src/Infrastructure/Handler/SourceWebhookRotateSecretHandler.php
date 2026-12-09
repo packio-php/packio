@@ -56,6 +56,9 @@ final readonly class SourceWebhookRotateSecretHandler implements RequestHandlerI
             return $this->apiErrorResponseFactory->notFound('Source not found.');
         }
 
+        // Best-effort, like registration at source creation; the response shape stays as it was.
+        $this->sourceApiFacade->reregisterWebhook($rotated->id);
+
         return $this->apiResponseFactory->json([
             'data' => SourceResource::fromDto($rotated),
         ]);

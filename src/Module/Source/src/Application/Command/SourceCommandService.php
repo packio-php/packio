@@ -317,6 +317,19 @@ final readonly class SourceCommandService
         return $this->webhookAutoRegistrationService->register($entity);
     }
 
+    /**
+     * Null when the source is missing or its provider has no automatic registration.
+     */
+    public function reregisterWebhook(string $id): ?WebhookRegistrationResult
+    {
+        $entity = $this->sourceRepository->findById($id);
+        if (! $entity instanceof Source || ! $this->webhookAutoRegistrationService->supports($entity->provider())) {
+            return null;
+        }
+
+        return $this->webhookAutoRegistrationService->reregister($entity);
+    }
+
     public function supportsWebhookAutoRegistration(string $provider): bool
     {
         return $this->webhookAutoRegistrationService->supports($provider);

@@ -961,7 +961,7 @@
     open={rotateConfirmOpen}
     eyebrow="Webhook"
     title="Rotate webhook secret?"
-    description={`Rotating generates a new secret and the old one stops working at once. ${resolvedBranding.name} does not update the webhook at the provider, not even an automatically registered one: replace the secret in the provider webhook settings yourself, otherwise deliveries will be rejected.`}
+    description={`Rotating generates a new secret and the old one stops working at once. For providers with automatic registration, ${resolvedBranding.name} deletes the webhook at the provider and registers it again with the new secret. Otherwise replace the secret in the provider webhook settings yourself, or deliveries will be rejected.`}
     confirmLabel="Rotate secret"
     cancelLabel="Keep current secret"
     confirming={rotating}

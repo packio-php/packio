@@ -1,6 +1,5 @@
 <script lang="ts">
   import { usePage } from "@inertiajs/svelte";
-  import { SvelteURLSearchParams } from "svelte/reactivity";
   import { router } from "@inertiajs/svelte";
 
   import AppShell from "@/Layouts/AppShell.svelte";
@@ -125,14 +124,6 @@
         ? "Source is inactive. Enable it before running a manual re-sync."
         : "",
   );
-  let showManageAccess = $derived(
-    can_manage_sources &&
-      !syncing &&
-      source.last_sync_status === "failed" &&
-      (source.credentials?.auth_health === "reauthorization_required" ||
-        (!source.credentials?.configured && source.visibility === "private")),
-  );
-
   // Poll while a sync job is queued or running; $effect never runs during SSR.
   $effect(() => {
     if (!syncing) {
@@ -194,27 +185,6 @@
 
   const page = usePage<AppPageProps>();
   let backUrl = $derived(safeBackUrl(page.url ?? ""));
-
-  // Opens the access dialog on the list for this source's provider and returns here when done.
-  let manageAccessHref = $derived.by(() => {
-    const detailsPath = withOrganization(`/sources/${source.id}`);
-    const here = page.url ?? "";
-    const params = new SvelteURLSearchParams({ manage_access: "1" });
-    if (source.provider) {
-      params.set("provider", source.provider);
-    }
-    if (source.provider_instance_id) {
-      params.set("provider_instance_id", source.provider_instance_id);
-    }
-    params.set(
-      "return_to",
-      here === detailsPath || here.startsWith(`${detailsPath}?`)
-        ? here
-        : detailsPath,
-    );
-
-    return withOrganization(`/sources?${params}`);
-  });
 
   function maskedSecret(secret: string): string {
     if (!secret) {
@@ -444,18 +414,6 @@
             {source.last_sync_error}
           </p>
         {/if}
-        {#if showManageAccess}
-          <p>
-            <Link class="ui-link-accent font-medium" href={manageAccessHref}>
-              Manage provider access
-            </Link>
-            {#if source.credentials?.auth_failure_reason}
-              <span class="break-words" style="color: var(--flash-error-text);">
-                {source.credentials.auth_failure_reason}
-              </span>
-            {/if}
-          </p>
-        {/if}
         <p>
           {stats.packages_count ?? 0} packages · {stats.releases_count ?? 0} releases
         </p>
@@ -531,12 +489,6 @@
               >
                 Edit settings
               </Button>
-              <Link
-                class="ui-link-accent self-center text-sm font-medium"
-                href={manageAccessHref}
-              >
-                Manage provider access
-              </Link>
             </div>
           {:else}
             <form

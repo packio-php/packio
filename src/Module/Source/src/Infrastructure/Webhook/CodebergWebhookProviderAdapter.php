@@ -24,6 +24,7 @@ final readonly class CodebergWebhookProviderAdapter implements WebhookProviderAd
         private BrandingConfig $brandingConfig,
         private string $provider = 'codeberg',
         private string $label = 'Codeberg',
+        private string $hookType = 'forgejo',
     ) {}
 
     public function provider(): string
@@ -86,7 +87,7 @@ final readonly class CodebergWebhookProviderAdapter implements WebhookProviderAd
     public function createPayload(Source $source, string $webhookUrl, string $secret): array
     {
         return [
-            'type'   => 'forgejo',
+            'type'   => $this->hookType,
             'config' => [
                 'url'          => $webhookUrl,
                 'content_type' => 'json',

@@ -53,6 +53,7 @@ final class OAuthSourceHandlerTest extends TestCase
     private const string PROVIDER_GITHUB             = 'github';
     private const string PROVIDER_CODEBERG           = 'codeberg';
     private const string PROVIDER_GITLAB_SELF_HOSTED = 'gitlab_self_hosted';
+    private const string PROVIDER_GITEA              = 'gitea';
     private const string PROVIDER_FORGEJO            = 'forgejo_self_hosted';
 
     private InertiaNotificationMessenger $inertiaNotificationMessenger;
@@ -91,6 +92,14 @@ final class OAuthSourceHandlerTest extends TestCase
                     'enabled'       => true,
                     'client_id'     => 'codeberg-source-client',
                     'client_secret' => 'codeberg-source-secret',
+                ],
+            ],
+            'gitea'     => [
+                'enabled' => true,
+                'source'  => [
+                    'enabled'       => true,
+                    'client_id'     => 'gitea-source-client',
+                    'client_secret' => 'gitea-source-secret',
                 ],
             ],
         ];
@@ -165,6 +174,39 @@ final class OAuthSourceHandlerTest extends TestCase
                 self::callback(static fn (string $codeChallenge): bool => 1 === preg_match('/^[A-Za-z0-9_-]{43}$/', $codeChallenge)),
             )
             ->willReturn('https://codeberg.org/login/oauth/authorize?scope=repo')
+        ;
+
+        $oAuthSourceRedirectHandler = new OAuthSourceRedirectHandler(
+            $this->oauthApi,
+            $this->oAuthSessionContext,
+            $this->oAuthProviderAvailabilityResolver,
+            $this->sourceApi,
+        );
+
+        $response = $oAuthSourceRedirectHandler->handle($serverRequest);
+
+        self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame(302, $response->getStatusCode());
+        self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', (string) $inMemorySession->get('oauth_pkce_code_verifier', ''));
+    }
+
+    #[Test]
+    public function sourceRedirectAddsPkceChallengeForGitea(): void
+    {
+        $inMemorySession = new InMemorySession();
+        $serverRequest   = $this->buildRequest($inMemorySession)
+            ->withAttribute('provider', self::PROVIDER_GITEA)
+            ->withAttribute('organization', 'my-org')
+        ;
+
+        $this->oauthApi->expects(self::once())
+            ->method('getSourceAuthorizationUrl')
+            ->with(
+                self::PROVIDER_GITEA,
+                self::isString(),
+                self::callback(static fn (string $codeChallenge): bool => 1 === preg_match('/^[A-Za-z0-9_-]{43}$/', $codeChallenge)),
+            )
+            ->willReturn('https://gitea.com/login/oauth/authorize?scope=repo')
         ;
 
         $oAuthSourceRedirectHandler = new OAuthSourceRedirectHandler(
@@ -553,6 +595,48 @@ final class OAuthSourceHandlerTest extends TestCase
             ->method('handleSourceOAuthCallback')
             ->with(self::PROVIDER_CODEBERG, 'test-code', 'user-1', 'my-org', 'stored-verifier')
             ->willReturn(new SourceOAuthAccountDto('soa-1', self::PROVIDER_CODEBERG, 'cb-user', 'cb@example.com'))
+        ;
+
+        $oAuthSourceCallbackHandler = $this->callbackHandler();
+
+        $response = $oAuthSourceCallbackHandler->handle($serverRequest);
+
+        self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame('/organization/my-org/sources?oauth_just_connected=1', $response->getHeaderLine('Location'));
+        self::assertFalse($inMemorySession->has('oauth_pkce_code_verifier'));
+    }
+
+    #[Test]
+    public function sourceCallbackPassesPkceVerifierForGitea(): void
+    {
+        $inMemorySession = new InMemorySession();
+        $rawState        = 'stored-raw-state';
+        $this->oAuthSessionContext->storeState($inMemorySession, $rawState);
+        $this->oAuthSessionContext->storeSourceContext($inMemorySession, 'my-org', false);
+        $this->oAuthSessionContext->storePkceCodeVerifier($inMemorySession, 'stored-verifier');
+
+        $encodedState  = OAuthState::forConnectSource($rawState, 'my-org', self::PROVIDER_GITEA)->encode();
+        $serverRequest = $this->buildRequest($inMemorySession)
+            ->withAttribute('provider', self::PROVIDER_GITEA)
+            ->withQueryParams([
+                'state' => $encodedState,
+                'code'  => 'test-code',
+            ])
+        ;
+
+        $userDto = new UserDto(
+            id: 'user-1',
+            email: 'user@example.com',
+            displayName: 'Test User',
+            roles: ['user'],
+            createdAt: '2025-01-01T00:00:00+00:00',
+        );
+        $serverRequest = $serverRequest->withAttribute(RequestContextAttributes::CURRENT_USER, $userDto);
+
+        $this->sourceApi->expects(self::once())
+            ->method('handleSourceOAuthCallback')
+            ->with(self::PROVIDER_GITEA, 'test-code', 'user-1', 'my-org', 'stored-verifier')
+            ->willReturn(new SourceOAuthAccountDto('soa-1', self::PROVIDER_GITEA, 'cb-user', 'cb@example.com'))
         ;
 
         $oAuthSourceCallbackHandler = $this->callbackHandler();

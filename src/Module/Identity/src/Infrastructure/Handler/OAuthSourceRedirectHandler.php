@@ -97,7 +97,7 @@ final readonly class OAuthSourceRedirectHandler implements RequestHandlerInterfa
         $this->oAuthSessionContext->storeSourceContext($session, $organizationSlug, $popup, $providerInstanceId);
 
         $codeChallenge = null;
-        if (OAuthProvider::Codeberg === $providerEnum || 'forgejo_self_hosted' === $provider) {
+        if ($this->sourceProviderMetadataCatalog->isForgejoCompatible($provider)) {
             $codeVerifier = OAuthPkce::createCodeVerifier();
             $this->oAuthSessionContext->storePkceCodeVerifier($session, $codeVerifier);
             $codeChallenge = OAuthPkce::createCodeChallenge($codeVerifier);

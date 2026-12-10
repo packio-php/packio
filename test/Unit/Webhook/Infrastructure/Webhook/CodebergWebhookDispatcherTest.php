@@ -184,6 +184,53 @@ final class CodebergWebhookDispatcherTest extends TestCase
         );
     }
 
+    #[Test]
+    public function giteaWebhookAcceptsGiteaSignatureHeaderAndRejectsInvalidOne(): void
+    {
+        $payload = json_encode([
+            'repository' => [
+                'html_url' => 'https://gitea.com/owner/repo',
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $source  = new SourceData(id: 'source-01', organizationId: '', provider: 'gitea', url: 'https://gitea.com/owner/repo', active: true, webhookSecret: 'webhook-secret');
+        $headers = [
+            'x-gitea-event'    => 'push',
+            'x-gitea-delivery' => 'delivery-01',
+        ];
+
+        $event = $this->service()->handleWebhook($source, $headers + [
+            'x-gitea-signature' => hash_hmac('sha256', $payload, 'webhook-secret'),
+        ], $payload);
+        self::assertInstanceOf(WebhookEvent::class, $event);
+        self::assertSame('processed', $event->status());
+
+        $this->expectException(InvalidWebhookRequest::class);
+        $this->expectExceptionMessage('Invalid Gitea signature.');
+        $this->service()->handleWebhook($source, $headers + [
+            'x-gitea-signature' => 'invalid',
+        ], $payload);
+    }
+
+    #[Test]
+    public function giteaFullNameFallbackUsesConfiguredCloudBaseUrl(): void
+    {
+        $payload = json_encode([
+            'repository' => [
+                'full_name' => 'owner/repo',
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $source  = new SourceData(id: 'source-01', organizationId: '', provider: 'gitea', url: 'https://gitea.com/owner/repo', active: true, webhookSecret: 'webhook-secret');
+
+        $event = $this->service()->handleWebhook($source, [
+            'x-gitea-event'     => 'push',
+            'x-gitea-delivery'  => 'delivery-01',
+            'x-gitea-signature' => hash_hmac('sha256', $payload, 'webhook-secret'),
+        ], $payload);
+
+        self::assertInstanceOf(WebhookEvent::class, $event);
+        self::assertSame('Sync scheduled for https://gitea.com/owner/repo.', $event->message());
+    }
+
     private function service(): WebhookDispatcher
     {
         return new WebhookDispatcher(
@@ -233,6 +280,7 @@ final class CodebergWebhookDispatcherTest extends TestCase
             new WebhookProviderHandlerRegistry([
                 new CodebergWebhookProviderHandler(new WebhookProviderHandlerConfig('codeberg', ['push', 'create', 'delete'])),
                 new CodebergWebhookProviderHandler(new WebhookProviderHandlerConfig('forgejo_self_hosted', ['push', 'create', 'delete'])),
+                new CodebergWebhookProviderHandler(new WebhookProviderHandlerConfig('gitea', ['push', 'create', 'delete']), 'Gitea', 'https://gitea.com'),
             ]),
         );
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Packio\Source\Application\Service;
 
 use Cake\Chronos\Chronos;
+use Common\Provider\SourceProviderMetadataCatalog;
 use Packio\Source\Application\Port\OAuthProviderPort;
 use Packio\Source\Application\Security\SourceOAuthAccountSecrets;
 use Packio\Source\Domain\Entity\ProviderAuthorization;
@@ -27,6 +28,7 @@ use function hash;
 use function is_array;
 use function sprintf;
 use function str_contains;
+use function str_replace;
 use function substr;
 use function trim;
 
@@ -52,6 +54,7 @@ final readonly class SourceOAuthTokenResolver
         private SourceProviderInstanceRepositoryInterface $sourceProviderInstanceRepository,
         private SourceProviderInstanceOAuthConfig $sourceProviderInstanceOAuthConfig,
         private ?LoggerInterface $logger = null,
+        private SourceProviderMetadataCatalog $sourceProviderMetadataCatalog = new SourceProviderMetadataCatalog(),
     ) {}
 
     /**
@@ -479,12 +482,12 @@ final readonly class SourceOAuthTokenResolver
 
     private function isForgejoFamily(string $provider): bool
     {
-        return 'codeberg' === $provider || 'forgejo_self_hosted' === $provider;
+        return $this->sourceProviderMetadataCatalog->isForgejoCompatible($provider);
     }
 
     private function forgejoLabel(string $provider): string
     {
-        return 'codeberg' === $provider ? 'Codeberg' : 'Forgejo';
+        return str_replace(' Self-Hosted', '', $this->sourceProviderMetadataCatalog->get($provider)->label ?? 'Forgejo');
     }
 
     private function isAlreadyUsedRefreshTokenError(string $provider, Throwable $throwable): bool

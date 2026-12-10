@@ -24,13 +24,15 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
         private CodebergProviderResourceFetcherInterface $codebergProviderResourceFetcher,
         private SourceRegistrationFactory $sourceRegistrationFactory,
         private WebhookSecretGenerator $webhookSecretGenerator,
+        private string $providerKey = 'codeberg',
+        private string $label = 'Codeberg',
     ) {}
 
     public function descriptor(): ProviderDescriptor
     {
         return new ProviderDescriptor(
-            name: 'codeberg',
-            label: 'Codeberg',
+            name: $this->providerKey,
+            label: $this->label,
             supportsAuthorization: true,
             authorizationStrategies: ['oauth2', 'token'],
         );
@@ -64,7 +66,7 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
 
         return $this->sourceRegistrationFactory->registerGitSource(
             organizationId: $organizationId,
-            provider: 'codeberg',
+            provider: $this->providerKey,
             canonicalUrl: $parsed['normalized_url'],
             displayName: $parsed['owner'] . '/' . $parsed['repository'],
             defaultBranch: $defaultRef,

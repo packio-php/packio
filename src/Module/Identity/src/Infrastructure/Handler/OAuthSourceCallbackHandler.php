@@ -75,7 +75,7 @@ final readonly class OAuthSourceCallbackHandler implements RequestHandlerInterfa
         }
 
         $this->oAuthSessionContext->clearState($session);
-        $codeVerifier = OAuthProvider::Codeberg === $providerEnum || 'forgejo_self_hosted' === $provider
+        $codeVerifier = $this->sourceProviderMetadataCatalog->isForgejoCompatible($provider)
             ? $this->oAuthSessionContext->consumePkceCodeVerifier($session)
             : null;
 

@@ -345,10 +345,19 @@
   {@const inactive = mobile
     ? "border: 1px solid var(--panel-border); background-color: var(--surface-muted); color: var(--page-ink);"
     : "color: var(--page-muted);"}
-  {#snippet section(match: string, href: string, label: string)}
+  {#snippet section(
+    match: string,
+    href: string,
+    label: string,
+    special = false,
+  )}
     <Link
-      class={linkClass}
-      style={matchesPath(match) ? active : inactive}
+      class={special ? `${linkClass} font-semibold` : linkClass}
+      style={matchesPath(match)
+        ? active
+        : special
+          ? "border: 1px solid var(--panel-border); background-color: var(--surface-muted); color: var(--page-ink);"
+          : inactive}
       {href}
     >
       {label}
@@ -364,7 +373,7 @@
       {@render section("/tokens", withOrganization("/tokens"), "Tokens")}
     {/if}
     {#if isAdmin}
-      {@render section("/admin", "/admin", "Admin")}
+      {@render section("/admin", "/admin", "Admin", true)}
     {/if}
   {:else}
     <Link

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Composer is updated to 2.11.4, which fixes a security advisory (PKSA-t92s-1vck-jm9n) allowing code execution via script commands in untrusted projects. Packio uses Composer as a library to resolve package metadata and does not run script commands from untrusted projects.
+
 ### Fixed
 
 - Admin jobs show System in the Organization column and on the job page for jobs that belong to no organization, such as sign-in emails and sign-in IP geolocation. Before, they showed the internal scope id `system:identity`.

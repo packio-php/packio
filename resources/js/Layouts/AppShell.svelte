@@ -356,7 +356,7 @@
       style={matchesPath(match)
         ? active
         : special
-          ? "border: 1px solid var(--accent-ink); color: var(--accent-ink);"
+          ? "border: 1px solid var(--panel-border); background-color: var(--surface-muted); color: var(--page-ink);"
           : inactive}
       {href}
     >

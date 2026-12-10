@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The Admin link in the header is highlighted with a border and bold text so it stands out from the other sections.
+- The Admin link in the header is a bold button in the same neutral colors as the Site link in the admin header, so it stands out from the other sections.
 
 ## [0.9.2] - 2026-12-09
 

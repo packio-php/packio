@@ -252,7 +252,9 @@
           name="repository_url"
           placeholder={isGenericGitProvider
             ? "https://codeberg.org/owner/repository.git"
-            : "https://github.com/vendor/package"}
+            : selectedProvider === "gitea"
+              ? "https://gitea.com/owner/repository.git"
+              : "https://github.com/vendor/package"}
           bind:value={selectedRepositoryUrl}
           required
         />

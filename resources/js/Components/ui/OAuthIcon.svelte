@@ -4,6 +4,7 @@
     siBitbucket,
     siCodeberg,
     siForgejo,
+    siGitea,
     siGithub,
     siGitlab,
   } from "simple-icons";
@@ -12,6 +13,7 @@
     bitbucket: siBitbucket,
     codeberg: siCodeberg,
     forgejo: siForgejo,
+    gitea: siGitea,
     github: siGithub,
     gitlab: siGitlab,
   };

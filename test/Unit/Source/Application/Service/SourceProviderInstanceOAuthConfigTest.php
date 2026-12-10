@@ -60,6 +60,33 @@ final class SourceProviderInstanceOAuthConfigTest extends TestCase
     }
 
     #[Test]
+    public function buildsConfigForGiteaSelfHostedInstanceWithoutScopes(): void
+    {
+        $secretEncryptor = $this->createStub(SecretEncryptorInterface::class);
+        $secretEncryptor->method('decrypt')->willReturnMap([['encrypted-client-secret', 'client-secret']]);
+
+        $config   = $this->createConfig($secretEncryptor);
+        $instance = SourceProviderInstance::create(
+            organizationId: 'org-1',
+            providerType: SourceProviderInstance::PROVIDER_GITEA,
+            label: 'Company Gitea',
+            baseUrl: 'https://gitea.company.test/git',
+            clientId: 'client-id',
+            clientSecret: 'encrypted-client-secret',
+            authMode: SourceProviderInstance::AUTH_MODE_OAUTH2,
+        );
+
+        self::assertSame([], $config->scopes($instance));
+        self::assertSame([
+            'base_url'      => 'https://gitea.company.test/git',
+            'client_id'     => 'client-id',
+            'client_secret' => 'client-secret',
+            'redirect_url'  => 'https://packio.test/auth/oauth/gitea_self_hosted/source-callback',
+            'source_scopes' => [],
+        ], $config->forInstance($instance));
+    }
+
+    #[Test]
     public function returnsNullWithoutClientSecret(): void
     {
         $sourceProviderInstanceOAuthConfig = $this->createConfig($this->createStub(SecretEncryptorInterface::class));

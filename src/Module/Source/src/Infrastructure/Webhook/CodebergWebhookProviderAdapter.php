@@ -25,6 +25,7 @@ final readonly class CodebergWebhookProviderAdapter implements WebhookProviderAd
         private string $provider = 'codeberg',
         private string $label = 'Codeberg',
         private string $hookType = 'forgejo',
+        private ?string $cloudBaseUrl = null,
     ) {}
 
     public function provider(): string
@@ -163,9 +164,10 @@ final readonly class CodebergWebhookProviderAdapter implements WebhookProviderAd
 
     private function baseUrl(Source $source): string
     {
-        // Codeberg never trusts providerConfig; self-hosted instances must carry their own base_url.
-        if ('codeberg' === $this->provider) {
-            return self::BASE_URL;
+        // Cloud providers never trust providerConfig; self-hosted instances must carry their own base_url.
+        $cloudBaseUrl = $this->cloudBaseUrl ?? ('codeberg' === $this->provider ? self::BASE_URL : null);
+        if (null !== $cloudBaseUrl) {
+            return rtrim($cloudBaseUrl, '/');
         }
 
         $baseUrl = $source->providerConfig()['base_url'] ?? null;

@@ -26,6 +26,7 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
         private WebhookSecretGenerator $webhookSecretGenerator,
         private string $providerKey = 'codeberg',
         private string $label = 'Codeberg',
+        private string $baseUrl = 'https://codeberg.org',
     ) {}
 
     public function descriptor(): ProviderDescriptor
@@ -44,7 +45,7 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
     public function resources(ProviderAuthorization $providerAuthorization, ?string $accessToken = null): array
     {
         try {
-            return $this->codebergProviderResourceFetcher->fetchResources($accessToken);
+            return $this->codebergProviderResourceFetcher->fetchResources($accessToken, $this->baseUrl, $this->providerKey);
         } catch (ProviderAuthenticationException $exception) {
             if (null !== $providerAuthorization->sourceOAuthAccountId() && '' !== $providerAuthorization->sourceOAuthAccountId()) {
                 throw $exception;
@@ -59,7 +60,7 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
         SourceRegistrationData $sourceRegistrationData,
         ?ProviderAuthorization $providerAuthorization = null
     ): Source {
-        $parsed     = $this->codebergRepositoryUrlParser->parse($sourceRegistrationData->url);
+        $parsed     = $this->codebergRepositoryUrlParser->parse($sourceRegistrationData->url, $this->baseUrl);
         $defaultRef = '' !== trim($sourceRegistrationData->defaultBranch)
             ? trim($sourceRegistrationData->defaultBranch)
             : 'main';
@@ -76,6 +77,7 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
             providerConfig: [
                 'owner'          => $parsed['owner'],
                 'repository'     => $parsed['repository'],
+                'base_url'       => $parsed['base_url'],
                 'webhook_secret' => $this->generateWebhookSecret(),
             ],
         );

@@ -85,6 +85,26 @@ final class ComposerReleaseDateProviderTest extends TestCase
         self::assertSame($composerReleaseDateMap, $map);
     }
 
+    public function testDelegatesGiteaSourcesToResolver(): void
+    {
+        $source = [
+            'provider'   => 'gitea',
+            'owner'      => 'o',
+            'repository' => 'r',
+        ];
+        $composerReleaseDateMap = ComposerReleaseDateMap::fallback('2024-05-03T12:00:00+00:00');
+
+        $resolver = $this->createMock(ComposerReleaseDateResolverInterface::class);
+        $resolver
+            ->expects(self::once())
+            ->method('resolve')
+            ->with($source, 'token')
+            ->willReturn($composerReleaseDateMap)
+        ;
+
+        self::assertSame($composerReleaseDateMap, new ComposerReleaseDateProvider($resolver)->resolve($source, 'token', '2024-05-02T12:00:00+00:00'));
+    }
+
     /**
      * @param array<string, mixed> $source
      */

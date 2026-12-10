@@ -76,12 +76,14 @@ final class SourceFeatureTest extends FeatureTestCase
             'SOURCE_PROVIDER_BITBUCKET_ENABLED'           => $this->envValue('SOURCE_PROVIDER_BITBUCKET_ENABLED'),
             'SOURCE_PROVIDER_GITLAB_SELF_HOSTED_ENABLED'  => $this->envValue('SOURCE_PROVIDER_GITLAB_SELF_HOSTED_ENABLED'),
             'SOURCE_PROVIDER_FORGEJO_SELF_HOSTED_ENABLED' => $this->envValue('SOURCE_PROVIDER_FORGEJO_SELF_HOSTED_ENABLED'),
+            'SOURCE_PROVIDER_GITEA_ENABLED'               => $this->envValue('SOURCE_PROVIDER_GITEA_ENABLED'),
         ];
 
         $this->setEnv('SOURCE_PROVIDER_BITBUCKET_ENABLED', 'true');
         $this->setEnv('SOURCE_PROVIDER_GITLAB_SELF_HOSTED_ENABLED', 'true');
         // The provider config is built in parent::setUp(), so the disabled case is picked by test name.
         $this->setEnv('SOURCE_PROVIDER_FORGEJO_SELF_HOSTED_ENABLED', str_contains($this->name(), 'WhenForgejoIsDisabled') ? 'false' : 'true');
+        $this->setEnv('SOURCE_PROVIDER_GITEA_ENABLED', str_contains($this->name(), 'WhenGiteaIsDisabled') ? 'false' : 'true');
         $this->fakeForgejoResourceFetcher                                        = new FakeForgejoResourceFetcher();
         $this->serviceOverrides[CodebergProviderResourceFetcherInterface::class] = $this->fakeForgejoResourceFetcher;
         $this->fakeArchiveStorageCleanupApiFacade                                = new FakeArchiveStorageCleanupApiFacade();
@@ -1375,6 +1377,72 @@ final class SourceFeatureTest extends FeatureTestCase
     public function itDoesNotOfferForgejoSelfHostedProviderWhenForgejoIsDisabled(): void
     {
         self::assertNotContains('forgejo_self_hosted', $this->sourcesPageProviderKeys());
+    }
+
+    #[Test]
+    public function itConnectsAGiteaSourceByToken(): void
+    {
+        [$owner, $organization]                      = $this->createOrganizationWithOwner();
+        $resource                                    = 'https://gitea.com/team/' . bin2hex(random_bytes(6));
+        $this->fakeForgejoResourceFetcher->resources = [
+            new ProviderResourceData($resource, 'team/package', 'gitea', $resource, 'main'),
+        ];
+
+        /** @var SourceApiFacadeInterface $sources */
+        $sources                  = $this->getService(SourceApiFacadeInterface::class);
+        $providerAuthorizationDto = $sources->authorizeProvider(new ProviderAuthorizationRequestDto('gitea', $organization->id, 'token', [
+            'token' => 'gitea-feature-token',
+        ]));
+
+        $this->logIn($owner->email);
+        $this->get(
+            '/organization/' . $organization->slug . '/sources/authorizations/' . $providerAuthorizationDto->id . '/resources?provider=gitea',
+            [
+                'Accept' => 'application/json',
+            ],
+        )
+            ->assertStatus(200)
+            ->assertJsonPath('resources.0.canonical_url', $resource)
+        ;
+        self::assertSame([['gitea-feature-token', 'https://gitea.com', 'gitea']], $this->fakeForgejoResourceFetcher->calls);
+
+        $this->withCsrf()->post('/organization/' . $organization->slug . '/sources/connect', [
+            'provider'              => 'gitea',
+            'authorization_id'      => $providerAuthorizationDto->id,
+            'resource_urls'         => [$resource],
+            'resource_default_refs' => [
+                $resource => 'main',
+            ],
+            'visibility'            => 'private',
+        ])->assertRedirect('/organization/' . $organization->slug . '/sources');
+
+        /** @var JobRepositoryInterface $jobs */
+        $jobs   = $this->getService(JobRepositoryInterface::class);
+        $queued = $this->findSourceCreateJobsByResource($jobs, $organization->id, $resource);
+        self::assertCount(1, $queued);
+        self::assertSame('gitea', $queued[0]->payload()['provider'] ?? null);
+
+        $jobProcessor = $this->getService(JobProcessor::class);
+        self::assertInstanceOf(JobProcessor::class, $jobProcessor);
+        $jobProcessor->process($queued[0]);
+        self::assertSame(Job::STATUS_COMPLETED, $jobs->findById($queued[0]->getIdentifier()->toString())?->status());
+
+        $source = $this->getService(SourceQueryService::class)->findSourceByUrl($resource, $organization->id);
+        self::assertNotNull($source);
+        self::assertSame('gitea', $source->provider());
+        self::assertSame('https://gitea.com', $source->providerConfig()['base_url'] ?? null);
+    }
+
+    #[Test]
+    public function itOffersGiteaProviderOnTheSourcesPage(): void
+    {
+        self::assertContains('gitea', $this->sourcesPageProviderKeys());
+    }
+
+    #[Test]
+    public function itDoesNotOfferGiteaProviderWhenGiteaIsDisabled(): void
+    {
+        self::assertNotContains('gitea', $this->sourcesPageProviderKeys());
     }
 
     #[Test]

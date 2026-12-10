@@ -290,6 +290,15 @@ return [
                 $container->get(GenericGitSourceProvider::class),
                 $container->get(BitbucketSourceProvider::class),
                 $container->get(CodebergSourceProvider::class),
+                new CodebergSourceProvider(
+                    $container->get(CodebergRepositoryUrlParser::class),
+                    $container->get(CodebergProviderResourceFetcherInterface::class),
+                    $container->get(SourceRegistrationFactory::class),
+                    $container->get(WebhookSecretGenerator::class),
+                    'gitea',
+                    'Gitea',
+                    'https://gitea.com',
+                ),
             ], $container->get(SourceProviderAvailabilityResolver::class)),
 
             // --- Source Providers ---

@@ -20,6 +20,8 @@ final class SourcePublicationSynchronizerRegistryTest extends IntegrationTestCas
             self::assertSame($provider, $registry->forProvider($provider)->provider());
         }
 
+        self::assertSame('gitea', $registry->forProvider('gitea')->provider());
+
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Publication synchronizer for provider "svn" is not registered.');
 

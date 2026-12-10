@@ -22,6 +22,8 @@ final class SourcePublicationSynchronizerRegistryFactory implements FactoryInter
 {
     public const string FORGEJO_SELF_HOSTED_ADAPTER = 'publication.adapter.forgejo_self_hosted';
 
+    public const string GITEA_ADAPTER = 'publication.adapter.gitea';
+
     /** @param null|array<string, mixed> $options */
     public function __invoke(
         ContainerInterface $container,
@@ -43,6 +45,7 @@ final class SourcePublicationSynchronizerRegistryFactory implements FactoryInter
                 BitbucketPublicationAdapter::class,
                 CodebergPublicationAdapter::class,
                 self::FORGEJO_SELF_HOSTED_ADAPTER,
+                self::GITEA_ADAPTER,
             ],
         ));
     }

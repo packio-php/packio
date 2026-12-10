@@ -44,6 +44,22 @@ final class DistArchiveFetcherTest extends TestCase
     }
 
     #[Test]
+    public function giteaDownloadsFromSourceBaseUrl(): void
+    {
+        $urls = $this->fetchUrls('gitea', 'https://gitea.com');
+
+        self::assertSame(['https://gitea.com/api/v1/repos/vendor/package/archive/v1.0.0.zip'], $urls);
+    }
+
+    #[Test]
+    public function giteaRejectsEmptyBaseUrl(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        $this->fetchUrls('gitea', '');
+    }
+
+    #[Test]
     public function codebergIgnoresBaseUrlAndStaysOnCodebergOrg(): void
     {
         $urls = $this->fetchUrls('codeberg', 'https://evil.example.test');

@@ -34,6 +34,6 @@ final readonly class ComposerReleaseDateProvider implements ComposerReleaseDateP
     private function shouldUseFallback(array $source): bool
     {
         // Composer bypasses OutboundUrlPolicy, so only fixed public hosts are allowed.
-        return ! in_array($source['provider'] ?? '', ['github', 'gitlab', 'bitbucket', 'codeberg'], true);
+        return ! in_array($source['provider'] ?? '', ['github', 'gitlab', 'bitbucket', 'codeberg', 'gitea'], true);
     }
 }

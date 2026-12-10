@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-10
+
 ### Security
 
 - Composer is updated to 2.11.4, which fixes a security advisory (PKSA-t92s-1vck-jm9n) allowing code execution via script commands in untrusted projects. Packio uses Composer as a library to resolve package metadata and does not run script commands from untrusted projects.

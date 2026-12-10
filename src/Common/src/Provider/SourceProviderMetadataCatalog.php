@@ -45,12 +45,27 @@ final readonly class SourceProviderMetadataCatalog
                 key: 'codeberg',
                 label: 'Codeberg',
                 oauthProvider: 'codeberg',
+                forgejoCompatible: true,
             ),
             new SourceProviderMetadata(
                 key: 'forgejo_self_hosted',
                 label: 'Forgejo Self-Hosted',
                 oauthProvider: 'codeberg',
                 supportsSelfHostedInstances: true,
+                forgejoCompatible: true,
+            ),
+            new SourceProviderMetadata(
+                key: 'gitea',
+                label: 'Gitea',
+                oauthProvider: 'gitea',
+                forgejoCompatible: true,
+            ),
+            new SourceProviderMetadata(
+                key: 'gitea_self_hosted',
+                label: 'Gitea Self-Hosted',
+                oauthProvider: 'gitea',
+                supportsSelfHostedInstances: true,
+                forgejoCompatible: true,
             ),
         ];
     }
@@ -63,6 +78,11 @@ final readonly class SourceProviderMetadataCatalog
     public function isSelfHosted(string $key): bool
     {
         return true === $this->get($key)?->supportsSelfHostedInstances;
+    }
+
+    public function isForgejoCompatible(string $key): bool
+    {
+        return true === $this->get($key)?->forgejoCompatible;
     }
 
     /**

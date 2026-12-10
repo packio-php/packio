@@ -126,8 +126,10 @@ final class RuntimeSettingCatalogTest extends TestCase
                 'oauth.gitlab.source.enabled',
                 'oauth.bitbucket.source.enabled',
                 'oauth.codeberg.source.enabled',
+                'oauth.gitea.source.enabled',
                 'oauth.gitlab_self_hosted.source.enabled',
                 'oauth.forgejo_self_hosted.source.enabled',
+                'oauth.gitea_self_hosted.source.enabled',
             ],
             array_column($this->definitionsByGroup($runtimeSettingCatalog, 'source_oauth'), 'key'),
         );
@@ -142,6 +144,27 @@ final class RuntimeSettingCatalogTest extends TestCase
         self::assertSame('forgejo_self_hosted', $forgejo->providerKey);
         self::assertSame('oauth.forgejo.self_hosted.source.enabled', $forgejo->configPath);
         self::assertTrue($runtimeSettingCatalog->has('source.providers.forgejo_self_hosted.enabled'));
+    }
+
+    #[Test]
+    public function giteaRuntimeSettingsAreDefined(): void
+    {
+        $runtimeSettingCatalog = new RuntimeSettingCatalog(new SourceProviderMetadataCatalog());
+
+        foreach ([
+            'source.providers.gitea.enabled',
+            'source.providers.gitea_self_hosted.enabled',
+            'oauth.gitea.enabled',
+            'oauth.gitea.source.enabled',
+            'oauth.gitea_self_hosted.source.enabled',
+        ] as $key) {
+            self::assertTrue($runtimeSettingCatalog->has($key), $key);
+        }
+
+        $selfHosted = $runtimeSettingCatalog->definition('oauth.gitea_self_hosted.source.enabled');
+
+        self::assertSame('gitea_self_hosted', $selfHosted->providerKey);
+        self::assertSame('oauth.gitea.self_hosted.source.enabled', $selfHosted->configPath);
     }
 
     /**

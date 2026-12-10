@@ -30,16 +30,21 @@ final class RuntimeSettingsCatalogSeed implements SeedInterface
         'source.providers.bitbucket.enabled',
         'source.providers.codeberg.enabled',
         'source.providers.forgejo_self_hosted.enabled',
+        'source.providers.gitea.enabled',
+        'source.providers.gitea_self_hosted.enabled',
         'oauth.github.enabled',
         'oauth.gitlab.enabled',
         'oauth.bitbucket.enabled',
         'oauth.codeberg.enabled',
+        'oauth.gitea.enabled',
         'oauth.github.source.enabled',
         'oauth.gitlab.source.enabled',
         'oauth.bitbucket.source.enabled',
         'oauth.codeberg.source.enabled',
+        'oauth.gitea.source.enabled',
         'oauth.gitlab_self_hosted.source.enabled',
         'oauth.forgejo_self_hosted.source.enabled',
+        'oauth.gitea_self_hosted.source.enabled',
     ];
 
     private DatabaseInterface $database;

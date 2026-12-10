@@ -38,6 +38,7 @@ final readonly class OAuthClientFactory
             OAuthProvider::Gitlab    => $this->gitLabOAuthClient,
             OAuthProvider::Bitbucket => $this->bitbucketOAuthClient,
             OAuthProvider::Codeberg  => $this->codebergOAuthClient,
+            OAuthProvider::Gitea     => throw new RuntimeException('Gitea login OAuth client is not wired yet.'),
         };
     }
 
@@ -50,6 +51,7 @@ final readonly class OAuthClientFactory
             OAuthProvider::Gitlab    => new GitLabOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
             OAuthProvider::Bitbucket => new BitbucketOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
             OAuthProvider::Codeberg  => new CodebergOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
+            OAuthProvider::Gitea     => new CodebergOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
         };
     }
 

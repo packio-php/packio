@@ -56,6 +56,8 @@ final class OAuthSourceHandlerTest extends TestCase
     private const string PROVIDER_GITEA              = 'gitea';
     private const string PROVIDER_FORGEJO            = 'forgejo_self_hosted';
 
+    private const string PROVIDER_GITEA_SELF_HOSTED  = 'gitea_self_hosted';
+
     private InertiaNotificationMessenger $inertiaNotificationMessenger;
     private MockObject&OAuthApiFacadeInterface $oauthApi;
     private OAuthSessionContext $oAuthSessionContext;
@@ -106,7 +108,7 @@ final class OAuthSourceHandlerTest extends TestCase
         $projectSettings = $this->createMock(ProjectSettingsApiFacadeInterface::class);
         $projectSettings
             ->method('booleanValue')
-            ->willReturnCallback(static fn (string $key, bool $fallback): bool => in_array($key, ['oauth.gitlab_self_hosted.source.enabled', 'oauth.forgejo_self_hosted.source.enabled'], true) ? true : $fallback)
+            ->willReturnCallback(static fn (string $key, bool $fallback): bool => in_array($key, ['oauth.gitlab_self_hosted.source.enabled', 'oauth.forgejo_self_hosted.source.enabled', 'oauth.gitea_self_hosted.source.enabled'], true) ? true : $fallback)
         ;
         $this->oAuthProviderAvailabilityResolver = new OAuthProviderAvailabilityResolver($config, new SourceProviderMetadataCatalog(), $projectSettings);
     }
@@ -1023,6 +1025,67 @@ final class OAuthSourceHandlerTest extends TestCase
         self::assertFalse($inMemorySession->has('oauth_pkce_code_verifier'));
     }
 
+    #[Test]
+    public function giteaSelfHostedReturns404OnRedirectAndCallbackWhenSourceConnectDisabled(): void
+    {
+        $this->oAuthProviderAvailabilityResolver = $this->resolverWithDisabledSelfHosted();
+        $this->sourceApi->method('sourceProviderInstances')->willReturn([$this->forgejoInstance(self::PROVIDER_GITEA_SELF_HOSTED)]);
+        $this->sourceApi->expects(self::never())->method('sourceProviderInstanceAuthorizationUrl');
+        $this->sourceApi->expects(self::never())->method('handleSourceProviderInstanceOAuthCallback');
+
+        $redirect = $this->redirectHandler()->handle($this->forgejoRedirectRequest(new InMemorySession(), self::PROVIDER_GITEA_SELF_HOSTED));
+        $callback = $this->callbackHandler()->handle($this->forgejoCallbackRequest(new InMemorySession(), self::PROVIDER_GITEA_SELF_HOSTED));
+
+        self::assertInstanceOf(JsonResponse::class, $redirect);
+        self::assertSame(404, $redirect->getStatusCode());
+        self::assertInstanceOf(JsonResponse::class, $callback);
+        self::assertSame(404, $callback->getStatusCode());
+    }
+
+    #[Test]
+    public function giteaSelfHostedRedirectAndCallbackUseInstanceWithPkce(): void
+    {
+        $inMemorySession = new InMemorySession();
+        $codeChallenge   = null;
+        $this->sourceApi->method('sourceProviderInstances')->willReturn([$this->forgejoInstance(self::PROVIDER_GITEA_SELF_HOSTED)]);
+        $this->sourceApi->expects(self::once())
+            ->method('sourceProviderInstanceAuthorizationUrl')
+            ->with(
+                'my-org',
+                self::PROVIDER_GITEA_SELF_HOSTED,
+                'instance-1',
+                self::isString(),
+                self::callback(static function(?string $challenge) use (&$codeChallenge): bool {
+                    $codeChallenge = $challenge;
+
+                    return null !== $challenge && '' !== $challenge;
+                }),
+            )
+            ->willReturn('https://git.company.test/login/oauth/authorize')
+        ;
+
+        $redirect = $this->redirectHandler()->handle($this->forgejoRedirectRequest($inMemorySession, self::PROVIDER_GITEA_SELF_HOSTED));
+
+        self::assertInstanceOf(RedirectResponse::class, $redirect);
+        self::assertSame('https://git.company.test/login/oauth/authorize', $redirect->getHeaderLine('Location'));
+        $codeVerifier = $this->oAuthSessionContext->consumePkceCodeVerifier($inMemorySession);
+        self::assertIsString($codeVerifier);
+        self::assertSame(OAuthPkce::createCodeChallenge($codeVerifier), $codeChallenge);
+
+        $callbackSession = new InMemorySession();
+        $this->oAuthSessionContext->storePkceCodeVerifier($callbackSession, 'stored-verifier');
+        $this->sourceApi->expects(self::once())
+            ->method('handleSourceProviderInstanceOAuthCallback')
+            ->with(self::PROVIDER_GITEA_SELF_HOSTED, 'test-code', 'user-1', 'my-org', 'instance-1', 'stored-verifier')
+            ->willReturn(new SourceOAuthAccountDto('soa-1', self::PROVIDER_GITEA_SELF_HOSTED, 'gitea-user', 'gitea@example.com'))
+        ;
+
+        $callback = $this->callbackHandler()->handle($this->forgejoCallbackRequest($callbackSession, self::PROVIDER_GITEA_SELF_HOSTED));
+
+        self::assertInstanceOf(RedirectResponse::class, $callback);
+        self::assertSame('/organization/my-org/sources?oauth_just_connected=1', $callback->getHeaderLine('Location'));
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     private function redirectHandler(): OAuthSourceRedirectHandler
@@ -1043,12 +1106,12 @@ final class OAuthSourceHandlerTest extends TestCase
         return new OAuthProviderAvailabilityResolver([], new SourceProviderMetadataCatalog(), $projectSettings);
     }
 
-    private function forgejoInstance(): SourceProviderInstanceDto
+    private function forgejoInstance(string $provider = self::PROVIDER_FORGEJO): SourceProviderInstanceDto
     {
         return new SourceProviderInstanceDto(
             id: 'instance-1',
             organizationId: 'org-1',
-            providerType: self::PROVIDER_FORGEJO,
+            providerType: $provider,
             label: 'Company Forgejo',
             baseUrl: 'https://git.company.test',
             clientId: 'client-id',
@@ -1058,10 +1121,10 @@ final class OAuthSourceHandlerTest extends TestCase
         );
     }
 
-    private function forgejoRedirectRequest(InMemorySession $inMemorySession): ServerRequest
+    private function forgejoRedirectRequest(InMemorySession $inMemorySession, string $provider = self::PROVIDER_FORGEJO): ServerRequest
     {
         return $this->buildRequest($inMemorySession)
-            ->withAttribute('provider', self::PROVIDER_FORGEJO)
+            ->withAttribute('provider', $provider)
             ->withAttribute('organization', 'my-org')
             ->withAttribute(RequestContextAttributes::CURRENT_ORGANIZATION, new OrganizationDto(
                 id: 'org-1',
@@ -1076,16 +1139,16 @@ final class OAuthSourceHandlerTest extends TestCase
         ;
     }
 
-    private function forgejoCallbackRequest(InMemorySession $inMemorySession): ServerRequest
+    private function forgejoCallbackRequest(InMemorySession $inMemorySession, string $provider = self::PROVIDER_FORGEJO): ServerRequest
     {
         $rawState = 'stored-raw-state';
         $this->oAuthSessionContext->storeState($inMemorySession, $rawState);
         $this->oAuthSessionContext->storeSourceContext($inMemorySession, 'my-org', false, 'instance-1');
 
         return $this->buildRequest($inMemorySession)
-            ->withAttribute('provider', self::PROVIDER_FORGEJO)
+            ->withAttribute('provider', $provider)
             ->withQueryParams([
-                'state' => OAuthState::forConnectSource($rawState, 'my-org', self::PROVIDER_FORGEJO)->encode(),
+                'state' => OAuthState::forConnectSource($rawState, 'my-org', $provider)->encode(),
                 'code'  => 'test-code',
             ])
             ->withAttribute(RequestContextAttributes::CURRENT_USER, new UserDto(

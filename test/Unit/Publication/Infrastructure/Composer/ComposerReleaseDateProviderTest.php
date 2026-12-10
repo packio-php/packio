@@ -141,6 +141,13 @@ final class ComposerReleaseDateProviderTest extends TestCase
             ],
         ]];
 
+        yield 'gitea self hosted' => [[
+            'provider'       => 'gitea_self_hosted',
+            'providerConfig' => [
+                'base_url' => 'https://gitea.example.test',
+            ],
+        ]];
+
         yield 'generic git root composer.json' => [[
             'provider'       => 'generic_git',
             'providerConfig' => [

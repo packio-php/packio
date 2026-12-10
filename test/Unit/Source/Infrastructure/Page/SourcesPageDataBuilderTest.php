@@ -794,6 +794,52 @@ final class SourcesPageDataBuilderTest extends TestCase
         self::assertFalse($providers[2]['supports_self_hosted_instances']);
     }
 
+    public function testGiteaSelfHostedProviderWithInstanceIsAvailableWhenEnabled(): void
+    {
+        $projectSettings = $this->createStub(ProjectSettingsApiFacadeInterface::class);
+        $projectSettings
+            ->method('booleanValue')
+            ->willReturnCallback(static fn (string $key, bool $fallback): bool => 'oauth.gitea_self_hosted.source.enabled' === $key ? true : $fallback)
+        ;
+        $this->oAuthProviderAvailabilityResolver = new OAuthProviderAvailabilityResolver([], new SourceProviderMetadataCatalog(), $projectSettings);
+
+        $this->sourceApiFacade->method('sourcesForOrganization')->willReturn([]);
+        $this->sourceApiFacade->method('providerAuthorizations')->willReturn([]);
+        $this->sourceApiFacade
+            ->method('sourceProviderInstances')
+            ->willReturn([
+                new SourceProviderInstanceDto(
+                    id: 'gitea-instance',
+                    organizationId: self::ORG_ID,
+                    providerType: 'gitea_self_hosted',
+                    label: 'Company Gitea',
+                    baseUrl: 'https://gitea.company.test',
+                    clientId: 'client-id',
+                    hasClientSecret: true,
+                    authMode: 'oauth2',
+                    status: 'active',
+                ),
+            ])
+        ;
+        $this->sourceApiFacade
+            ->method('availableProviders')
+            ->willReturn([
+                new SourceProviderDto(key: 'gitea_self_hosted', name: 'Gitea Self-Hosted', description: ''),
+            ])
+        ;
+        $this->webhookApiFacade->method('recentEventsForSources')->willReturn([]);
+
+        $result    = $this->createBuilder()->build($this->createOrganization(), $this->createOwnerMembership());
+        $providers = $result['providers'];
+
+        self::assertSame('gitea_self_hosted', $providers[0]['key']);
+        self::assertSame('gitea_self_hosted', $providers[0]['oauth_provider']);
+        self::assertTrue($providers[0]['oauth_available']);
+        self::assertTrue($providers[0]['oauth_enabled']);
+        self::assertTrue($providers[0]['supports_self_hosted_instances']);
+        self::assertSame('Company Gitea', $result['source_provider_instances'][0]['label']);
+    }
+
     /**
      * @return list<SourceDto>
      */

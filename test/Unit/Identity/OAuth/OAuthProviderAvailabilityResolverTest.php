@@ -346,6 +346,33 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
     }
 
     #[Test]
+    public function giteaSelfHostedSourceConnectUsesGiteaConfigAndItsRuntimeKey(): void
+    {
+        $config                         = self::DEFAULT_CONFIG;
+        $config['gitea']['self_hosted'] = [
+            'source' => [
+                'enabled' => true,
+            ],
+        ];
+
+        self::assertTrue($this->resolver($config)->selfHostedSourceConnectEnabled('gitea_self_hosted'));
+        self::assertFalse($this->resolver($config)->selfHostedSourceConnectEnabled('forgejo_self_hosted'));
+        self::assertFalse($this->resolver(self::DEFAULT_CONFIG)->selfHostedSourceConnectEnabled('gitea_self_hosted'));
+        self::assertTrue($this->resolver($config)->selfHostedSourceInstanceAvailable('gitea_self_hosted', true, true, true, true));
+        self::assertFalse($this->resolver(self::DEFAULT_CONFIG)->selfHostedSourceInstanceAvailable('gitea_self_hosted', true, true, true, true));
+
+        $settings = $this->createStub(ProjectSettingsApiFacadeInterface::class);
+        $settings->method('booleanValue')
+            ->willReturnCallback(static fn (string $key, bool $fallback): bool => match ($key) {
+                'oauth.gitea_self_hosted.source.enabled' => false,
+                default                                  => $fallback,
+            })
+        ;
+
+        self::assertFalse($this->resolver($config, $settings)->selfHostedSourceConnectEnabled('gitea_self_hosted'));
+    }
+
+    #[Test]
     public function selfHostedSourceInstanceAvailableRequiresEnabledFlagForThatProvider(): void
     {
         $config                           = self::DEFAULT_CONFIG;

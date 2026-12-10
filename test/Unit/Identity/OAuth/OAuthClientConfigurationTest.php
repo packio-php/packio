@@ -355,6 +355,27 @@ final class OAuthClientConfigurationTest extends TestCase
     }
 
     #[Test]
+    public function giteaProviderInstanceClientBuildsPkceUrlFromInstanceBaseUrl(): void
+    {
+        $oAuthClient = $this->factory([])->getProviderInstanceClient('gitea_self_hosted', [
+            'client_id'     => 'gitea-instance-client',
+            'client_secret' => 'gitea-instance-secret',
+            'redirect_url'  => 'https://app.test/auth/oauth/gitea_self_hosted/source-callback',
+            'base_url'      => 'https://gitea.example.test/git',
+        ]);
+        self::assertInstanceOf(CodebergOAuthClient::class, $oAuthClient);
+
+        $authorizationUrl = $oAuthClient->getAuthorizationUrlForScopesWithPkce('state', [], 'code-challenge');
+        parse_str((string) parse_url($authorizationUrl, PHP_URL_QUERY), $query);
+
+        self::assertStringStartsWith('https://gitea.example.test/git/login/oauth/authorize?', $authorizationUrl);
+        self::assertSame('gitea-instance-client', $query['client_id'] ?? null);
+        self::assertSame('https://app.test/auth/oauth/gitea_self_hosted/source-callback', $query['redirect_uri'] ?? null);
+        self::assertSame('code-challenge', $query['code_challenge'] ?? null);
+        self::assertSame('S256', $query['code_challenge_method'] ?? null);
+    }
+
+    #[Test]
     public function factoryExchangesSourceCodeWithSourceClientAndRedirectUri(): void
     {
         $history = [];

@@ -131,6 +131,7 @@ use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Organization\Api\Policy\OrganizationPolicy;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Packio\Worker\Api\JobApiFacadeInterface;
+use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Sirix\Cycle\Factory\RepositoryFactory;
@@ -214,6 +215,13 @@ return [
             GitLabOAuthClient::class                                => ConfigAbstractFactory::class,
             BitbucketOAuthClient::class                             => ConfigAbstractFactory::class,
             CodebergOAuthClient::class                              => ConfigAbstractFactory::class,
+            OAuthClientFactory::GITEA_CLIENT                        => static fn (ContainerInterface $container): CodebergOAuthClient => new CodebergOAuthClient(
+                $container->get(BrandingConfig::class),
+                $container->get('config.oauth.gitea'),
+                $container->get(OAuthHttpClient::class),
+                $container->get(OAuthScopeResolver::class),
+                $container->get(OAuthTokenResponseMapper::class),
+            ),
             OAuthProviderAvailabilityResolver::class                => ConfigAbstractFactory::class,
             OAuthSessionContext::class                              => ConfigAbstractFactory::class,
 
@@ -357,6 +365,7 @@ return [
             GitLabOAuthClient::class,
             BitbucketOAuthClient::class,
             CodebergOAuthClient::class,
+            OAuthClientFactory::GITEA_CLIENT,
             BrandingConfig::class,
             OAuthClientConfigResolver::class,
             OAuthHttpClient::class,

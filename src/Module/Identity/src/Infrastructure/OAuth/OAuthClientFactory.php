@@ -19,11 +19,14 @@ use RuntimeException;
 
 final readonly class OAuthClientFactory
 {
+    public const string GITEA_CLIENT = 'identity.oauth.client.gitea';
+
     public function __construct(
         private GitHubOAuthClient $gitHubOAuthClient,
         private GitLabOAuthClient $gitLabOAuthClient,
         private BitbucketOAuthClient $bitbucketOAuthClient,
         private CodebergOAuthClient $codebergOAuthClient,
+        private CodebergOAuthClient $giteaOAuthClient,
         private BrandingConfig $brandingConfig,
         private OAuthClientConfigResolver $oauthClientConfigResolver,
         private OAuthHttpClient $oAuthHttpClient,
@@ -38,7 +41,7 @@ final readonly class OAuthClientFactory
             OAuthProvider::Gitlab    => $this->gitLabOAuthClient,
             OAuthProvider::Bitbucket => $this->bitbucketOAuthClient,
             OAuthProvider::Codeberg  => $this->codebergOAuthClient,
-            OAuthProvider::Gitea     => throw new RuntimeException('Gitea login OAuth client is not wired yet.'),
+            OAuthProvider::Gitea     => $this->giteaOAuthClient,
         };
     }
 
@@ -64,11 +67,12 @@ final readonly class OAuthClientFactory
         array $additionalScopes = [],
         ?string $codeChallenge = null
     ): string {
-        if (OAuthProvider::Codeberg === $oAuthProvider && null !== $codeChallenge) {
-            return $this->codebergOAuthClient->getAuthorizationUrlWithPkce($state, $codeChallenge, $additionalScopes);
+        $oAuthClient = $this->getClient($oAuthProvider);
+        if ($oAuthClient instanceof CodebergOAuthClient && null !== $codeChallenge) {
+            return $oAuthClient->getAuthorizationUrlWithPkce($state, $codeChallenge, $additionalScopes);
         }
 
-        return $this->getClient($oAuthProvider)->getAuthorizationUrl($state, $additionalScopes);
+        return $oAuthClient->getAuthorizationUrl($state, $additionalScopes);
     }
 
     public function getSourceAuthorizationUrl(OAuthProvider $oAuthProvider, string $state, ?string $codeChallenge = null): string
@@ -76,11 +80,7 @@ final readonly class OAuthClientFactory
         $oAuthClient = $this->getSourceClient($oAuthProvider);
         $scopes      = $this->getSourceScopes($oAuthProvider);
 
-        if (OAuthProvider::Codeberg === $oAuthProvider && null !== $codeChallenge) {
-            if (! $oAuthClient instanceof CodebergOAuthClient) {
-                throw new RuntimeException('Codeberg OAuth client is not available.');
-            }
-
+        if ($oAuthClient instanceof CodebergOAuthClient && null !== $codeChallenge) {
             return $oAuthClient->getAuthorizationUrlForScopesWithPkce($state, $scopes, $codeChallenge);
         }
 

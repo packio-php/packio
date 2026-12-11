@@ -28,6 +28,8 @@ final class WebhookProviderHandlerRegistryFactory
             new BitbucketWebhookProviderHandler($webhookProviderHandlerConfigCatalog->bitbucket()),
             new CodebergWebhookProviderHandler($webhookProviderHandlerConfigCatalog->codeberg()),
             new CodebergWebhookProviderHandler($webhookProviderHandlerConfigCatalog->forgejoSelfHosted()),
+            new CodebergWebhookProviderHandler($webhookProviderHandlerConfigCatalog->gitea(), 'Gitea', 'https://gitea.com'),
+            new CodebergWebhookProviderHandler($webhookProviderHandlerConfigCatalog->giteaSelfHosted(), 'Gitea'),
             new GitlabWebhookProviderHandler($webhookProviderHandlerConfigCatalog->gitlab()),
             new GitlabWebhookProviderHandler($webhookProviderHandlerConfigCatalog->gitlabSelfHosted()),
         ]);

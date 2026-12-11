@@ -354,6 +354,19 @@ return [
                         'forgejo_self_hosted',
                         'Forgejo',
                     )),
+                    $factory->create(new CodebergWebhookProviderAdapter(
+                        $container->get(BrandingConfig::class),
+                        'gitea',
+                        'Gitea',
+                        'gitea',
+                        'https://gitea.com',
+                    )),
+                    $factory->create(new CodebergWebhookProviderAdapter(
+                        $container->get(BrandingConfig::class),
+                        'gitea_self_hosted',
+                        'Gitea',
+                        'gitea',
+                    )),
                 ]);
             },
 

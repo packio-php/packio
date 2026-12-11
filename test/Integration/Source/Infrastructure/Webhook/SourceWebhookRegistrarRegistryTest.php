@@ -15,7 +15,7 @@ final class SourceWebhookRegistrarRegistryTest extends IntegrationTestCase
     {
         $registry = $this->container->get(WebhookRegistrarRegistryInterface::class);
 
-        foreach (['github', 'gitlab', 'gitlab_self_hosted', 'bitbucket', 'codeberg', 'forgejo_self_hosted'] as $provider) {
+        foreach (['github', 'gitlab', 'gitlab_self_hosted', 'bitbucket', 'codeberg', 'forgejo_self_hosted', 'gitea', 'gitea_self_hosted'] as $provider) {
             self::assertTrue($registry->hasProvider($provider), $provider);
             self::assertSame($provider, $registry->forProvider($provider)?->provider());
         }

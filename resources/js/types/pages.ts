@@ -40,7 +40,7 @@ export interface OAuthEmailPageProps extends AppPageProps {
   old?: {
     email?: string;
   };
-  provider?: "github" | "gitlab" | "bitbucket" | "codeberg";
+  provider?: "github" | "gitlab" | "bitbucket" | "codeberg" | "gitea";
   provider_label?: string;
   provider_username?: string | null;
   turnstile?: {

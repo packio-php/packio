@@ -378,10 +378,10 @@ Self-hosted source OAuth is controlled per provider by the runtime setting
 `oauth.gitlab_self_hosted.source.enabled` or
 `oauth.forgejo_self_hosted.source.enabled` or
 `oauth.gitea_self_hosted.source.enabled`. They fall back to the config keys
-`oauth.gitlab.self_hosted.source.enabled` (`OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED`)
-and `oauth.forgejo.self_hosted.source.enabled`
-(`OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED`), and `oauth.gitea.self_hosted.source.enabled`
-(`OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED`). Source OAuth also requires an active
+`oauth.gitlab.self_hosted.source.enabled` (`OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED`),
+`oauth.forgejo.self_hosted.source.enabled` (`OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED`)
+and `oauth.gitea.self_hosted.source.enabled` (`OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED`).
+Source OAuth also requires an active
 organization provider instance with OAuth-capable auth mode and configured
 instance credentials.
 

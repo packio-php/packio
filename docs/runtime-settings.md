@@ -76,7 +76,7 @@ Source OAuth availability is independent from login OAuth availability. Disablin
 
 Self-hosted source OAuth (GitLab, Forgejo and Gitea) additionally requires:
 
-- `oauth.gitlab_self_hosted.source.enabled` `oauth.forgejo_self_hosted.source.enabled` or `oauth.gitea_self_hosted.source.enabled` evaluates to enabled for that provider;
+- `oauth.gitlab_self_hosted.source.enabled`, `oauth.forgejo_self_hosted.source.enabled` or `oauth.gitea_self_hosted.source.enabled` evaluates to enabled for that provider;
 - inherited values fall back to `OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED`, `OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED` or `OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED`;
 - an active organization `SourceProviderInstance`;
 - an OAuth-capable auth mode;

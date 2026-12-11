@@ -87,6 +87,19 @@ final class OAuthResolutionServicesTest extends TestCase
     }
 
     #[Test]
+    public function giteaAccountOwnedByAnotherUserIsNeverModified(): void
+    {
+        $accounts = $this->createMock(UserOAuthAccountRepositoryInterface::class);
+        $accounts->expects(self::once())->method('findByProviderAndProviderUserId')->with(OAuthProvider::Gitea, '123')->willReturn(UserOAuthAccount::register('user', OAuthProvider::Gitea, '123', null, null));
+        $accounts->expects(self::never())->method('save');
+        new OAuthAccountLinker($accounts)->persistOAuthAccount(
+            'other-user',
+            new OAuthUserData('123', null, null, null, null),
+            OAuthProvider::Gitea,
+        );
+    }
+
+    #[Test]
     public function updatingLinkClearsStaleScopes(): void
     {
         $account  = $this->account();

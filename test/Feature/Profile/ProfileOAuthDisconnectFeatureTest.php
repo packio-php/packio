@@ -9,6 +9,8 @@ use Packio\Identity\Application\Command\IdentityCommandService;
 use Packio\Identity\Domain\Entity\UserOAuthAccount;
 use Packio\Identity\Domain\Repository\UserOAuthAccountRepositoryInterface;
 use Packio\Identity\Domain\ValueObject\OAuthProvider;
+use Packio\Identity\Domain\ValueObject\OAuthUserData;
+use Packio\Identity\Infrastructure\OAuth\OAuthAccountLinker;
 use Packio\Shared\Api\Dto\UserDto;
 use PackioTest\Support\Base\FeatureTestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -60,6 +62,22 @@ final class ProfileOAuthDisconnectFeatureTest extends FeatureTestCase
         ;
 
         self::assertNull($this->oauthAccounts()->findById($userOAuthAccount->getIdentifier()->toString()));
+    }
+
+    #[Test]
+    public function itLinksGiteaAccountOnlyForItsFirstOwner(): void
+    {
+        $owner    = $this->createPasswordUser();
+        $intruder = $this->createPasswordUser();
+        $linker   = new OAuthAccountLinker($this->oauthAccounts());
+        $data     = new OAuthUserData('gitea-shared', null, 'gt', 'Gitea User', null);
+
+        $linker->persistOAuthAccount($owner->id, $data, OAuthProvider::Gitea);
+        $linker->persistOAuthAccount($intruder->id, $data, OAuthProvider::Gitea);
+
+        $account = $this->oauthAccounts()->findByProviderAndProviderUserId(OAuthProvider::Gitea, 'gitea-shared');
+        self::assertNotNull($account);
+        self::assertSame($owner->id, $account->userId());
     }
 
     #[Test]

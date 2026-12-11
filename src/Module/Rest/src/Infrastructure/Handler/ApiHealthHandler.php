@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Packio\Rest\Infrastructure\Handler;
 
 use OpenApi\Attributes as OA;
+use Packio\Application\Release\AppReleaseVersion;
 use Packio\Rest\Infrastructure\Response\ApiResponseFactory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,9 +18,10 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
         response: 200,
         description: 'API health status',
         content: new OA\JsonContent(
-            required: ['status'],
+            required: ['status', 'version'],
             properties: [
                 new OA\Property(property: 'status', type: 'string', example: 'OK'),
+                new OA\Property(property: 'version', type: 'string', example: '1.2.3'),
             ],
             type: 'object',
         ),
@@ -27,12 +29,16 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 ])]
 final readonly class ApiHealthHandler implements RequestHandlerInterface
 {
-    public function __construct(private ApiResponseFactory $apiResponseFactory) {}
+    public function __construct(
+        private ApiResponseFactory $apiResponseFactory,
+        private AppReleaseVersion $appReleaseVersion,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         return $this->apiResponseFactory->json([
-            'status' => 'OK',
+            'status'  => 'OK',
+            'version' => $this->appReleaseVersion->toArray()['version'],
         ], headers: [
             'X-Robots-Tag' => 'noindex, nofollow',
         ]);

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `GET /health` and `GET /api/v1/health` now report the running Packio version in `version`.
 - Gitea support: gitea.com as a source and sign-in provider, self-hosted Gitea instances added by organizations, and webhook updates for both.
 
 ### Security

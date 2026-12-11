@@ -12,6 +12,7 @@ use Packio\Admin\Api\RuntimeSettingKeysApiFacadeInterface;
 use Packio\Application\Infrastructure\Handler\ReadyHandler;
 use Packio\Application\Infrastructure\Readiness\ReadinessChecker;
 use Packio\Application\Middleware\OptionalRouteAuthenticationMiddleware;
+use Packio\Application\Release\AppReleaseVersion;
 use Packio\Registry\Infrastructure\Facade\ArchiveStorageApiFacade;
 use PackioTest\Support\Base\FeatureTestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -35,6 +36,7 @@ use function getcwd;
 use function glob;
 use function hrtime;
 use function in_array;
+use function json_encode;
 use function mkdir;
 use function posix_geteuid;
 use function random_bytes;
@@ -304,7 +306,7 @@ final class ReadinessFeatureTest extends FeatureTestCase
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ;
         self::assertSame('', $head->body());
-        self::assertSame('{"status":"OK"}', $this->get('/health')->assertStatus(200)->body());
+        self::assertSame($this->healthBody(), $this->get('/health')->assertStatus(200)->body());
     }
 
     #[Test]
@@ -338,7 +340,7 @@ final class ReadinessFeatureTest extends FeatureTestCase
     public function operationalDispatchPreservesHeadExactPathsAndRegistryHostRestriction(): void
     {
         foreach ([
-            '/health' => '{"status":"OK"}',
+            '/health' => $this->healthBody(),
             '/ready'  => '{"status":"ready"}',
         ] as $path => $body) {
             foreach ([$path, $path . '?check=1'] as $requestPath) {
@@ -592,6 +594,17 @@ final class ReadinessFeatureTest extends FeatureTestCase
             $database->rollback();
         }
         self::assertSame(0, $database->select()->from('project_settings')->where('setting_key', 'o1.transaction')->count());
+    }
+
+    private function healthBody(): string
+    {
+        $release = $this->getService(AppReleaseVersion::class);
+        self::assertInstanceOf(AppReleaseVersion::class, $release);
+
+        return json_encode([
+            'status'  => 'OK',
+            'version' => $release->toArray()['version'],
+        ], JSON_THROW_ON_ERROR);
     }
 
     /** @return array<string, mixed> */

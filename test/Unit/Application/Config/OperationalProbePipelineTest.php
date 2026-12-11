@@ -41,6 +41,7 @@ use Packio\Application\Middleware\ResolveCurrentUserMiddleware;
 use Packio\Application\Middleware\ResolveOrganizationActorContextMiddleware;
 use Packio\Application\Middleware\RuntimeCorsMiddleware;
 use Packio\Application\Middleware\StripPackageMappingErrorInertiaDecorationMiddleware;
+use Packio\Application\Release\AppReleaseVersion;
 use Packio\Application\Security\RateLimiter\FileRateLimiter;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Organization\Infrastructure\Facade\OrganizationApiFacade;
@@ -70,6 +71,7 @@ use function ini_get;
 use function ini_set;
 use function is_dir;
 use function is_string;
+use function json_encode;
 use function microtime;
 use function mkdir;
 use function parse_url;
@@ -272,7 +274,10 @@ final class OperationalProbePipelineTest extends TestCase
 
                     $expectedStatus = '/health' === $path ? 200 : 503;
                     self::assertSame($expectedStatus, $response->getStatusCode(), $mode . ' ' . $method . ' ' . $path . ' body=' . $response->getBody());
-                    $expectedBody = '/health' === $path ? '{"status":"OK"}' : '{"status":"not_ready"}';
+                    $expectedBody = '/health' === $path ? json_encode([
+                        'status'  => 'OK',
+                        'version' => new AppReleaseVersion($config['packio'] ?? [])->toArray()['version'],
+                    ]) : '{"status":"not_ready"}';
                     self::assertSame('HEAD' === $method ? '' : $expectedBody, (string) $response->getBody());
                     self::assertSame('noindex, nofollow', $response->getHeaderLine('X-Robots-Tag'));
                     if ('/ready' === $path) {

@@ -48,6 +48,21 @@ final class ProfileOAuthDisconnectFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itDisconnectsOwnGiteaAccountFromProfile(): void
+    {
+        $userDto          = $this->createPasswordUser();
+        $userOAuthAccount = $this->createOAuthAccount($userDto->id, OAuthProvider::Gitea, 'gitea-own');
+
+        $this->logIn($userDto);
+
+        $this->post('/profile/oauth/' . $userOAuthAccount->getIdentifier()->toString() . '/disconnect')
+            ->assertRedirect('/profile')
+        ;
+
+        self::assertNull($this->oauthAccounts()->findById($userOAuthAccount->getIdentifier()->toString()));
+    }
+
+    #[Test]
     public function itRejectsDisconnectingAnotherUsersOAuthAccount(): void
     {
         $userDto          = $this->createPasswordUser();

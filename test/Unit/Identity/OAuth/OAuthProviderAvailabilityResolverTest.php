@@ -145,6 +145,20 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
     }
 
     #[Test]
+    public function giteaIsAvailableForAuthLoginOnlyWhenEnabled(): void
+    {
+        $config          = self::DEFAULT_CONFIG;
+        $config['gitea'] = [
+            'enabled'       => true,
+            'client_id'     => 'gitea-client',
+            'client_secret' => 'gitea-secret',
+        ];
+
+        self::assertSame(OAuthProvider::Gitea, $this->resolver($config)->resolveAuthProvider('gitea'));
+        self::assertNull($this->resolver(self::DEFAULT_CONFIG)->resolveAuthProvider('gitea'));
+    }
+
+    #[Test]
     public function disabledGitHubIsNotAvailableForAuthLogin(): void
     {
         $oAuthProviderAvailabilityResolver = $this->resolver(self::DEFAULT_CONFIG);

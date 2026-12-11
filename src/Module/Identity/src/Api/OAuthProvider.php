@@ -22,4 +22,10 @@ enum OAuthProvider: string
             self::Gitea     => 'Gitea',
         };
     }
+
+    /** Providers whose OAuth client is the Forgejo-style one (CodebergOAuthClient), which requires PKCE. */
+    public function usesPkce(): bool
+    {
+        return self::Codeberg === $this || self::Gitea === $this;
+    }
 }

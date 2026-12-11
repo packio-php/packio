@@ -13,7 +13,7 @@ export interface OldInput {
 }
 
 export type OAuthProviderConfig = {
-  provider: "github" | "gitlab" | "bitbucket" | "codeberg";
+  provider: "github" | "gitlab" | "bitbucket" | "codeberg" | "gitea";
   label: string;
   enabled: boolean;
 };

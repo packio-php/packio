@@ -184,6 +184,8 @@ origins and CSRF contract tests; do not enable it by adding this header here.
 | `SOURCE_PROVIDER_BITBUCKET_ENABLED` | `true` | Enable Bitbucket as a source provider |
 | `SOURCE_PROVIDER_CODEBERG_ENABLED` | `true` | Enable Codeberg as a source provider |
 | `SOURCE_PROVIDER_FORGEJO_SELF_HOSTED_ENABLED` | `false` | Enable self-hosted Forgejo as a source provider; `.env.example` sets it to `true` |
+| `SOURCE_PROVIDER_GITEA_ENABLED` | `true` | Enable gitea.com as a source provider |
+| `SOURCE_PROVIDER_GITEA_SELF_HOSTED_ENABLED` | `false` | Enable self-hosted Gitea as a source provider; `.env.example` sets it to `true` |
 
 ### Private package archive storage
 
@@ -232,7 +234,7 @@ bucket/prefix:
 | `SOURCE_WEBHOOKS_GITHUB_EVENTS` | `"push,create,release"` | Comma-separated GitHub webhook events that trigger source sync |
 | `SOURCE_WEBHOOKS_GITLAB_EVENTS` | `"Push Hook,Tag Push Hook"` | Comma-separated GitLab webhook events that trigger source sync |
 | `SOURCE_WEBHOOKS_BITBUCKET_EVENTS` | `"repo:push"` | Comma-separated Bitbucket webhook events that trigger source sync |
-| `SOURCE_WEBHOOKS_CODEBERG_EVENTS` | `"push,create,delete"` | Comma-separated Codeberg/Forgejo webhook events that trigger source sync |
+| `SOURCE_WEBHOOKS_CODEBERG_EVENTS` | `"push,create,delete"` | Comma-separated Codeberg/Forgejo/Gitea webhook events that trigger source sync |
 
 ### OAuth
 
@@ -335,6 +337,46 @@ Forgejo 15.0.11.
 | Variable | Default | Description |
 |---|---|---|
 | `OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED` | `false` | Enable self-hosted Forgejo source OAuth |
+
+#### Gitea
+
+gitea.com is a login and source provider. Like Codeberg it uses PKCE (S256), and
+Gitea OAuth2 scopes are not fine-grained permission controls, so Packio does not
+request default Gitea scopes.
+
+| Variable | Default | Description |
+|---|---|---|
+| `OAUTH_GITEA_ENABLED` | `false` | Enable Gitea OAuth login |
+| `OAUTH_GITEA_CLIENT_ID` | `""` | Gitea OAuth application client ID |
+| `OAUTH_GITEA_CLIENT_SECRET` | `""` | Gitea OAuth application client secret |
+| `OAUTH_GITEA_REDIRECT_URL` | `""` | Gitea OAuth redirect URI (must match OAuth application settings) |
+| `OAUTH_GITEA_SCOPES` | `""` | Comma-separated identity OAuth scopes; empty by default |
+| `OAUTH_GITEA_SOURCE_SCOPES` | `""` | Comma-separated source-connect OAuth scopes; empty by default |
+| `OAUTH_GITEA_SOURCE_ENABLED` | `false` | Enable Gitea source OAuth without removing stored source client secrets |
+| `OAUTH_GITEA_SOURCE_CLIENT_ID` | `""` | Separate Gitea OAuth application client ID for source connections |
+| `OAUTH_GITEA_SOURCE_CLIENT_SECRET` | `""` | Separate Gitea OAuth application client secret for source connections |
+| `OAUTH_GITEA_SOURCE_REDIRECT_URL` | `""` | Source OAuth redirect URI. Empty uses `{APP_URL}/auth/oauth/gitea/source-callback` |
+| `OAUTH_GITEA_AUTHORIZATION_URL` | `""` | Override authorization endpoint; empty values fall back to `{base_url}/login/oauth/authorize` |
+| `OAUTH_GITEA_TOKEN_URL` | `""` | Override token endpoint; empty values fall back to `{base_url}/login/oauth/access_token` |
+| `OAUTH_GITEA_USER_URL` | `""` | Override user API endpoint; empty values fall back to `{base_url}/api/v1/user` |
+| `OAUTH_GITEA_BASE_URL` | `https://gitea.com` | Base URL for the hosted Gitea instance |
+
+#### Self-hosted Gitea
+
+Self-hosted Gitea is a source provider only, not a login provider. Organization
+administrators add an instance in organization settings with the type
+"Gitea Self-Hosted". The instance base URL may contain a path, for example
+`https://example.com/git`. The instance authenticates with OAuth2, a personal
+access token, or both. The OAuth2 application is registered on the Gitea
+instance with the redirect URI `{APP_URL}/auth/oauth/gitea_self_hosted/source-callback`.
+Packio uses PKCE (S256) and requests no scopes. Webhook events come from
+`SOURCE_WEBHOOKS_CODEBERG_EVENTS`, and webhook signatures are read from the
+`X-Gitea-Signature` header. Release dates are taken from the sync time, because
+Packio does not run Composer against the instance.
+
+| Variable | Default | Description |
+|---|---|---|
+| `OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED` | `false` | Enable self-hosted Gitea source OAuth |
 
 ## Outbound provider connections
 

@@ -38,16 +38,21 @@ explicitly opts into an enabled default.
 | `source.providers.bitbucket.enabled` | Source Providers | `sources.providers.bitbucket.enabled` / `SOURCE_PROVIDER_BITBUCKET_ENABLED` |
 | `source.providers.codeberg.enabled` | Source Providers | `sources.providers.codeberg.enabled` / `SOURCE_PROVIDER_CODEBERG_ENABLED` |
 | `source.providers.forgejo_self_hosted.enabled` | Source Providers | `sources.providers.forgejo_self_hosted.enabled` / `SOURCE_PROVIDER_FORGEJO_SELF_HOSTED_ENABLED` |
+| `source.providers.gitea.enabled` | Source Providers | `sources.providers.gitea.enabled` / `SOURCE_PROVIDER_GITEA_ENABLED` |
+| `source.providers.gitea_self_hosted.enabled` | Source Providers | `sources.providers.gitea_self_hosted.enabled` / `SOURCE_PROVIDER_GITEA_SELF_HOSTED_ENABLED` |
 | `oauth.github.enabled` | OAuth Login | `oauth.github.enabled` / `OAUTH_GITHUB_ENABLED` |
 | `oauth.gitlab.enabled` | OAuth Login | `oauth.gitlab.enabled` / `OAUTH_GITLAB_ENABLED` |
 | `oauth.bitbucket.enabled` | OAuth Login | `oauth.bitbucket.enabled` / `OAUTH_BITBUCKET_ENABLED` |
 | `oauth.codeberg.enabled` | OAuth Login | `oauth.codeberg.enabled` / `OAUTH_CODEBERG_ENABLED` |
+| `oauth.gitea.enabled` | OAuth Login | `oauth.gitea.enabled` / `OAUTH_GITEA_ENABLED` |
 | `oauth.github.source.enabled` | Source OAuth | `oauth.github.source.enabled` / `OAUTH_GITHUB_SOURCE_ENABLED` |
 | `oauth.gitlab.source.enabled` | Source OAuth | `oauth.gitlab.source.enabled` / `OAUTH_GITLAB_SOURCE_ENABLED` |
 | `oauth.bitbucket.source.enabled` | Source OAuth | `oauth.bitbucket.source.enabled` / `OAUTH_BITBUCKET_SOURCE_ENABLED` |
 | `oauth.codeberg.source.enabled` | Source OAuth | `oauth.codeberg.source.enabled` / `OAUTH_CODEBERG_SOURCE_ENABLED` |
+| `oauth.gitea.source.enabled` | Source OAuth | `oauth.gitea.source.enabled` / `OAUTH_GITEA_SOURCE_ENABLED` |
 | `oauth.gitlab_self_hosted.source.enabled` | Source OAuth | `oauth.gitlab.self_hosted.source.enabled` / `OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED` |
 | `oauth.forgejo_self_hosted.source.enabled` | Source OAuth | `oauth.forgejo.self_hosted.source.enabled` / `OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED` |
+| `oauth.gitea_self_hosted.source.enabled` | Source OAuth | `oauth.gitea.self_hosted.source.enabled` / `OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED` |
 
 ## OAuth availability rules
 
@@ -69,10 +74,10 @@ For source OAuth, a provider is available only when:
 Source OAuth availability is independent from login OAuth availability. Disabling
 `oauth.github.enabled` does not disable `oauth.github.source.enabled`.
 
-Self-hosted source OAuth (GitLab and Forgejo) additionally requires:
+Self-hosted source OAuth (GitLab, Forgejo and Gitea) additionally requires:
 
-- `oauth.gitlab_self_hosted.source.enabled` or `oauth.forgejo_self_hosted.source.enabled` evaluates to enabled for that provider;
-- inherited values fall back to `OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED` or `OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED`;
+- `oauth.gitlab_self_hosted.source.enabled` `oauth.forgejo_self_hosted.source.enabled` or `oauth.gitea_self_hosted.source.enabled` evaluates to enabled for that provider;
+- inherited values fall back to `OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED`, `OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED` or `OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED`;
 - an active organization `SourceProviderInstance`;
 - an OAuth-capable auth mode;
 - configured instance client credentials.

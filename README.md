@@ -1,6 +1,6 @@
 # Packio
 
-Packio is a self-hosted private Composer package registry. It provides organization and package management, release publishing, private registry tokens, a REST API, and GitHub, GitLab, Bitbucket, Codeberg, and self-hosted GitLab and Forgejo source integrations.
+Packio is a self-hosted private Composer package registry. It provides organization and package management, release publishing, private registry tokens, a REST API, and GitHub, GitLab, Bitbucket, Codeberg, Gitea, and self-hosted GitLab, Forgejo and Gitea source integrations.
 
 ![Packio landing page](docs/assets/screenshot.png)
 

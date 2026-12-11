@@ -17,12 +17,15 @@ use Packio\Identity\Infrastructure\OAuth\SourceOAuthCallbackWorkflow;
 use Packio\Identity\Infrastructure\Support\OAuthCallbackStateValidator;
 use Packio\Identity\Infrastructure\Support\OAuthSessionContext;
 use Packio\Shared\Api\Dto\UserDto;
+use Packio\Source\Api\Dto\SourceProviderDto;
+use Packio\Source\Api\SourceApiFacadeInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
+use function array_any;
 use function is_string;
 
 #[Get('/auth/oauth/:provider/source-callback', name: 'auth.oauth.source_callback')]
@@ -35,6 +38,7 @@ final readonly class OAuthSourceCallbackHandler implements RequestHandlerInterfa
         private SourceOAuthCallbackWorkflow $sourceOAuthCallbackWorkflow,
         private InertiaNotificationMessenger $inertiaNotificationMessenger,
         private SourceOAuthPopupRenderer $sourceOAuthPopupRenderer,
+        private SourceApiFacadeInterface $sourceApiFacade,
         private SourceProviderMetadataCatalog $sourceProviderMetadataCatalog = new SourceProviderMetadataCatalog(),
     ) {}
 
@@ -64,6 +68,14 @@ final readonly class OAuthSourceCallbackHandler implements RequestHandlerInterfa
             ], 404);
         }
         $providerValue = $providerEnum instanceof OAuthProvider ? $providerEnum->value : $provider;
+        if (! array_any(
+            $this->sourceApiFacade->availableProviders(),
+            static fn (SourceProviderDto $sourceProviderDto): bool => $sourceProviderDto->key === $providerValue,
+        )) {
+            return new JsonResponse([
+                'error' => 'OAuth provider not supported.',
+            ], 404);
+        }
 
         $session            = $request->getAttribute('session');
         $oAuthCallbackInput = OAuthCallbackInput::fromRequest($request);
@@ -75,7 +87,7 @@ final readonly class OAuthSourceCallbackHandler implements RequestHandlerInterfa
         }
 
         $this->oAuthSessionContext->clearState($session);
-        $codeVerifier = $this->sourceProviderMetadataCatalog->isForgejoCompatible($provider)
+        $codeVerifier = $this->sourceProviderMetadataCatalog->isForgejoCompatible($providerValue)
             ? $this->oAuthSessionContext->consumePkceCodeVerifier($session)
             : null;
 

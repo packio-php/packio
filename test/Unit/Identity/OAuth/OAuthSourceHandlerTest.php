@@ -26,6 +26,7 @@ use Packio\Identity\Infrastructure\Support\OAuthSessionContext;
 use Packio\Shared\Api\Dto\OrganizationDto;
 use Packio\Shared\Api\Dto\UserDto;
 use Packio\Source\Api\Dto\SourceOAuthAccountDto;
+use Packio\Source\Api\Dto\SourceProviderDto;
 use Packio\Source\Api\Dto\SourceProviderInstanceDto;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use PackioTest\Support\Fake\InMemorySession;
@@ -33,6 +34,7 @@ use PackioTest\Support\Fake\SecretEncryptorStub;
 use PackioTest\Unit\Application\Middleware\TestInertia;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -42,6 +44,7 @@ use Sirix\InertiaPsr15\Middleware\InertiaMiddleware;
 use Sirix\Mezzio\Rbac\Attribute\Can;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
+use function array_map;
 use function in_array;
 use function preg_match;
 
@@ -65,6 +68,9 @@ final class OAuthSourceHandlerTest extends TestCase
     private OAuthCallbackStateValidator $oAuthCallbackStateValidator;
     private MockObject&SourceApiFacadeInterface $sourceApi;
 
+    /** @var list<string> */
+    private array $enabledSourceProviders = ['github', 'gitlab', 'gitlab_self_hosted', 'bitbucket', 'codeberg', 'forgejo_self_hosted', 'gitea', 'gitea_self_hosted'];
+
     protected function setUp(): void
     {
         $this->inertiaNotificationMessenger       = new InertiaNotificationMessenger();
@@ -72,6 +78,10 @@ final class OAuthSourceHandlerTest extends TestCase
         $this->oAuthSessionContext                = new OAuthSessionContext(new SecretEncryptorStub());
         $this->oAuthCallbackStateValidator        = new OAuthCallbackStateValidator();
         $this->sourceApi                          = $this->createMock(SourceApiFacadeInterface::class);
+        $this->sourceApi->method('availableProviders')->willReturnCallback(fn (): array => array_map(
+            static fn (string $key): SourceProviderDto => new SourceProviderDto($key, $key, ''),
+            $this->enabledSourceProviders,
+        ));
 
         $config = [
             'github'    => [
@@ -1086,6 +1096,101 @@ final class OAuthSourceHandlerTest extends TestCase
         self::assertSame('/organization/my-org/sources?oauth_just_connected=1', $callback->getHeaderLine('Location'));
     }
 
+    #[Test]
+    public function disabledSourceProviderRejectsRedirectAndCallbackEvenWhenOAuthIsEnabled(): void
+    {
+        $this->enabledSourceProviders = ['github'];
+        $this->oauthApi->expects(self::never())->method('getSourceAuthorizationUrl');
+        $this->sourceApi->expects(self::never())->method('handleSourceOAuthCallback');
+
+        $inMemorySession = new InMemorySession();
+        $this->oAuthSessionContext->storeState($inMemorySession, 'stored-raw-state');
+        $redirect = $this->redirectHandler()->handle(
+            $this->buildRequest(new InMemorySession())->withAttribute('provider', self::PROVIDER_GITEA)->withAttribute('organization', 'my-org'),
+        );
+        $callback = $this->callbackHandler()->handle(
+            $this->buildRequest($inMemorySession)
+                ->withAttribute('provider', self::PROVIDER_GITEA)
+                ->withQueryParams([
+                    'state' => OAuthState::forConnectSource('stored-raw-state', 'my-org', self::PROVIDER_GITEA)->encode(),
+                    'code'  => 'test-code',
+                ]),
+        );
+
+        self::assertInstanceOf(JsonResponse::class, $redirect);
+        self::assertSame(404, $redirect->getStatusCode());
+        self::assertInstanceOf(JsonResponse::class, $callback);
+        self::assertSame(404, $callback->getStatusCode());
+    }
+
+    #[Test]
+    public function disabledSelfHostedSourceProviderRejectsRedirectAndCallback(): void
+    {
+        $this->enabledSourceProviders = ['github'];
+        $this->sourceApi->method('sourceProviderInstances')->willReturn([$this->forgejoInstance(self::PROVIDER_GITEA_SELF_HOSTED)]);
+        $this->sourceApi->expects(self::never())->method('sourceProviderInstanceAuthorizationUrl');
+        $this->sourceApi->expects(self::never())->method('handleSourceProviderInstanceOAuthCallback');
+
+        $redirect = $this->redirectHandler()->handle($this->forgejoRedirectRequest(new InMemorySession(), self::PROVIDER_GITEA_SELF_HOSTED));
+        $callback = $this->callbackHandler()->handle($this->forgejoCallbackRequest(new InMemorySession(), self::PROVIDER_GITEA_SELF_HOSTED));
+
+        self::assertSame(404, $redirect->getStatusCode());
+        self::assertSame(404, $callback->getStatusCode());
+    }
+
+    #[Test]
+    #[DataProvider('mixedCaseForgejoCompatibleProviders')]
+    public function mixedCaseProviderStillUsesPkceOnRedirectAndCallback(string $routeProvider, string $canonicalProvider): void
+    {
+        $this->oauthApi->expects(self::once())
+            ->method('getSourceAuthorizationUrl')
+            ->with(
+                $canonicalProvider,
+                self::isString(),
+                self::callback(static fn (?string $codeChallenge): bool => 1 === preg_match('/^[A-Za-z0-9_-]{43}$/', (string) $codeChallenge)),
+            )
+            ->willReturn('https://example.test/login/oauth/authorize')
+        ;
+        $redirectSession = new InMemorySession();
+        $this->redirectHandler()->handle(
+            $this->buildRequest($redirectSession)->withAttribute('provider', $routeProvider)->withAttribute('organization', 'my-org'),
+        );
+        self::assertTrue($redirectSession->has('oauth_pkce_code_verifier'));
+
+        $callbackSession = new InMemorySession();
+        $this->oAuthSessionContext->storeState($callbackSession, 'stored-raw-state');
+        $this->oAuthSessionContext->storeSourceContext($callbackSession, 'my-org', false);
+        $this->oAuthSessionContext->storePkceCodeVerifier($callbackSession, 'stored-verifier');
+        $this->sourceApi->expects(self::once())
+            ->method('handleSourceOAuthCallback')
+            ->with($canonicalProvider, 'test-code', 'user-1', 'my-org', 'stored-verifier')
+            ->willReturn(new SourceOAuthAccountDto('soa-1', $canonicalProvider, 'user', 'user@example.com'))
+        ;
+        $this->callbackHandler()->handle(
+            $this->buildRequest($callbackSession)
+                ->withAttribute('provider', $routeProvider)
+                ->withQueryParams([
+                    'state' => OAuthState::forConnectSource('stored-raw-state', 'my-org', $canonicalProvider)->encode(),
+                    'code'  => 'test-code',
+                ])
+                ->withAttribute(RequestContextAttributes::CURRENT_USER, new UserDto(
+                    id: 'user-1',
+                    email: 'user@example.com',
+                    displayName: 'Test User',
+                    roles: ['user'],
+                    createdAt: '2025-01-01T00:00:00+00:00',
+                )),
+        );
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function mixedCaseForgejoCompatibleProviders(): iterable
+    {
+        yield 'Codeberg' => ['Codeberg', self::PROVIDER_CODEBERG];
+
+        yield 'Gitea' => ['Gitea', self::PROVIDER_GITEA];
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     private function redirectHandler(): OAuthSourceRedirectHandler
@@ -1170,6 +1275,7 @@ final class OAuthSourceHandlerTest extends TestCase
             new SourceOAuthCallbackWorkflow($this->sourceApi),
             $this->inertiaNotificationMessenger,
             new SourceOAuthPopupRenderer(),
+            $this->sourceApi,
         );
     }
 

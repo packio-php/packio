@@ -16,6 +16,7 @@ use Packio\Identity\Infrastructure\OAuth\OAuthProviderAvailabilityResolver;
 use Packio\Identity\Infrastructure\Support\OAuthPkce;
 use Packio\Identity\Infrastructure\Support\OAuthSessionContext;
 use Packio\Shared\Api\Dto\OrganizationDto;
+use Packio\Source\Api\Dto\SourceProviderDto;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -24,6 +25,7 @@ use Sirix\Mezzio\Authentication\Attribute\Authenticated;
 use Sirix\Mezzio\Rbac\Attribute\Can;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
+use function array_any;
 use function bin2hex;
 use function is_string;
 use function random_bytes;
@@ -85,6 +87,12 @@ final readonly class OAuthSourceRedirectHandler implements RequestHandlerInterfa
             ], 404);
         }
 
+        if (! $this->sourceProviderEnabled($providerValue)) {
+            return new JsonResponse([
+                'error' => 'OAuth provider not supported.',
+            ], 404);
+        }
+
         $rawState     = bin2hex(random_bytes(16));
         $encodedState = OAuthState::forConnectSource(
             $rawState,
@@ -97,7 +105,7 @@ final readonly class OAuthSourceRedirectHandler implements RequestHandlerInterfa
         $this->oAuthSessionContext->storeSourceContext($session, $organizationSlug, $popup, $providerInstanceId);
 
         $codeChallenge = null;
-        if ($this->sourceProviderMetadataCatalog->isForgejoCompatible($provider)) {
+        if ($this->sourceProviderMetadataCatalog->isForgejoCompatible($providerValue)) {
             $codeVerifier = OAuthPkce::createCodeVerifier();
             $this->oAuthSessionContext->storePkceCodeVerifier($session, $codeVerifier);
             $codeChallenge = OAuthPkce::createCodeChallenge($codeVerifier);
@@ -119,6 +127,14 @@ final readonly class OAuthSourceRedirectHandler implements RequestHandlerInterfa
         return new RedirectResponse(
             $this->oAuthApiFacade->getSourceAuthorizationUrl($providerValue, $encodedState, $codeChallenge),
             302,
+        );
+    }
+
+    private function sourceProviderEnabled(string $providerKey): bool
+    {
+        return array_any(
+            $this->sourceApiFacade->availableProviders(),
+            static fn (SourceProviderDto $sourceProviderDto): bool => $sourceProviderDto->key === $providerKey,
         );
     }
 

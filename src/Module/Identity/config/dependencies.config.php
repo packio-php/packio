@@ -575,6 +575,7 @@ return [
             SourceOAuthCallbackWorkflow::class,
             InertiaNotificationMessenger::class,
             SourceOAuthPopupRenderer::class,
+            SourceApiFacadeInterface::class,
             SourceProviderMetadataCatalog::class,
         ],
         RegistryTokenIssueHandler::class                        => [

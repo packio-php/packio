@@ -340,9 +340,14 @@ Forgejo 15.0.11.
 
 #### Gitea
 
-gitea.com is a login and source provider. Like Codeberg it uses PKCE (S256), and
-Gitea OAuth2 scopes are not fine-grained permission controls, so Packio does not
-request default Gitea scopes.
+gitea.com is a login and source provider. Like Codeberg it uses PKCE (S256).
+Packio requests no scopes by default. Gitea 1.23 and later support granular
+OAuth2 scopes (for example `read:user`, `read:repository`), and an empty scope
+list can grant the token full access to the account, including private
+repositories. To limit access, set `OAUTH_GITEA_SCOPES` for sign-in and
+`OAUTH_GITEA_SOURCE_SCOPES` for source connections; source connections need
+read access to repositories and write access to them when Packio registers
+webhooks.
 
 | Variable | Default | Description |
 |---|---|---|

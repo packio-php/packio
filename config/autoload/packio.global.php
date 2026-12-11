@@ -127,6 +127,12 @@ return [
             SourceProvider::ForgejoSelfHosted->value => [
                 'enabled' => \env(SourceProvider::ForgejoSelfHosted->enabledEnvName(), false, 'bool'),
             ],
+            SourceProvider::Gitea->value             => [
+                'enabled' => \env(SourceProvider::Gitea->enabledEnvName(), true, 'bool'),
+            ],
+            SourceProvider::GiteaSelfHosted->value   => [
+                'enabled' => \env(SourceProvider::GiteaSelfHosted->enabledEnvName(), false, 'bool'),
+            ],
         ],
         'webhooks'  => [
             'github'    => [
@@ -244,6 +250,30 @@ return [
             'self_hosted' => [
                 'source' => [
                     'enabled' => \env('OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED', false, 'bool'),
+                ],
+            ],
+        ],
+        'gitea'     => [
+            'enabled'           => \env('OAUTH_GITEA_ENABLED', false, 'bool'),
+            'client_id'         => \env('OAUTH_GITEA_CLIENT_ID', ''),
+            'client_secret'     => \env('OAUTH_GITEA_CLIENT_SECRET', ''),
+            'redirect_url'      => \env('OAUTH_GITEA_REDIRECT_URL', ''),
+            'scopes'            => \env('OAUTH_GITEA_SCOPES', [], 'array'),
+            'source'            => [
+                'enabled'              => \env('OAUTH_GITEA_SOURCE_ENABLED', false, 'bool'),
+                'client_id'            => \env('OAUTH_GITEA_SOURCE_CLIENT_ID', ''),
+                'client_secret'        => \env('OAUTH_GITEA_SOURCE_CLIENT_SECRET', ''),
+                'redirect_url'         => \env('OAUTH_GITEA_SOURCE_REDIRECT_URL', ''),
+                'default_redirect_url' => $sourceOAuthRedirectUrl('gitea'),
+                'scopes'               => \env('OAUTH_GITEA_SOURCE_SCOPES', [], 'array'),
+            ],
+            'authorization_url' => \env('OAUTH_GITEA_AUTHORIZATION_URL', ''),
+            'token_url'         => \env('OAUTH_GITEA_TOKEN_URL', ''),
+            'user_url'          => \env('OAUTH_GITEA_USER_URL', ''),
+            'base_url'          => \env('OAUTH_GITEA_BASE_URL', 'https://gitea.com'),
+            'self_hosted'       => [
+                'source' => [
+                    'enabled' => \env('OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED', false, 'bool'),
                 ],
             ],
         ],

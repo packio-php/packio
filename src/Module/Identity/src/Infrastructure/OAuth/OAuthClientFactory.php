@@ -19,11 +19,14 @@ use RuntimeException;
 
 final readonly class OAuthClientFactory
 {
+    public const string GITEA_CLIENT = 'identity.oauth.client.gitea';
+
     public function __construct(
         private GitHubOAuthClient $gitHubOAuthClient,
         private GitLabOAuthClient $gitLabOAuthClient,
         private BitbucketOAuthClient $bitbucketOAuthClient,
         private CodebergOAuthClient $codebergOAuthClient,
+        private CodebergOAuthClient $giteaOAuthClient,
         private BrandingConfig $brandingConfig,
         private OAuthClientConfigResolver $oauthClientConfigResolver,
         private OAuthHttpClient $oAuthHttpClient,
@@ -38,6 +41,7 @@ final readonly class OAuthClientFactory
             OAuthProvider::Gitlab    => $this->gitLabOAuthClient,
             OAuthProvider::Bitbucket => $this->bitbucketOAuthClient,
             OAuthProvider::Codeberg  => $this->codebergOAuthClient,
+            OAuthProvider::Gitea     => $this->giteaOAuthClient,
         };
     }
 
@@ -50,6 +54,7 @@ final readonly class OAuthClientFactory
             OAuthProvider::Gitlab    => new GitLabOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
             OAuthProvider::Bitbucket => new BitbucketOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
             OAuthProvider::Codeberg  => new CodebergOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
+            OAuthProvider::Gitea     => new CodebergOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
         };
     }
 
@@ -62,11 +67,12 @@ final readonly class OAuthClientFactory
         array $additionalScopes = [],
         ?string $codeChallenge = null
     ): string {
-        if (OAuthProvider::Codeberg === $oAuthProvider && null !== $codeChallenge) {
-            return $this->codebergOAuthClient->getAuthorizationUrlWithPkce($state, $codeChallenge, $additionalScopes);
+        $oAuthClient = $this->getClient($oAuthProvider);
+        if ($oAuthClient instanceof CodebergOAuthClient && null !== $codeChallenge) {
+            return $oAuthClient->getAuthorizationUrlWithPkce($state, $codeChallenge, $additionalScopes);
         }
 
-        return $this->getClient($oAuthProvider)->getAuthorizationUrl($state, $additionalScopes);
+        return $oAuthClient->getAuthorizationUrl($state, $additionalScopes);
     }
 
     public function getSourceAuthorizationUrl(OAuthProvider $oAuthProvider, string $state, ?string $codeChallenge = null): string
@@ -74,11 +80,7 @@ final readonly class OAuthClientFactory
         $oAuthClient = $this->getSourceClient($oAuthProvider);
         $scopes      = $this->getSourceScopes($oAuthProvider);
 
-        if (OAuthProvider::Codeberg === $oAuthProvider && null !== $codeChallenge) {
-            if (! $oAuthClient instanceof CodebergOAuthClient) {
-                throw new RuntimeException('Codeberg OAuth client is not available.');
-            }
-
+        if ($oAuthClient instanceof CodebergOAuthClient && null !== $codeChallenge) {
             return $oAuthClient->getAuthorizationUrlForScopesWithPkce($state, $scopes, $codeChallenge);
         }
 
@@ -137,9 +139,9 @@ final readonly class OAuthClientFactory
     public function getProviderInstanceClient(string $provider, array $providerInstanceConfig): OAuthClientInterface
     {
         return match ($provider) {
-            'gitlab_self_hosted'  => new GitLabOAuthClient($this->brandingConfig, $providerInstanceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
-            'forgejo_self_hosted' => new CodebergOAuthClient($this->brandingConfig, $providerInstanceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
-            default               => throw new RuntimeException('OAuth provider instance is not supported.'),
+            'gitlab_self_hosted'                       => new GitLabOAuthClient($this->brandingConfig, $providerInstanceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
+            'forgejo_self_hosted', 'gitea_self_hosted' => new CodebergOAuthClient($this->brandingConfig, $providerInstanceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
+            default                                    => throw new RuntimeException('OAuth provider instance is not supported.'),
         };
     }
 }

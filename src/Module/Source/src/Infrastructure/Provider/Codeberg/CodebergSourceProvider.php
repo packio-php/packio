@@ -24,13 +24,16 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
         private CodebergProviderResourceFetcherInterface $codebergProviderResourceFetcher,
         private SourceRegistrationFactory $sourceRegistrationFactory,
         private WebhookSecretGenerator $webhookSecretGenerator,
+        private string $providerKey = 'codeberg',
+        private string $label = 'Codeberg',
+        private string $baseUrl = 'https://codeberg.org',
     ) {}
 
     public function descriptor(): ProviderDescriptor
     {
         return new ProviderDescriptor(
-            name: 'codeberg',
-            label: 'Codeberg',
+            name: $this->providerKey,
+            label: $this->label,
             supportsAuthorization: true,
             authorizationStrategies: ['oauth2', 'token'],
         );
@@ -42,7 +45,7 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
     public function resources(ProviderAuthorization $providerAuthorization, ?string $accessToken = null): array
     {
         try {
-            return $this->codebergProviderResourceFetcher->fetchResources($accessToken);
+            return $this->codebergProviderResourceFetcher->fetchResources($accessToken, $this->baseUrl, $this->providerKey);
         } catch (ProviderAuthenticationException $exception) {
             if (null !== $providerAuthorization->sourceOAuthAccountId() && '' !== $providerAuthorization->sourceOAuthAccountId()) {
                 throw $exception;
@@ -57,14 +60,14 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
         SourceRegistrationData $sourceRegistrationData,
         ?ProviderAuthorization $providerAuthorization = null
     ): Source {
-        $parsed     = $this->codebergRepositoryUrlParser->parse($sourceRegistrationData->url);
+        $parsed     = $this->codebergRepositoryUrlParser->parse($sourceRegistrationData->url, $this->baseUrl);
         $defaultRef = '' !== trim($sourceRegistrationData->defaultBranch)
             ? trim($sourceRegistrationData->defaultBranch)
             : 'main';
 
         return $this->sourceRegistrationFactory->registerGitSource(
             organizationId: $organizationId,
-            provider: 'codeberg',
+            provider: $this->providerKey,
             canonicalUrl: $parsed['normalized_url'],
             displayName: $parsed['owner'] . '/' . $parsed['repository'],
             defaultBranch: $defaultRef,
@@ -74,6 +77,7 @@ final readonly class CodebergSourceProvider implements SourceProviderInterface
             providerConfig: [
                 'owner'          => $parsed['owner'],
                 'repository'     => $parsed['repository'],
+                'base_url'       => $parsed['base_url'],
                 'webhook_secret' => $this->generateWebhookSecret(),
             ],
         );

@@ -9,6 +9,8 @@ use Packio\Identity\Application\Command\IdentityCommandService;
 use Packio\Identity\Domain\Entity\UserOAuthAccount;
 use Packio\Identity\Domain\Repository\UserOAuthAccountRepositoryInterface;
 use Packio\Identity\Domain\ValueObject\OAuthProvider;
+use Packio\Identity\Domain\ValueObject\OAuthUserData;
+use Packio\Identity\Infrastructure\OAuth\OAuthAccountLinker;
 use Packio\Shared\Api\Dto\UserDto;
 use PackioTest\Support\Base\FeatureTestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -45,6 +47,37 @@ final class ProfileOAuthDisconnectFeatureTest extends FeatureTestCase
             'OAuth sign-in method disconnected.',
             $testResponse->json()['flash']['toasts'][0]['message'] ?? null,
         );
+    }
+
+    #[Test]
+    public function itDisconnectsOwnGiteaAccountFromProfile(): void
+    {
+        $userDto          = $this->createPasswordUser();
+        $userOAuthAccount = $this->createOAuthAccount($userDto->id, OAuthProvider::Gitea, 'gitea-own');
+
+        $this->logIn($userDto);
+
+        $this->post('/profile/oauth/' . $userOAuthAccount->getIdentifier()->toString() . '/disconnect')
+            ->assertRedirect('/profile')
+        ;
+
+        self::assertNull($this->oauthAccounts()->findById($userOAuthAccount->getIdentifier()->toString()));
+    }
+
+    #[Test]
+    public function itLinksGiteaAccountOnlyForItsFirstOwner(): void
+    {
+        $owner    = $this->createPasswordUser();
+        $intruder = $this->createPasswordUser();
+        $linker   = new OAuthAccountLinker($this->oauthAccounts());
+        $data     = new OAuthUserData('gitea-shared', null, 'gt', 'Gitea User', null);
+
+        $linker->persistOAuthAccount($owner->id, $data, OAuthProvider::Gitea);
+        $linker->persistOAuthAccount($intruder->id, $data, OAuthProvider::Gitea);
+
+        $account = $this->oauthAccounts()->findByProviderAndProviderUserId(OAuthProvider::Gitea, 'gitea-shared');
+        self::assertNotNull($account);
+        self::assertSame($owner->id, $account->userId());
     }
 
     #[Test]

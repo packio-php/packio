@@ -133,6 +133,18 @@ return [
                 $container->get(PackageReadmeSyncService::class),
                 'forgejo_self_hosted',
             ),
+            SourcePublicationSynchronizerRegistryFactory::GITEA_ADAPTER               => static fn (ContainerInterface $container): CodebergPublicationAdapter => new CodebergPublicationAdapter(
+                $container->get(CodebergComposerMetadataFetcherInterface::class),
+                $container->get(CodebergPackageReadmeExtractorInterface::class),
+                $container->get(PackageReadmeSyncService::class),
+                'gitea',
+            ),
+            SourcePublicationSynchronizerRegistryFactory::GITEA_SELF_HOSTED_ADAPTER   => static fn (ContainerInterface $container): CodebergPublicationAdapter => new CodebergPublicationAdapter(
+                $container->get(CodebergComposerMetadataFetcherInterface::class),
+                $container->get(CodebergPackageReadmeExtractorInterface::class),
+                $container->get(PackageReadmeSyncService::class),
+                'gitea_self_hosted',
+            ),
 
             // --- Fetchers ---
             HttpGithubComposerMetadataFetcher::class                                  => ConfigAbstractFactory::class,

@@ -76,7 +76,7 @@ The callback route is not marked `#[GuestOnly]` because provider callbacks need 
 
 The login redirect passes the provider a simple state string. The callback validator compares the received state with the stored state using `hash_equals()`.
 
-Codeberg login additionally uses PKCE:
+Codeberg and Gitea login additionally use PKCE:
 
 - `OAuthPkce::createCodeVerifier()` generates the verifier.
 - The verifier is stored in session as `oauth_pkce_code_verifier`.
@@ -366,7 +366,7 @@ Each provider also has source config:
 | `forSourceProvider()` | Availability for a source provider, or `null` |
 | `supportsAuthLogin()` | Provider can be used for login |
 | `supportsSourceConnect()` | Source provider has an enabled OAuth connection flow |
-| `selfHostedSourceConnectEnabled(string $provider)` | Self-hosted source OAuth is switched on for the given provider (`gitlab_self_hosted` or `forgejo_self_hosted`) |
+| `selfHostedSourceConnectEnabled(string $provider)` | Self-hosted source OAuth is switched on for the given provider (`gitlab_self_hosted`, `forgejo_self_hosted` or `gitea_self_hosted`) |
 | `selfHostedSourceInstanceAvailable(...)` | The given self-hosted instance state allows source OAuth |
 
 Runtime availability also requires credentials. For login OAuth, `client_id` and
@@ -376,10 +376,12 @@ OAuth being enabled.
 
 Self-hosted source OAuth is controlled per provider by the runtime setting
 `oauth.gitlab_self_hosted.source.enabled` or
-`oauth.forgejo_self_hosted.source.enabled`. They fall back to the config keys
-`oauth.gitlab.self_hosted.source.enabled` (`OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED`)
-and `oauth.forgejo.self_hosted.source.enabled`
-(`OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED`). Source OAuth also requires an active
+`oauth.forgejo_self_hosted.source.enabled` or
+`oauth.gitea_self_hosted.source.enabled`. They fall back to the config keys
+`oauth.gitlab.self_hosted.source.enabled` (`OAUTH_GITLAB_SELF_HOSTED_SOURCE_ENABLED`),
+`oauth.forgejo.self_hosted.source.enabled` (`OAUTH_FORGEJO_SELF_HOSTED_SOURCE_ENABLED`)
+and `oauth.gitea.self_hosted.source.enabled` (`OAUTH_GITEA_SELF_HOSTED_SOURCE_ENABLED`).
+Source OAuth also requires an active
 organization provider instance with OAuth-capable auth mode and configured
 instance credentials.
 
@@ -397,8 +399,10 @@ composer clear-config-cache
 | GitLab | supported | supported | Supports base URL overrides |
 | GitLab self-hosted | not a normal login provider | supported through `SourceProviderInstance` | Uses organization-owned provider instance OAuth config |
 | Forgejo self-hosted | not a normal login provider | supported through `SourceProviderInstance` | Callback `/auth/oauth/forgejo_self_hosted/source-callback`, PKCE S256, no scopes requested, instance base URL may contain a path (GitLab self-hosted accepts the origin only) |
+| Gitea self-hosted | not a normal login provider | supported through `SourceProviderInstance` | Callback `/auth/oauth/gitea_self_hosted/source-callback`, PKCE S256, no scopes requested, instance base URL may contain a path |
 | Bitbucket | supported | supported | Source scopes default to repository and webhook access |
 | Codeberg | supported | supported | Uses PKCE in current handlers |
+| Gitea (gitea.com) | supported | supported | Uses PKCE; callbacks `/auth/oauth/gitea/callback` (login) and `/auth/oauth/gitea/source-callback` (source); no default scopes |
 
 ## Callback core
 

@@ -291,7 +291,7 @@ final class AuthLoginFeatureTest extends FeatureTestCase
 
         $providers = $testResponse->json()['props']['oauth_providers'] ?? [];
         self::assertIsArray($providers);
-        self::assertCount(4, $providers);
+        self::assertCount(5, $providers);
         self::assertSame('github', $providers[0]['provider'] ?? null);
         self::assertSame('GitHub', $providers[0]['label'] ?? null);
         self::assertSame('gitlab', $providers[1]['provider'] ?? null);
@@ -300,10 +300,13 @@ final class AuthLoginFeatureTest extends FeatureTestCase
         self::assertSame('Bitbucket', $providers[2]['label'] ?? null);
         self::assertSame('codeberg', $providers[3]['provider'] ?? null);
         self::assertSame('Codeberg', $providers[3]['label'] ?? null);
+        self::assertSame('gitea', $providers[4]['provider'] ?? null);
+        self::assertSame('Gitea', $providers[4]['label'] ?? null);
         self::assertSame(true, $providers[0]['enabled'] ?? false);
         self::assertSame(true, $providers[1]['enabled'] ?? false);
         self::assertSame(false, $providers[2]['enabled'] ?? true);
         self::assertSame(false, $providers[3]['enabled'] ?? true);
+        self::assertSame(false, $providers[4]['enabled'] ?? true);
     }
 
     private function setEnv(string $key, string $value): void

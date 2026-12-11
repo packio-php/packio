@@ -287,9 +287,27 @@ return [
                 $container->get(GitlabSourceProvider::class),
                 $container->get(GitlabSelfHostedSourceProvider::class),
                 $container->get(ForgejoSelfHostedSourceProvider::class),
+                new ForgejoSelfHostedSourceProvider(
+                    $container->get(CodebergRepositoryUrlParser::class),
+                    $container->get(CodebergProviderResourceFetcherInterface::class),
+                    $container->get(ProviderResourceFallbackFactory::class),
+                    $container->get(SourceRegistrationFactory::class),
+                    $container->get(WebhookSecretGenerator::class),
+                    'gitea_self_hosted',
+                    'Gitea',
+                ),
                 $container->get(GenericGitSourceProvider::class),
                 $container->get(BitbucketSourceProvider::class),
                 $container->get(CodebergSourceProvider::class),
+                new CodebergSourceProvider(
+                    $container->get(CodebergRepositoryUrlParser::class),
+                    $container->get(CodebergProviderResourceFetcherInterface::class),
+                    $container->get(SourceRegistrationFactory::class),
+                    $container->get(WebhookSecretGenerator::class),
+                    'gitea',
+                    'Gitea',
+                    'https://gitea.com',
+                ),
             ], $container->get(SourceProviderAvailabilityResolver::class)),
 
             // --- Source Providers ---
@@ -335,6 +353,19 @@ return [
                         $container->get(BrandingConfig::class),
                         'forgejo_self_hosted',
                         'Forgejo',
+                    )),
+                    $factory->create(new CodebergWebhookProviderAdapter(
+                        $container->get(BrandingConfig::class),
+                        'gitea',
+                        'Gitea',
+                        'gitea',
+                        'https://gitea.com',
+                    )),
+                    $factory->create(new CodebergWebhookProviderAdapter(
+                        $container->get(BrandingConfig::class),
+                        'gitea_self_hosted',
+                        'Gitea',
+                        'gitea',
                     )),
                 ]);
             },

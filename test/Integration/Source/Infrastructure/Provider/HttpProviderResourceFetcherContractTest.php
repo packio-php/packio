@@ -376,6 +376,30 @@ final class HttpProviderResourceFetcherContractTest extends TestCase
     }
 
     #[Test]
+    public function codebergFetcherListsGiteaRepositories(): void
+    {
+        $history                             = [];
+        $httpCodebergProviderResourceFetcher = new HttpCodebergProviderResourceFetcher(
+            $this->brandingConfig(),
+            $this->providerApiRequestor([
+                [
+                    'status' => 200,
+                    'body'   => [[
+                        'full_name' => 'owner/repo-one',
+                    ]],
+                ],
+            ], $history),
+        );
+
+        $resources = $httpCodebergProviderResourceFetcher->fetchResources('gitea-token', 'https://gitea.com', 'gitea');
+
+        self::assertSame('gitea', $resources[0]->type);
+        self::assertSame('https://gitea.com/owner/repo-one', $resources[0]->url);
+        self::assertSame('https://gitea.com/api/v1/user/repos?page=1&limit=50', (string) $this->request($history[0])->getUri());
+        self::assertSame('Bearer gitea-token', $this->request($history[0])->getHeaderLine('Authorization'));
+    }
+
+    #[Test]
     public function codebergFetcherRetriesManualTokenAuthorizationOnAuthFailure(): void
     {
         $history                             = [];

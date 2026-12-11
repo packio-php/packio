@@ -376,8 +376,8 @@ final readonly class SourceProviderInstanceService
         }
         $parts = parse_url($url);
         $path  = $parts['path'] ?? '';
-        // Forgejo can be installed under a path (https://example.com/git); GitLab stays origin-only.
-        $allowsPath = SourceProviderInstance::PROVIDER_FORGEJO === $providerType;
+        // Forgejo and Gitea can be installed under a path (https://example.com/git); GitLab stays origin-only.
+        $allowsPath = in_array($providerType, [SourceProviderInstance::PROVIDER_FORGEJO, SourceProviderInstance::PROVIDER_GITEA], true);
         // Reject spellings of the same instance (dot segments, "//", percent-encoding) that would bypass the uniqueness check.
         if (isset($parts['query']) || ('' !== $path && (! $allowsPath || 1 === preg_match('#//|%|/\.{1,2}(?:/|$)#', $path)))) {
             throw SourceProviderInstanceException::invalidBaseUrl();

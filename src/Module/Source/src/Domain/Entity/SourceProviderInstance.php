@@ -19,7 +19,7 @@ class SourceProviderInstance implements EntityInterface
 
     public const PROVIDER_GITLAB_SELF_HOSTED = 'gitlab_self_hosted';
     public const PROVIDER_FORGEJO            = 'forgejo_self_hosted';
-    public const PROVIDER_GITEA              = 'gitea';
+    public const PROVIDER_GITEA              = 'gitea_self_hosted';
 
     public const AUTH_MODE_OAUTH2           = 'oauth2';
     public const AUTH_MODE_TOKEN            = 'token';

@@ -50,5 +50,7 @@ describe("small frontend helpers", () => {
     expect(providerIconKey("gitlab_self_hosted")).toBe("gitlab");
     expect(providerIconKey("forgejo_self_hosted")).toBe("forgejo");
     expect(providerIconKey("github")).toBe("github");
+    expect(providerIconKey("gitea")).toBe("gitea");
+    expect(providerIconKey("gitea_self_hosted")).toBe("gitea");
   });
 });

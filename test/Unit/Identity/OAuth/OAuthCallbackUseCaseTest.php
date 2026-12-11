@@ -94,17 +94,19 @@ final class OAuthCallbackUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function missingProviderEmailAsksForEmailBeforeCheckingRegistration(): void
+    #[DataProvider('loginProviders')]
+    public function missingProviderEmailAsksForEmailBeforeCheckingRegistration(OAuthProvider $oAuthProvider): void
     {
         $policy = $this->createMock(OAuthRegistrationPolicyInterface::class);
         $policy->expects(self::never())->method('allowsRegistration');
-        $oAuthCallbackResult = $this->useCase(oAuthRegistrationPolicy: $policy)->handle($this->command(providerEmail: null));
+        $oAuthCallbackResult = $this->useCase(oAuthRegistrationPolicy: $policy)->handle($this->command(providerEmail: null, oAuthProvider: $oAuthProvider));
         self::assertSame(OAuthCallbackStatus::EmailRequired, $oAuthCallbackResult->status);
         self::assertNull($oAuthCallbackResult->userId);
     }
 
     #[Test]
-    public function invitationRedirectReachesRegistrationPolicyAndCreatesVerifiedLinkedUser(): void
+    #[DataProvider('loginProviders')]
+    public function invitationRedirectReachesRegistrationPolicyAndCreatesVerifiedLinkedUser(OAuthProvider $oAuthProvider): void
     {
         $user = new User('provider@example.test', 'Invited');
         $user->setIdentifier(Uuid::fromString('018f25e5-fd27-7000-8000-000000000002'));
@@ -116,10 +118,10 @@ final class OAuthCallbackUseCaseTest extends TestCase
         $resolver->expects(self::once())->method('resolveUser')->willReturn(new OAuthUserResolution(OAuthUserResolutionType::Created, $user));
         $linker = $this->createMock(OAuthAccountLinkerInterface::class);
         $linker->expects(self::once())->method('persistOAuthAccount')->with($user->getIdentifier()->toString());
-        $oAuthCallbackResult = $this->useCase($users, $policy, $resolver, $linker)->handle($this->command(registrationRedirectTarget: '/organization/invite/orgi_pending'));
+        $oAuthCallbackResult = $this->useCase($users, $policy, $resolver, $linker)->handle($this->command(registrationRedirectTarget: '/organization/invite/orgi_pending', oAuthProvider: $oAuthProvider));
         self::assertSame(OAuthCallbackStatus::Authenticated, $oAuthCallbackResult->status);
         self::assertTrue($oAuthCallbackResult->userCreated);
-        self::assertSame(OAuthProvider::Github, $oAuthCallbackResult->provider);
+        self::assertSame($oAuthProvider, $oAuthCallbackResult->provider);
         self::assertSame($user->getIdentifier()->toString(), $oAuthCallbackResult->userId);
         self::assertTrue($user->isEmailVerified());
     }
@@ -141,24 +143,33 @@ final class OAuthCallbackUseCaseTest extends TestCase
     }
 
     #[Test]
-    public function linkedAccountWithoutProviderEmailLogsInExistingUser(): void
+    #[DataProvider('loginProviders')]
+    public function linkedAccountWithoutProviderEmailLogsInExistingUser(OAuthProvider $oAuthProvider): void
     {
         $user = new User('existing@example.test', 'Existing');
         $user->setIdentifier(Uuid::fromString('018f25e5-fd27-7000-8000-000000000003'));
         $user->markEmailAsVerified();
-        $userOAuthAccount  = UserOAuthAccount::register($user->getIdentifier()->toString(), OAuthProvider::Github, '123', null, null);
+        $userOAuthAccount  = UserOAuthAccount::register($user->getIdentifier()->toString(), $oAuthProvider, '123', null, null);
         $accounts          = $this->createMock(UserOAuthAccountRepositoryInterface::class);
-        $accounts->expects(self::once())->method('findByProviderAndProviderUserId')->with(OAuthProvider::Github, '123')->willReturn($userOAuthAccount);
+        $accounts->expects(self::once())->method('findByProviderAndProviderUserId')->with($oAuthProvider, '123')->willReturn($userOAuthAccount);
         $policy = $this->createMock(OAuthRegistrationPolicyInterface::class);
         $policy->expects(self::once())->method('allowsRegistration')->willReturn(true);
         $resolver = $this->createMock(OAuthUserResolverInterface::class);
         $resolver->expects(self::once())->method('resolveUser')->with($userOAuthAccount)->willReturn(new OAuthUserResolution(OAuthUserResolutionType::Linked, $user));
         $linker = $this->createMock(OAuthAccountLinkerInterface::class);
         $linker->expects(self::once())->method('persistOAuthAccount');
-        $oAuthCallbackResult = $this->useCase(oAuthRegistrationPolicy: $policy, oAuthUserResolver: $resolver, oAuthAccountLinker: $linker, userOAuthAccountRepository: $accounts)->handle($this->command(providerEmail: null));
+        $oAuthCallbackResult = $this->useCase(oAuthRegistrationPolicy: $policy, oAuthUserResolver: $resolver, oAuthAccountLinker: $linker, userOAuthAccountRepository: $accounts)->handle($this->command(providerEmail: null, oAuthProvider: $oAuthProvider));
         self::assertSame(OAuthCallbackStatus::Authenticated, $oAuthCallbackResult->status);
         self::assertFalse($oAuthCallbackResult->userCreated);
         self::assertSame($user->getIdentifier()->toString(), $oAuthCallbackResult->userId);
+    }
+
+    /** @return iterable<string, array{OAuthProvider}> */
+    public static function loginProviders(): iterable
+    {
+        yield 'github' => [OAuthProvider::Github];
+
+        yield 'gitea' => [OAuthProvider::Gitea];
     }
 
     private function useCase(
@@ -187,8 +198,9 @@ final class OAuthCallbackUseCaseTest extends TestCase
         ?string $email = null,
         ?string $currentUserId = null,
         ?string $providerEmail = 'provider@example.test',
-        string $registrationRedirectTarget = ''
+        string $registrationRedirectTarget = '',
+        OAuthProvider $oAuthProvider = OAuthProvider::Github,
     ): ResolveOAuthCallbackCommand {
-        return new ResolveOAuthCallbackCommand(OAuthProvider::Github, new OAuthTokenResponse('token', null, null), new OAuthUserData('123', $providerEmail, null, null, null), currentUserId: $currentUserId, registrationRedirectTarget: $registrationRedirectTarget, email: $email);
+        return new ResolveOAuthCallbackCommand($oAuthProvider, new OAuthTokenResponse('token', null, null), new OAuthUserData('123', $providerEmail, null, null, null), currentUserId: $currentUserId, registrationRedirectTarget: $registrationRedirectTarget, email: $email);
     }
 }

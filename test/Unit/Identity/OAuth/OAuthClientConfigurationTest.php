@@ -275,6 +275,44 @@ final class OAuthClientConfigurationTest extends TestCase
     }
 
     #[Test]
+    public function factoryBuildsGiteaLoginAndSourceAuthorizationUrlsWithPkceOnGiteaCom(): void
+    {
+        $factory = $this->factory([
+            'codeberg' => [
+                'client_id' => 'codeberg-client',
+                'base_url'  => 'https://codeberg.org',
+            ],
+            'gitea'    => [
+                'client_id'    => 'login-client',
+                'redirect_url' => 'https://app.test/auth/oauth/gitea/callback',
+                'base_url'     => 'https://gitea.com',
+                'source'       => [
+                    'client_id'     => 'source-client',
+                    'client_secret' => 'source-secret',
+                    'redirect_url'  => 'https://app.test/auth/oauth/gitea/source-callback',
+                    'scopes'        => [],
+                ],
+            ],
+        ]);
+
+        $loginUrl  = $factory->getAuthorizationUrl(OAuthProvider::Gitea, 'login-state', [], 'login-challenge');
+        $sourceUrl = $factory->getSourceAuthorizationUrl(OAuthProvider::Gitea, 'source-state', 'source-challenge');
+
+        self::assertStringStartsWith('https://gitea.com/login/oauth/authorize?', $loginUrl);
+        self::assertStringStartsWith('https://gitea.com/login/oauth/authorize?', $sourceUrl);
+
+        parse_str((string) parse_url($loginUrl, PHP_URL_QUERY), $loginQuery);
+        parse_str((string) parse_url($sourceUrl, PHP_URL_QUERY), $sourceQuery);
+
+        self::assertSame('login-client', $loginQuery['client_id'] ?? null);
+        self::assertSame('login-challenge', $loginQuery['code_challenge'] ?? null);
+        self::assertSame('source-client', $sourceQuery['client_id'] ?? null);
+        self::assertSame('https://app.test/auth/oauth/gitea/source-callback', $sourceQuery['redirect_uri'] ?? null);
+        self::assertSame('source-challenge', $sourceQuery['code_challenge'] ?? null);
+        self::assertSame('S256', $sourceQuery['code_challenge_method'] ?? null);
+    }
+
+    #[Test]
     public function forgejoProviderInstanceClientBuildsEndpointsFromBaseUrlWithPath(): void
     {
         $history = [];
@@ -314,6 +352,27 @@ final class OAuthClientConfigurationTest extends TestCase
 
         self::assertSame('42', $oAuthClient->fetchUser('instance-access-token')->providerUserId);
         self::assertSame('https://git.example.test/forgejo/api/v1/user', (string) $this->request($history, 1)->getUri());
+    }
+
+    #[Test]
+    public function giteaProviderInstanceClientBuildsPkceUrlFromInstanceBaseUrl(): void
+    {
+        $oAuthClient = $this->factory([])->getProviderInstanceClient('gitea_self_hosted', [
+            'client_id'     => 'gitea-instance-client',
+            'client_secret' => 'gitea-instance-secret',
+            'redirect_url'  => 'https://app.test/auth/oauth/gitea_self_hosted/source-callback',
+            'base_url'      => 'https://gitea.example.test/git',
+        ]);
+        self::assertInstanceOf(CodebergOAuthClient::class, $oAuthClient);
+
+        $authorizationUrl = $oAuthClient->getAuthorizationUrlForScopesWithPkce('state', [], 'code-challenge');
+        parse_str((string) parse_url($authorizationUrl, PHP_URL_QUERY), $query);
+
+        self::assertStringStartsWith('https://gitea.example.test/git/login/oauth/authorize?', $authorizationUrl);
+        self::assertSame('gitea-instance-client', $query['client_id'] ?? null);
+        self::assertSame('https://app.test/auth/oauth/gitea_self_hosted/source-callback', $query['redirect_uri'] ?? null);
+        self::assertSame('code-challenge', $query['code_challenge'] ?? null);
+        self::assertSame('S256', $query['code_challenge_method'] ?? null);
     }
 
     #[Test]
@@ -490,6 +549,7 @@ final class OAuthClientConfigurationTest extends TestCase
             new GitLabOAuthClient($branding, $oauthConfig['gitlab'] ?? [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
             new BitbucketOAuthClient($branding, $oauthConfig['bitbucket'] ?? [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
             new CodebergOAuthClient($branding, $oauthConfig['codeberg'] ?? [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
+            new CodebergOAuthClient($branding, $oauthConfig['gitea'] ?? [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
             $branding,
             new OAuthClientConfigResolver($oauthConfig),
             $oAuthHttpClient,

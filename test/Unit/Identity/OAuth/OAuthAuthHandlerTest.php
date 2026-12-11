@@ -100,6 +100,11 @@ final class OAuthAuthHandlerTest extends TestCase
                 'client_id'     => 'codeberg-client',
                 'client_secret' => 'codeberg-secret',
             ],
+            'gitea'     => [
+                'enabled'       => true,
+                'client_id'     => 'gitea-client',
+                'client_secret' => 'gitea-secret',
+            ],
         ];
 
         $this->oAuthProviderAvailabilityResolver = new OAuthProviderAvailabilityResolver($config, new SourceProviderMetadataCatalog(), $this->fallbackProjectSettings());
@@ -168,6 +173,76 @@ final class OAuthAuthHandlerTest extends TestCase
         self::assertInstanceOf(RedirectResponse::class, $response);
         self::assertSame(302, $response->getStatusCode());
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', (string) $inMemorySession->get('oauth_pkce_code_verifier', ''));
+    }
+
+    #[Test]
+    public function redirectHandlerAddsPkceChallengeForGitea(): void
+    {
+        $inMemorySession = new InMemorySession();
+        $serverRequest   = $this->buildRequest($inMemorySession)
+            ->withAttribute('provider', 'gitea')
+        ;
+
+        $this->oauthApi->expects(self::once())
+            ->method('getAuthorizationUrl')
+            ->with(
+                'gitea',
+                self::isString(),
+                self::callback(static fn (string $codeChallenge): bool => 1 === preg_match('/^[A-Za-z0-9_-]{43}$/', $codeChallenge)),
+            )
+            ->willReturn('https://gitea.com/login/oauth/authorize?client_id=test')
+        ;
+
+        $response = $this->oAuthRedirectHandler->handle($serverRequest);
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', (string) $inMemorySession->get('oauth_pkce_code_verifier', ''));
+    }
+
+    #[Test]
+    public function redirectHandlerRefusesGiteaWhenDisabled(): void
+    {
+        $resolver = new OAuthProviderAvailabilityResolver([
+            'gitea' => [
+                'enabled' => false,
+            ],
+        ], new SourceProviderMetadataCatalog(), $this->fallbackProjectSettings());
+        $handler  = new OAuthRedirectHandler($this->oauthApi, $this->oAuthSessionContext, $resolver, $this->inertiaNotificationMessenger, $this->safeRedirectTarget);
+
+        $this->oauthApi->expects(self::never())->method('getAuthorizationUrl');
+
+        $response = $handler->handle($this->buildRequest(new InMemorySession())->withAttribute('provider', 'gitea'));
+
+        self::assertSame('/auth/login', $response->getHeaderLine('Location'));
+        self::assertSame([
+            'error' => 'OAuth provider not supported.',
+        ], $this->testInertia->flash);
+    }
+
+    #[Test]
+    public function callbackPassesPkceVerifierForGitea(): void
+    {
+        $inMemorySession = new InMemorySession();
+        $this->oAuthSessionContext->storeState($inMemorySession, 'stored-state-value');
+        $this->oAuthSessionContext->storePkceCodeVerifier($inMemorySession, 'stored-verifier');
+
+        $serverRequest = $this->buildRequest($inMemorySession)
+            ->withAttribute('provider', 'gitea')
+            ->withQueryParams([
+                'state' => 'stored-state-value',
+                'code'  => 'test-code',
+            ])
+        ;
+
+        $this->workflow->expects(self::once())
+            ->method('handle')
+            ->with('gitea', 'test-code', '', 'stored-verifier')
+            ->willThrowException(new RuntimeException('Token exchange failed'))
+        ;
+
+        $this->oAuthCallbackHandler->handle($serverRequest);
+
+        self::assertFalse($inMemorySession->has('oauth_pkce_code_verifier'));
     }
 
     #[Test]

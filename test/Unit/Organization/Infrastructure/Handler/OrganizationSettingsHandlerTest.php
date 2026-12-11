@@ -58,6 +58,23 @@ final class OrganizationSettingsHandlerTest extends TestCase
     }
 
     #[Test]
+    public function listsGiteaSelfHostedWhenEnabled(): void
+    {
+        $props = $this->renderProps([
+            new SourceProviderDto('gitea', 'Gitea', ''),
+            new SourceProviderDto('gitea_self_hosted', 'Gitea Self-Hosted', ''),
+        ]);
+
+        self::assertTrue($props['source_provider_instances_enabled']);
+        self::assertSame([
+            [
+                'key'   => 'gitea_self_hosted',
+                'label' => 'Gitea Self-Hosted',
+            ],
+        ], $props['self_hosted_source_providers']);
+    }
+
+    #[Test]
     public function exposesCanManageForOwnersOnlyAndOmitsUpdatedAt(): void
     {
         $owner  = $this->renderProps([], new OrganizationMemberDto('m-1', 'org-1', 'u-1', 'owner'));

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Gitea support: gitea.com as a source and sign-in provider, self-hosted Gitea instances added by organizations, and webhook updates for both.
 
+### Security
+
+- laminas-stratigility is updated to 4.4.1, which fixes a security advisory (GHSA-rjfp-5fv9-wjp4) about bypassing path-segregated middleware with percent-encoded request paths when FastRouteRouter is used. Packio uses a different router.
+
 ## [0.9.3] - 2026-12-10
 
 ### Security

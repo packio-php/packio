@@ -3661,16 +3661,16 @@
         },
         {
             "name": "laminas/laminas-stratigility",
-            "version": "4.4.0",
+            "version": "4.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laminas/laminas-stratigility.git",
-                "reference": "55ff33071cd79a739c3ed5fdefe936574363ac1f"
+                "reference": "eedae8fcb245bb3e4499381e5bb374cbd668e999"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laminas/laminas-stratigility/zipball/55ff33071cd79a739c3ed5fdefe936574363ac1f",
-                "reference": "55ff33071cd79a739c3ed5fdefe936574363ac1f",
+                "url": "https://api.github.com/repos/laminas/laminas-stratigility/zipball/eedae8fcb245bb3e4499381e5bb374cbd668e999",
+                "reference": "eedae8fcb245bb3e4499381e5bb374cbd668e999",
                 "shasum": ""
             },
             "require": {
@@ -3737,8 +3737,8 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-11-12T11:01:05+00:00",
-            "published-time": "2026-11-12T11:01:39+00:00"
+            "time": "2026-12-10T23:27:24+00:00",
+            "published-time": "2026-12-10T23:27:58+00:00"
         },
         {
             "name": "league/commonmark",

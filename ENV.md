@@ -347,7 +347,8 @@ list can grant the token full access to the account, including private
 repositories. To limit access, set `OAUTH_GITEA_SCOPES` for sign-in and
 `OAUTH_GITEA_SOURCE_SCOPES` for source connections; source connections need
 read access to repositories and write access to them when Packio registers
-webhooks.
+webhooks. Tested with gitea.com on 2026-12-13: OAuth sign-in, OAuth source
+connections, webhooks and release dates.
 
 | Variable | Default | Description |
 |---|---|---|

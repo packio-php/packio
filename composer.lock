@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "da49adbc95d53bac579fb26e24e573bd",
+    "content-hash": "80d23c0a097b38479ffe7889fd80b51a",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -3661,16 +3661,16 @@
         },
         {
             "name": "laminas/laminas-stratigility",
-            "version": "4.4.0",
+            "version": "4.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laminas/laminas-stratigility.git",
-                "reference": "55ff33071cd79a739c3ed5fdefe936574363ac1f"
+                "reference": "eedae8fcb245bb3e4499381e5bb374cbd668e999"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laminas/laminas-stratigility/zipball/55ff33071cd79a739c3ed5fdefe936574363ac1f",
-                "reference": "55ff33071cd79a739c3ed5fdefe936574363ac1f",
+                "url": "https://api.github.com/repos/laminas/laminas-stratigility/zipball/eedae8fcb245bb3e4499381e5bb374cbd668e999",
+                "reference": "eedae8fcb245bb3e4499381e5bb374cbd668e999",
                 "shasum": ""
             },
             "require": {
@@ -3737,8 +3737,8 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-11-12T11:01:05+00:00",
-            "published-time": "2026-11-12T11:01:39+00:00"
+            "time": "2026-12-10T23:27:24+00:00",
+            "published-time": "2026-12-10T23:27:58+00:00"
         },
         {
             "name": "league/commonmark",
@@ -7339,16 +7339,16 @@
         },
         {
             "name": "sirix/mezzio-authentication",
-            "version": "2.2.1",
+            "version": "2.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/mezzio-authentication.git",
-                "reference": "6bd2d22c7a487b57e65dccf63c6aa571c632244b"
+                "reference": "cfe46e04ca746e6d7fe57b28e4beac2999fba922"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/mezzio-authentication/zipball/6bd2d22c7a487b57e65dccf63c6aa571c632244b",
-                "reference": "6bd2d22c7a487b57e65dccf63c6aa571c632244b",
+                "url": "https://api.github.com/repos/sirix777/mezzio-authentication/zipball/cfe46e04ca746e6d7fe57b28e4beac2999fba922",
+                "reference": "cfe46e04ca746e6d7fe57b28e4beac2999fba922",
                 "shasum": ""
             },
             "require": {
@@ -7358,7 +7358,10 @@
                 "psr/http-server-handler": "^1.0",
                 "psr/http-server-middleware": "^1.0",
                 "sirix/container-resolver": "^0.2 || ^1.0",
-                "sirix/mezzio-routing-contracts": "^1.1"
+                "sirix/mezzio-routing-contracts": "^1.2.1"
+            },
+            "conflict": {
+                "sirix/mezzio-routing-attributes": "<1.4.2"
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.8",
@@ -7367,11 +7370,11 @@
                 "mezzio/mezzio-router": "^3.17 || ^4.1",
                 "mezzio/mezzio-session": "^1.17",
                 "phpunit/phpunit": "^12.5",
-                "sirix/mezzio-routing-attributes": "^1.3"
+                "sirix/mezzio-routing-attributes": "^1.4.2"
             },
             "suggest": {
                 "mezzio/mezzio-session": "^1.17 for session-based token storage (SessionTokenStorage). Requires Mezzio\\Session\\SessionMiddleware in pipeline.",
-                "sirix/mezzio-routing-attributes": "^1.0 for #[Authenticated] / #[GuestOnly] attribute integration with attribute-based routing"
+                "sirix/mezzio-routing-attributes": "^1.4.2 for #[Authenticated] / #[GuestOnly] attribute integration with attribute-based routing"
             },
             "type": "library",
             "extra": {
@@ -7414,7 +7417,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/mezzio-authentication/issues",
-                "source": "https://github.com/sirix777/mezzio-authentication/tree/2.2.1"
+                "source": "https://github.com/sirix777/mezzio-authentication/tree/2.3.0"
             },
             "funding": [
                 {
@@ -7426,8 +7429,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T22:28:19+00:00",
-            "published-time": "2026-11-21T22:28:32+00:00"
+            "time": "2026-12-12T21:05:55+00:00",
+            "published-time": "2026-12-12T21:19:08+00:00"
         },
         {
             "name": "sirix/mezzio-eventdispatcher",
@@ -7591,16 +7594,16 @@
         },
         {
             "name": "sirix/mezzio-rbac",
-            "version": "2.1.0",
+            "version": "2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/mezzio-rbac.git",
-                "reference": "7f492d7b5b904340c1c72c3bb596137b591a6481"
+                "reference": "4c6571821872bbe20356db698f00834bb7b08c93"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/mezzio-rbac/zipball/7f492d7b5b904340c1c72c3bb596137b591a6481",
-                "reference": "7f492d7b5b904340c1c72c3bb596137b591a6481",
+                "url": "https://api.github.com/repos/sirix777/mezzio-rbac/zipball/4c6571821872bbe20356db698f00834bb7b08c93",
+                "reference": "4c6571821872bbe20356db698f00834bb7b08c93",
                 "shasum": ""
             },
             "require": {
@@ -7611,13 +7614,16 @@
                 "psr/http-server-handler": "^1.0",
                 "psr/http-server-middleware": "^1.0",
                 "sirix/container-resolver": "^0.2 || ^1.0",
-                "sirix/mezzio-routing-contracts": "^1.0"
+                "sirix/mezzio-routing-contracts": "^1.2.1"
+            },
+            "conflict": {
+                "sirix/mezzio-routing-attributes": "<1.4"
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.8",
                 "laminas/laminas-servicemanager": "^3.23",
                 "phpunit/phpunit": "^12.5",
-                "sirix/mezzio-routing-attributes": "^1.0"
+                "sirix/mezzio-routing-attributes": "^1.4"
             },
             "suggest": {
                 "sirix/mezzio-routing-attributes": "For #[Can] attribute integration with attribute-based routing"
@@ -7663,7 +7669,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/mezzio-rbac/issues",
-                "source": "https://github.com/sirix777/mezzio-rbac/tree/2.1.0"
+                "source": "https://github.com/sirix777/mezzio-rbac/tree/2.2.0"
             },
             "funding": [
                 {
@@ -7675,24 +7681,25 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T22:39:46+00:00",
-            "published-time": "2026-11-21T22:39:59+00:00"
+            "time": "2026-12-12T21:05:59+00:00",
+            "published-time": "2026-12-12T21:19:13+00:00"
         },
         {
             "name": "sirix/mezzio-routing-attributes",
-            "version": "1.5.0",
+            "version": "1.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/mezzio-routing-attributes.git",
-                "reference": "e78693cf6d35651049cd2318ef9274d1a23775d0"
+                "reference": "e6b91639e8d86b2808762aae65ed1b0d855ba901"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/mezzio-routing-attributes/zipball/e78693cf6d35651049cd2318ef9274d1a23775d0",
-                "reference": "e78693cf6d35651049cd2318ef9274d1a23775d0",
+                "url": "https://api.github.com/repos/sirix777/mezzio-routing-attributes/zipball/e6b91639e8d86b2808762aae65ed1b0d855ba901",
+                "reference": "e6b91639e8d86b2808762aae65ed1b0d855ba901",
                 "shasum": ""
             },
             "require": {
+                "composer-runtime-api": "^2.0",
                 "ext-tokenizer": "*",
                 "mezzio/mezzio-router": "^3.15 || ^4.1",
                 "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
@@ -7715,7 +7722,7 @@
             "suggest": {
                 "laminas/laminas-cli": "Enables routing-attributes CLI command registration.",
                 "mezzio/mezzio-tooling": "Enables integration with the Mezzio routes list command.",
-                "psr/log": "Provides PSR-3 types; register Psr\\Log\\LoggerInterface in the container to receive compiled route-cache write failures.",
+                "psr/log": "Provides PSR-3 types; register Psr\\Log\\LoggerInterface in the container to receive compiled route-cache write failures, artifact registration fallbacks, and routes dropped by duplicate_strategy=ignore.",
                 "symfony/console": "Provides base Console command APIs used by the optional CLI commands."
             },
             "type": "library",
@@ -7760,7 +7767,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/mezzio-routing-attributes/issues",
-                "source": "https://github.com/sirix777/mezzio-routing-attributes/tree/1.5.0"
+                "source": "https://github.com/sirix777/mezzio-routing-attributes/tree/1.6.0"
             },
             "funding": [
                 {
@@ -7772,8 +7779,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T20:13:04+00:00",
-            "published-time": "2026-11-21T20:13:11+00:00"
+            "time": "2026-12-12T21:16:13+00:00",
+            "published-time": "2026-12-12T21:19:02+00:00"
         },
         {
             "name": "sirix/mezzio-routing-contracts",
@@ -8039,16 +8046,16 @@
         },
         {
             "name": "sirix/object-mapper",
-            "version": "0.11.0",
+            "version": "0.11.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/object-mapper.git",
-                "reference": "df7bf9071f0217ecf7b7b7bf13d2711f86bb257e"
+                "reference": "03e11bfc731205402f9adc0a325da8819721082b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/object-mapper/zipball/df7bf9071f0217ecf7b7b7bf13d2711f86bb257e",
-                "reference": "df7bf9071f0217ecf7b7b7bf13d2711f86bb257e",
+                "url": "https://api.github.com/repos/sirix777/object-mapper/zipball/03e11bfc731205402f9adc0a325da8819721082b",
+                "reference": "03e11bfc731205402f9adc0a325da8819721082b",
                 "shasum": ""
             },
             "require": {
@@ -8078,7 +8085,7 @@
             "description": "Framework-neutral object-to-object mapper with generated PHP mappers.",
             "support": {
                 "issues": "https://github.com/sirix777/object-mapper/issues",
-                "source": "https://github.com/sirix777/object-mapper/tree/0.11.0"
+                "source": "https://github.com/sirix777/object-mapper/tree/0.11.1"
             },
             "funding": [
                 {
@@ -8090,8 +8097,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T10:38:33+00:00",
-            "published-time": "2026-11-21T10:40:07+00:00"
+            "time": "2026-12-12T21:06:03+00:00",
+            "published-time": "2026-12-12T21:19:19+00:00"
         },
         {
             "name": "sirix/redaction",
@@ -8276,16 +8283,16 @@
         },
         {
             "name": "sirix/sirix-config",
-            "version": "3.1.0",
+            "version": "3.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/sirix-config.git",
-                "reference": "32b838f6a6cbd72be939d8d205f198f140750c17"
+                "reference": "bad6a06cbacbba483b9f59526a1564d89101902e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/sirix-config/zipball/32b838f6a6cbd72be939d8d205f198f140750c17",
-                "reference": "32b838f6a6cbd72be939d8d205f198f140750c17",
+                "url": "https://api.github.com/repos/sirix777/sirix-config/zipball/bad6a06cbacbba483b9f59526a1564d89101902e",
+                "reference": "bad6a06cbacbba483b9f59526a1564d89101902e",
                 "shasum": ""
             },
             "require": {
@@ -8344,7 +8351,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/sirix-config/issues",
-                "source": "https://github.com/sirix777/sirix-config/tree/3.1.0"
+                "source": "https://github.com/sirix777/sirix-config/tree/3.1.1"
             },
             "funding": [
                 {
@@ -8356,8 +8363,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T18:09:55+00:00",
-            "published-time": "2026-11-21T18:10:52+00:00"
+            "time": "2026-12-12T21:06:07+00:00",
+            "published-time": "2026-12-12T21:19:26+00:00"
         },
         {
             "name": "sirix/twig-vite-extension",
@@ -11547,16 +11554,16 @@
         },
         {
             "name": "webmozart/assert",
-            "version": "2.5.1",
+            "version": "2.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/webmozarts/assert.git",
-                "reference": "e578132c01bd0c64108386ab20d8217cd175ddec"
+                "reference": "b0d359fa709f74e89a1bd1e83c502aed6209f4eb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/webmozarts/assert/zipball/e578132c01bd0c64108386ab20d8217cd175ddec",
-                "reference": "e578132c01bd0c64108386ab20d8217cd175ddec",
+                "url": "https://api.github.com/repos/webmozarts/assert/zipball/b0d359fa709f74e89a1bd1e83c502aed6209f4eb",
+                "reference": "b0d359fa709f74e89a1bd1e83c502aed6209f4eb",
                 "shasum": ""
             },
             "require": {
@@ -11607,10 +11614,10 @@
             ],
             "support": {
                 "issues": "https://github.com/webmozarts/assert/issues",
-                "source": "https://github.com/webmozarts/assert/tree/2.5.1"
+                "source": "https://github.com/webmozarts/assert/tree/2.6.0"
             },
-            "time": "2026-11-15T13:41:13+00:00",
-            "published-time": "2026-11-15T13:41:42+00:00"
+            "time": "2026-12-09T11:00:09+00:00",
+            "published-time": "2026-12-09T11:00:28+00:00"
         },
         {
             "name": "wilaak/radix-router",

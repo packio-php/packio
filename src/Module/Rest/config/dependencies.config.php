@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
+use Packio\Application\Release\AppReleaseVersion;
 use Packio\Application\Security\RateLimiter\ApiAuthenticationAttemptLimiter;
 use Packio\Application\Validation\ApiValidationFailureResponseFactoryInterface;
 use Packio\Audit\Api\AuditApiFacadeInterface;
@@ -556,6 +557,7 @@ return [
         ],
         ApiHealthHandler::class                            => [
             ApiResponseFactory::class,
+            AppReleaseVersion::class,
         ],
         CurrentUserHandler::class                          => [
             ApiResponseFactory::class,

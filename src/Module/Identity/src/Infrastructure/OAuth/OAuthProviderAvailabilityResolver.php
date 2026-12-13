@@ -125,6 +125,7 @@ final readonly class OAuthProviderAvailabilityResolver
         $configProvider = match ($provider) {
             'gitlab_self_hosted'  => 'gitlab',
             'forgejo_self_hosted' => 'forgejo',
+            'gitea_self_hosted'   => 'gitea',
             default               => null,
         };
         if (null === $configProvider) {

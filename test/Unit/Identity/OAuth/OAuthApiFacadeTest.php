@@ -72,6 +72,7 @@ final class OAuthApiFacadeTest extends TestCase
                 new GitLabOAuthClient($branding, [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
                 new BitbucketOAuthClient($branding, [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
                 new CodebergOAuthClient($branding, [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
+                new CodebergOAuthClient($branding, [], $oAuthHttpClient, $oAuthScopeResolver, $oAuthTokenResponseMapper),
                 $branding,
                 new OAuthClientConfigResolver([]),
                 $oAuthHttpClient,

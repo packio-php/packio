@@ -51,17 +51,18 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
     ];
 
     #[Test]
-    public function allReturnsFourProviders(): void
+    public function allReturnsFiveProviders(): void
     {
         $oAuthProviderAvailabilityResolver = $this->resolver(self::DEFAULT_CONFIG);
         $all                               = $oAuthProviderAvailabilityResolver->all();
 
-        self::assertCount(4, $all);
+        self::assertCount(5, $all);
         $providers = array_map(static fn (OAuthProviderAvailability $oAuthProviderAvailability): string => $oAuthProviderAvailability->provider, $all);
         self::assertContains('github', $providers);
         self::assertContains('gitlab', $providers);
         self::assertContains('bitbucket', $providers);
         self::assertContains('codeberg', $providers);
+        self::assertContains('gitea', $providers);
     }
 
     #[Test]
@@ -141,6 +142,20 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
         self::assertSame(OAuthProvider::Codeberg, $oAuthProviderAvailabilityResolver->resolveSourceConnectProvider('codeberg'));
         self::assertTrue($oAuthProviderAvailabilityResolver->supportsAuthLogin('codeberg'));
         self::assertTrue($oAuthProviderAvailabilityResolver->supportsSourceConnect('codeberg'));
+    }
+
+    #[Test]
+    public function giteaIsAvailableForAuthLoginOnlyWhenEnabled(): void
+    {
+        $config          = self::DEFAULT_CONFIG;
+        $config['gitea'] = [
+            'enabled'       => true,
+            'client_id'     => 'gitea-client',
+            'client_secret' => 'gitea-secret',
+        ];
+
+        self::assertSame(OAuthProvider::Gitea, $this->resolver($config)->resolveAuthProvider('gitea'));
+        self::assertNull($this->resolver(self::DEFAULT_CONFIG)->resolveAuthProvider('gitea'));
     }
 
     #[Test]
@@ -345,6 +360,33 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
     }
 
     #[Test]
+    public function giteaSelfHostedSourceConnectUsesGiteaConfigAndItsRuntimeKey(): void
+    {
+        $config                         = self::DEFAULT_CONFIG;
+        $config['gitea']['self_hosted'] = [
+            'source' => [
+                'enabled' => true,
+            ],
+        ];
+
+        self::assertTrue($this->resolver($config)->selfHostedSourceConnectEnabled('gitea_self_hosted'));
+        self::assertFalse($this->resolver($config)->selfHostedSourceConnectEnabled('forgejo_self_hosted'));
+        self::assertFalse($this->resolver(self::DEFAULT_CONFIG)->selfHostedSourceConnectEnabled('gitea_self_hosted'));
+        self::assertTrue($this->resolver($config)->selfHostedSourceInstanceAvailable('gitea_self_hosted', true, true, true, true));
+        self::assertFalse($this->resolver(self::DEFAULT_CONFIG)->selfHostedSourceInstanceAvailable('gitea_self_hosted', true, true, true, true));
+
+        $settings = $this->createStub(ProjectSettingsApiFacadeInterface::class);
+        $settings->method('booleanValue')
+            ->willReturnCallback(static fn (string $key, bool $fallback): bool => match ($key) {
+                'oauth.gitea_self_hosted.source.enabled' => false,
+                default                                  => $fallback,
+            })
+        ;
+
+        self::assertFalse($this->resolver($config, $settings)->selfHostedSourceConnectEnabled('gitea_self_hosted'));
+    }
+
+    #[Test]
     public function selfHostedSourceInstanceAvailableRequiresEnabledFlagForThatProvider(): void
     {
         $config                           = self::DEFAULT_CONFIG;
@@ -421,7 +463,7 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
         $oAuthProviderAvailabilityResolver = $this->resolver($config);
         $authProviders                     = $oAuthProviderAvailabilityResolver->forAuthPages();
 
-        self::assertCount(4, $authProviders);
+        self::assertCount(5, $authProviders);
         $providerNames = array_map(
             static fn (OAuthProviderAvailability $oAuthProviderAvailability): string => $oAuthProviderAvailability->provider,
             $authProviders,
@@ -430,6 +472,7 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
         self::assertContains('gitlab', $providerNames);
         self::assertContains('bitbucket', $providerNames);
         self::assertContains('codeberg', $providerNames);
+        self::assertContains('gitea', $providerNames);
 
         foreach ($authProviders as $authProvider) {
             self::assertTrue($authProvider->visibleOnAuthPages);
@@ -447,7 +490,7 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
         $authProviders                     = $oAuthProviderAvailabilityResolver->forAuthPages();
 
         // forAuthPages filters by visibleOnAuthPages, not by enabled.
-        self::assertCount(4, $authProviders);
+        self::assertCount(5, $authProviders);
         self::assertSame('github', $authProviders[0]->provider);
         self::assertTrue($authProviders[0]->enabled);
         self::assertSame('gitlab', $authProviders[1]->provider);
@@ -456,6 +499,7 @@ final class OAuthProviderAvailabilityResolverTest extends TestCase
         self::assertFalse($authProviders[2]->enabled);
         self::assertSame('codeberg', $authProviders[3]->provider);
         self::assertFalse($authProviders[3]->enabled);
+        self::assertSame('gitea', $authProviders[4]->provider);
     }
 
     #[Test]

@@ -11,5 +11,6 @@ final readonly class SourceProviderMetadata
         public string $label,
         public ?string $oauthProvider = null,
         public bool $supportsSelfHostedInstances = false,
+        public bool $forgejoCompatible = false,
     ) {}
 }

@@ -58,6 +58,12 @@ final class ProviderVerificationTest extends TestCase
             'x-forgejo-event'     => 'push',
             'x-forgejo-signature' => hash_hmac('sha256', $payload, 'secret'),
         ], $payload];
+
+        yield 'gitea' => [new CodebergWebhookProviderHandler(new WebhookProviderHandlerConfig('gitea', ['push'])), [
+            'x-gitea-delivery'  => 'delivery',
+            'x-gitea-event'     => 'push',
+            'x-gitea-signature' => hash_hmac('sha256', $payload, 'secret'),
+        ], $payload];
         $payload = '{"project":{"web_url":"https://example.test/owner/repo"}}';
 
         yield 'gitlab' => [new GitlabWebhookProviderHandler(new WebhookProviderHandlerConfig('gitlab', ['Push Hook'])), [

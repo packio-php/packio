@@ -41,6 +41,18 @@ final class SourceCommandServiceProviderAuthorizationTest extends TestCase
     }
 
     #[Test]
+    public function giteaTokenStrategiesAreNormalizedByConvention(): void
+    {
+        $resolver = new SourceAuthorizationStrategyResolver();
+
+        self::assertSame('gitea_token', $resolver->defaultFor('gitea'));
+        self::assertSame('gitea_token', $resolver->normalize('gitea', ' token '));
+        self::assertSame('gitea_self_hosted_token', $resolver->defaultFor('gitea_self_hosted'));
+        self::assertSame('gitea_self_hosted_token', $resolver->normalize('gitea_self_hosted', 'token'));
+        self::assertSame('oauth2', $resolver->normalize('gitea_self_hosted', 'oauth2'));
+    }
+
+    #[Test]
     public function reassigningAuthorizationToItselfIsRejected(): void
     {
         $sourceRepository         = $this->createMock(SourceRepositoryInterface::class);

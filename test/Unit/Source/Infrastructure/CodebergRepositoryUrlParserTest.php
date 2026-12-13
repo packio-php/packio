@@ -66,6 +66,33 @@ final class CodebergRepositoryUrlParserTest extends TestCase
         $codebergRepositoryUrlParser->parse('git@example.com:owner/repo', 'https://example.com/git');
     }
 
+    #[DataProvider('giteaUrls')]
+    #[Test]
+    public function parseAcceptsGiteaUrls(string $url): void
+    {
+        $parsed = new CodebergRepositoryUrlParser()->parse($url, 'https://gitea.com');
+
+        self::assertSame('https://gitea.com/o/r', $parsed['normalized_url']);
+        self::assertSame('https://gitea.com', $parsed['base_url']);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function giteaUrls(): iterable
+    {
+        return [
+            'https'            => ['https://gitea.com/o/r'],
+            'https git suffix' => ['https://gitea.com/o/r.git'],
+        ];
+    }
+
+    #[Test]
+    public function parseRejectsCodebergUrlForGitea(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new CodebergRepositoryUrlParser()->parse('https://codeberg.org/o/r', 'https://gitea.com');
+    }
+
     #[Test]
     public function parseRejectsForeignHostForInstance(): void
     {

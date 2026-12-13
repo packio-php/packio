@@ -113,7 +113,8 @@ final readonly class ComposerReleaseDateResolver implements ComposerReleaseDateR
         $config = Factory::createConfig($bufferIO);
         $config->merge([
             'config'       => [
-                'cache-vcs-dir' => $vcsCacheDir,
+                'cache-vcs-dir'   => $vcsCacheDir,
+                'forgejo-domains' => ['codeberg.org', 'gitea.com'],
             ],
             'repositories' => [
                 [
@@ -140,7 +141,10 @@ final readonly class ComposerReleaseDateResolver implements ComposerReleaseDateR
             'github'    => $bufferIO->setAuthentication('github.com', $token, 'x-oauth-basic'),
             'gitlab'    => $bufferIO->setAuthentication('gitlab.com', $token, 'oauth2'),
             'bitbucket' => $bufferIO->setAuthentication('bitbucket.org', 'x-token-auth', $token),
-            default     => $bufferIO->setAuthentication('codeberg.org', $token, 'x-oauth-basic'),
+            'codeberg'  => $bufferIO->setAuthentication('codeberg.org', $token, 'x-oauth-basic'),
+            'gitea'     => $bufferIO->setAuthentication('gitea.com', $token, 'x-oauth-basic'),
+            // Unknown providers get no token: it must never reach a host the source does not live on.
+            default     => null,
         };
     }
 
@@ -156,6 +160,7 @@ final readonly class ComposerReleaseDateResolver implements ComposerReleaseDateR
             'gitlab'             => sprintf('https://gitlab.com/%s/%s', $source['owner'] ?? '', $source['repository'] ?? ''),
             'bitbucket'          => sprintf('https://bitbucket.org/%s/%s', $source['owner'] ?? '', $source['repository'] ?? ''),
             'codeberg'           => sprintf('https://codeberg.org/%s/%s', $source['owner'] ?? '', $source['repository'] ?? ''),
+            'gitea'              => sprintf('https://gitea.com/%s/%s', $source['owner'] ?? '', $source['repository'] ?? ''),
             default              => '',
         };
 

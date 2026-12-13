@@ -6,6 +6,7 @@
   const knownTypes: InstanceType[] = [
     { key: "gitlab_self_hosted", label: "GitLab Self-Hosted" },
     { key: "forgejo_self_hosted", label: "Forgejo Self-Hosted" },
+    { key: "gitea_self_hosted", label: "Gitea Self-Hosted" },
   ];
 
   export function typeLabel(types: InstanceType[], key: string): string {
@@ -187,7 +188,7 @@
           name="base_url"
           type="url"
           bind:value={form.baseUrl}
-          placeholder={`https://${selectedType === "forgejo_self_hosted" ? "forgejo" : "gitlab"}.company.com`}
+          placeholder={`https://${{ forgejo_self_hosted: "forgejo", gitea_self_hosted: "gitea" }[selectedType] ?? "gitlab"}.company.com`}
           invalid={hasFieldErrors(errors, "baseUrl")}
           required
         />

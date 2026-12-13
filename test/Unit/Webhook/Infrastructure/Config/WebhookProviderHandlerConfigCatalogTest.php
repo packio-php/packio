@@ -82,6 +82,21 @@ final class WebhookProviderHandlerConfigCatalogTest extends TestCase
     }
 
     #[Test]
+    public function giteaProvidersReuseCodebergEventConfig(): void
+    {
+        self::assertSame('gitea', $this->catalog([])->gitea()->provider);
+        self::assertSame('gitea_self_hosted', $this->catalog([])->giteaSelfHosted()->provider);
+        self::assertSame(['push', 'create', 'delete'], $this->catalog([])->gitea()->events);
+        $config = [
+            'codeberg' => [
+                'events' => ['issues'],
+            ],
+        ];
+        self::assertSame(['issues'], $this->catalog($config)->gitea()->events);
+        self::assertSame(['issues'], $this->catalog($config)->giteaSelfHosted()->events);
+    }
+
+    #[Test]
     public function gitlabSelfHostedReusesGitlabEventConfig(): void
     {
         $catalog = $this->catalog([

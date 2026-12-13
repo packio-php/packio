@@ -6,6 +6,7 @@ namespace PackioTest\Feature\Rest;
 
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
 use Packio\Admin\Application\Settings\RuntimeSettingOverride;
+use Packio\Application\Release\AppReleaseVersion;
 use Packio\Application\Security\RateLimiter\RateLimiterInterface;
 use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
@@ -72,6 +73,7 @@ final class ApiFeatureTest extends FeatureTestCase
         $this->get('/api/v1/health')
             ->assertStatus(200)
             ->assertJsonPath('status', 'OK')
+            ->assertJsonPath('version', $this->getService(AppReleaseVersion::class)->toArray()['version'])
         ;
 
         $testResponse = $this->get('/api/doc.json');

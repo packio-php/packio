@@ -93,4 +93,19 @@ describe("Login page", () => {
     render(Login, { props: { oauth_providers: [] } });
     expect(screen.queryByRole("link", { name: "Terms of Service" })).toBeNull();
   });
+
+  it("renders the Gitea sign-in button only when the provider is enabled", () => {
+    const { unmount } = render(Login, {
+      props: {
+        oauth_providers: [
+          { provider: "gitea" as const, label: "Gitea", enabled: true },
+        ],
+      },
+    });
+    expect(screen.getByTitle("Sign in with Gitea")).toBeInTheDocument();
+    unmount();
+
+    render(Login, { props: { oauth_providers: [] } });
+    expect(screen.queryByTitle("Sign in with Gitea")).toBeNull();
+  });
 });

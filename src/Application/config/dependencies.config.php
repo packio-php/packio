@@ -111,7 +111,6 @@ return [
         'invokables' => [
             PendingEmailVerificationSession::class                      => PendingEmailVerificationSession::class,
             RequestPresentationPolicy::class                            => RequestPresentationPolicy::class,
-            HealthHandler::class                                        => HealthHandler::class,
             HomeHandler::class                                          => HomeHandler::class,
             HoneypotValidator::class                                    => HoneypotValidator::class,
             HoneypotFieldNameGenerator::class                           => HoneypotFieldNameGenerator::class,
@@ -125,6 +124,7 @@ return [
             SafeRedirectTarget::class                                   => SafeRedirectTarget::class,
         ],
         'factories'  => [
+            HealthHandler::class                                    => ConfigAbstractFactory::class,
             ReadyHandler::class                                     => ConfigAbstractFactory::class,
             ReadinessChecker::class                                 => ConfigAbstractFactory::class,
             ApiAuthenticationAttemptLimiter::class                  => ConfigAbstractFactory::class,
@@ -166,6 +166,9 @@ return [
         ],
     ],
     ConfigAbstractFactory::class => [
+        HealthHandler::class                                   => [
+            AppReleaseVersion::class,
+        ],
         ReadyHandler::class                                    => [
             ReadinessChecker::class,
         ],

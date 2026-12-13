@@ -112,6 +112,25 @@ final class ForgejoSelfHostedSourceProviderTest extends TestCase
         self::assertNotSame('', $providerConfig['webhook_secret'] ?? '');
     }
 
+    public function testGiteaInstanceUsesOwnKeyAndLabel(): void
+    {
+        $provider = new ForgejoSelfHostedSourceProvider(
+            new CodebergRepositoryUrlParser(),
+            $this->createStub(CodebergProviderResourceFetcherInterface::class),
+            new ProviderResourceFallbackFactory(),
+            new SourceRegistrationFactory(),
+            new WebhookSecretGenerator(),
+            'gitea_self_hosted',
+            'Gitea',
+        );
+
+        self::assertSame('gitea_self_hosted', $provider->descriptor()->name);
+        self::assertSame('Gitea Self-Hosted', $provider->descriptor()->label);
+
+        $this->expectExceptionMessage('A Gitea provider instance is required');
+        $provider->registerSource('org-1', $this->registration('https://git.example.test/team/package'));
+    }
+
     /**
      * @param array<string, string> $extra
      */

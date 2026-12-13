@@ -20,7 +20,11 @@ use function trim;
 
 final readonly class CodebergWebhookProviderHandler implements WebhookProviderHandlerInterface
 {
-    public function __construct(private WebhookProviderHandlerConfig $webhookProviderHandlerConfig) {}
+    public function __construct(
+        private WebhookProviderHandlerConfig $webhookProviderHandlerConfig,
+        private ?string $label = null,
+        private ?string $cloudBaseUrl = null,
+    ) {}
 
     public function provider(): string
     {
@@ -50,7 +54,7 @@ final readonly class CodebergWebhookProviderHandler implements WebhookProviderHa
         }
 
         $expected  = hash_hmac('sha256', $payload, $secret);
-        $signature = $webhookEnvelope->headers['x-forgejo-signature'] ?? '';
+        $signature = $webhookEnvelope->headers['x-forgejo-signature'] ?? $webhookEnvelope->headers['x-gitea-signature'] ?? '';
 
         return '' === $signature || ! hash_equals($expected, $signature)
             ? 'Invalid ' . $this->label() . ' signature.'
@@ -82,7 +86,7 @@ final readonly class CodebergWebhookProviderHandler implements WebhookProviderHa
 
     private function label(): string
     {
-        return 'codeberg' === $this->webhookProviderHandlerConfig->provider ? 'Codeberg' : 'Forgejo';
+        return $this->label ?? ('codeberg' === $this->webhookProviderHandlerConfig->provider ? 'Codeberg' : 'Forgejo');
     }
 
     /** @param array<string, mixed> $payload */
@@ -100,8 +104,10 @@ final readonly class CodebergWebhookProviderHandler implements WebhookProviderHa
 
         $fullName = $repository['full_name'] ?? '';
         if ('' !== $fullName) {
-            return 'codeberg' === $this->webhookProviderHandlerConfig->provider
-                ? sprintf('https://codeberg.org/%s', (string) $fullName)
+            $cloudBaseUrl = $this->cloudBaseUrl ?? ('codeberg' === $this->webhookProviderHandlerConfig->provider ? 'https://codeberg.org' : '');
+
+            return '' !== $cloudBaseUrl
+                ? sprintf('%s/%s', rtrim($cloudBaseUrl, '/'), (string) $fullName)
                 : $this->instanceRepositoryUrl($sourceUrl, (string) $fullName);
         }
 

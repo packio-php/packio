@@ -70,7 +70,7 @@
   let workflow = $derived([
     {
       title: "Connect sources",
-      text: "Attach GitHub, GitLab, Bitbucket, Codeberg, self-hosted GitLab or Forgejo, or a generic Git repository.",
+      text: "Attach GitHub, GitLab, Bitbucket, Codeberg, Gitea, self-hosted GitLab, Forgejo or Gitea, or a generic Git repository.",
     },
     {
       title: "Publish from tags",
@@ -122,6 +122,11 @@
       provider: "forgejo",
       label: "Forgejo",
       text: "Organization-managed self-hosted Forgejo instances.",
+    },
+    {
+      provider: "gitea",
+      label: "Gitea",
+      text: "gitea.com and organization-managed self-hosted Gitea instances.",
     },
     {
       provider: "generic_git",
@@ -363,8 +368,8 @@
               </h2>
             </div>
             <p class="text-sm leading-6 ui-muted">
-              Mix hosted providers, self-hosted GitLab and Forgejo instances,
-              and manual Git URLs in the same organization registry.
+              Mix hosted providers, self-hosted GitLab, Forgejo, and Gitea
+              instances, and manual Git URLs in the same organization registry.
             </p>
             <div class="grid gap-3 sm:grid-cols-2">
               {#each providerCoverage as provider (provider.label)}

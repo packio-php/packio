@@ -20,17 +20,72 @@ use PackioTest\Support\Base\FeatureTestCase;
 use PHPUnit\Framework\Attributes\Test;
 
 use function bin2hex;
+use function getenv;
+use function putenv;
 use function random_bytes;
+use function str_contains;
 
 final class SourceOAuthCallbackFeatureTest extends FeatureTestCase
 {
     private const string PASSWORD = 'Password1!';
 
+    /** @var array<string, false|string> */
+    private array $originalEnv = [];
+
     protected function setUp(): void
     {
         $this->serviceOverrides[OAuthProviderPort::class] = new FakeSourceOAuthProviderPort();
 
+        // The OAuth config is built in parent::setUp(), so the enabled case is picked by test name.
+        $this->setEnv('OAUTH_GITEA_SOURCE_ENABLED', str_contains($this->name(), 'WhenGiteaSourceOAuthIsEnabled') ? 'true' : 'false');
+        $this->setEnv('OAUTH_GITEA_SOURCE_CLIENT_ID', 'gitea-source-client');
+        $this->setEnv('OAUTH_GITEA_SOURCE_CLIENT_SECRET', 'gitea-source-secret');
+
         parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        foreach ($this->originalEnv as $key => $value) {
+            if (false === $value) {
+                putenv($key);
+                unset($_ENV[$key], $_SERVER[$key]);
+
+                continue;
+            }
+
+            putenv($key . '=' . $value);
+            $_ENV[$key]    = $value;
+            $_SERVER[$key] = $value;
+        }
+    }
+
+    #[Test]
+    public function itRefusesGiteaSourceOAuthWhenGiteaSourceOAuthIsDisabled(): void
+    {
+        [$owner, $organization] = $this->createOrganizationWithOwner();
+        $this->logIn($owner->email);
+
+        $this->get('/organization/' . $organization->slug . '/auth/oauth/gitea/source-redirect')->assertStatus(404);
+        $this->get('/auth/oauth/gitea/source-callback?code=code&state=state')->assertStatus(404);
+    }
+
+    #[Test]
+    public function itRedirectsGiteaSourceOAuthToGiteaComWithPkceWhenGiteaSourceOAuthIsEnabled(): void
+    {
+        [$owner, $organization] = $this->createOrganizationWithOwner();
+        $this->logIn($owner->email);
+
+        $location = $this->get('/organization/' . $organization->slug . '/auth/oauth/gitea/source-redirect')
+            ->assertStatus(302)
+            ->header('Location')
+        ;
+
+        self::assertStringStartsWith('https://gitea.com/login/oauth/authorize?', $location);
+        self::assertStringContainsString('client_id=gitea-source-client', $location);
+        self::assertStringContainsString('code_challenge=', $location);
     }
 
     #[Test]
@@ -128,6 +183,22 @@ final class SourceOAuthCallbackFeatureTest extends FeatureTestCase
         self::assertSame($codebergAccountDto->id, $codebergAccount->getUuid()->toString());
         self::assertNotSame($forgejoAccount->getUuid()->toString(), $codebergAccount->getUuid()->toString());
         self::assertNull($codebergAccount->providerInstanceId());
+    }
+
+    private function logIn(string $email): void
+    {
+        $this->withCsrf()->post('/auth/login', [
+            'email'    => $email,
+            'password' => self::PASSWORD,
+        ])->assertRedirect('/organizations');
+    }
+
+    private function setEnv(string $key, string $value): void
+    {
+        $this->originalEnv[$key] ??= getenv($key);
+        putenv($key . '=' . $value);
+        $_ENV[$key]    = $value;
+        $_SERVER[$key] = $value;
     }
 
     /** @return array{0: UserDto, 1: OrganizationDto} */

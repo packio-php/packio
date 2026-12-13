@@ -579,6 +579,72 @@ final class HttpWebhookRegistrarContractTest extends TestCase
     }
 
     #[Test]
+    public function giteaRegistrarUsesGiteaComAndGiteaHookType(): void
+    {
+        $history = [];
+        $source  = $this->buildSource('gitea', 'owner-g', 'repo-g');
+        $source->replaceProviderConfig([
+            ...$source->providerConfig(),
+            'base_url' => 'https://evil.test',
+        ]);
+        $template = $this->webhookTemplate('gitea', [
+            [
+                'status' => 200,
+                'body'   => [],
+            ],
+            [
+                'status' => 201,
+                'body'   => [
+                    'id' => 11,
+                ],
+            ],
+        ], $history, 'gitea-token');
+
+        self::assertTrue($template->register($source)->success);
+        self::assertSame('https://gitea.com/api/v1/repos/owner-g/repo-g/hooks', (string) $this->request($history, 1)->getUri());
+        self::assertSame('gitea', $this->payload($this->request($history, 1))['type']);
+    }
+
+    #[Test]
+    public function giteaSelfHostedRegistrarUsesInstanceAddressAndGiteaHookType(): void
+    {
+        $history  = [];
+        $source   = $this->buildSource('gitea_self_hosted', 'owner-h', 'repo-h');
+        $template = $this->webhookTemplate('gitea_self_hosted', [
+            [
+                'status' => 200,
+                'body'   => [],
+            ],
+            [
+                'status' => 201,
+                'body'   => [
+                    'id' => 12,
+                ],
+            ],
+        ], $history, 'gitea-token');
+
+        self::assertTrue($template->register($source)->success);
+        self::assertSame('https://gitea.company.test/git/api/v1/repos/owner-h/repo-h/hooks', (string) $this->request($history, 1)->getUri());
+        self::assertSame('gitea', $this->payload($this->request($history, 1))['type']);
+    }
+
+    #[Test]
+    public function giteaSelfHostedRegistrarFailsWithoutBaseUrl(): void
+    {
+        $history = [];
+        $source  = $this->buildSource('gitea_self_hosted', 'owner-i', 'repo-i');
+        $config  = $source->providerConfig();
+        unset($config['base_url']);
+        $source->replaceProviderConfig($config);
+
+        $result = $this->webhookTemplate('gitea_self_hosted', [], $history, 'gitea-token')->register($source);
+
+        self::assertFalse($result->success);
+        self::assertSame('Source is missing base_url in providerConfig.', $result->message);
+        self::assertCount(0, $history);
+    }
+
+    #[Test]
     public function codebergRegistrarIgnoresStrayBaseUrl(): void
     {
         $history = [];
@@ -716,6 +782,7 @@ final class HttpWebhookRegistrarContractTest extends TestCase
             'github'    => 'github.com',
             'bitbucket' => 'bitbucket.org',
             'codeberg'  => 'codeberg.org',
+            'gitea'     => 'gitea.com',
             default     => 'gitlab.com',
         };
 
@@ -733,6 +800,9 @@ final class HttpWebhookRegistrarContractTest extends TestCase
                 'repository'     => $repo,
                 ...('gitlab_self_hosted' === $provider ? [
                     'base_url' => 'https://gitlab.company.test',
+                ] : []),
+                ...('gitea_self_hosted' === $provider ? [
+                    'base_url' => 'https://gitea.company.test/git',
                 ] : []),
                 ...('forgejo_self_hosted' === $provider ? [
                     'base_url' => 'https://forge.company.test/git',
@@ -775,6 +845,8 @@ final class HttpWebhookRegistrarContractTest extends TestCase
             'bitbucket'           => new BitbucketWebhookProviderAdapter($brandingConfig),
             'codeberg'            => new CodebergWebhookProviderAdapter($brandingConfig),
             'forgejo_self_hosted' => new CodebergWebhookProviderAdapter($brandingConfig, 'forgejo_self_hosted', 'Forgejo'),
+            'gitea'               => new CodebergWebhookProviderAdapter($brandingConfig, 'gitea', 'Gitea', 'gitea', 'https://gitea.com'),
+            'gitea_self_hosted'   => new CodebergWebhookProviderAdapter($brandingConfig, 'gitea_self_hosted', 'Gitea', 'gitea'),
             default               => throw new InvalidArgumentException(sprintf('Unsupported webhook provider "%s".', $provider)),
         };
 

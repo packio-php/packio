@@ -17,6 +17,7 @@ use Packio\Source\Infrastructure\Provider\ProviderResourceFallbackFactory;
 use Packio\Source\Infrastructure\Provider\SourceRegistrationFactory;
 use Packio\Source\Infrastructure\Provider\WebhookSecretGenerator;
 
+use function sprintf;
 use function trim;
 
 final readonly class ForgejoSelfHostedSourceProvider implements SourceProviderInterface
@@ -27,13 +28,15 @@ final readonly class ForgejoSelfHostedSourceProvider implements SourceProviderIn
         private ProviderResourceFallbackFactory $providerResourceFallbackFactory,
         private SourceRegistrationFactory $sourceRegistrationFactory,
         private WebhookSecretGenerator $webhookSecretGenerator,
+        private string $providerKey = 'forgejo_self_hosted',
+        private string $label = 'Forgejo',
     ) {}
 
     public function descriptor(): ProviderDescriptor
     {
         return new ProviderDescriptor(
-            name: 'forgejo_self_hosted',
-            label: 'Forgejo Self-Hosted',
+            name: $this->providerKey,
+            label: $this->label . ' Self-Hosted',
             supportsAuthorization: true,
             authorizationStrategies: ['oauth2', 'token'],
         );
@@ -50,7 +53,7 @@ final readonly class ForgejoSelfHostedSourceProvider implements SourceProviderIn
             return [];
         }
 
-        $resources = $this->codebergProviderResourceFetcher->fetchResources($accessToken, $baseUrl, 'forgejo_self_hosted');
+        $resources = $this->codebergProviderResourceFetcher->fetchResources($accessToken, $baseUrl, $this->providerKey);
         if ([] !== $resources) {
             return $resources;
         }
@@ -65,19 +68,19 @@ final readonly class ForgejoSelfHostedSourceProvider implements SourceProviderIn
     ): Source {
         $baseUrl = trim((string) ($providerAuthorization?->configuration()['base_url'] ?? ''));
         if ('' === $baseUrl) {
-            throw new InvalidArgumentException('A Forgejo provider instance is required to register this repository.');
+            throw new InvalidArgumentException(sprintf('A %s provider instance is required to register this repository.', $this->label));
         }
 
         try {
             $parsed = $this->codebergRepositoryUrlParser->parse($sourceRegistrationData->url, $baseUrl);
         } catch (InvalidArgumentException $exception) {
-            throw new InvalidArgumentException('Forgejo repository URL does not match the selected provider instance.', 0, $exception);
+            throw new InvalidArgumentException(sprintf('%s repository URL does not match the selected provider instance.', $this->label), 0, $exception);
         }
 
         $providerInstanceId = $providerAuthorization?->providerInstanceId();
         $source             = $this->sourceRegistrationFactory->registerGitSource(
             organizationId: $organizationId,
-            provider: 'forgejo_self_hosted',
+            provider: $this->providerKey,
             canonicalUrl: $parsed['normalized_url'],
             displayName: $parsed['owner'] . '/' . $parsed['repository'],
             defaultBranch: $sourceRegistrationData->defaultBranch,

@@ -108,4 +108,19 @@ describe("Register page", () => {
       screen.getByRole("link", { name: "Terms of Service" }),
     ).toHaveAttribute("href", "/terms");
   });
+
+  it("renders the Gitea sign-in button only when the provider is enabled", () => {
+    const { unmount } = render(Register, {
+      props: {
+        oauth_providers: [
+          { provider: "gitea" as const, label: "Gitea", enabled: true },
+        ],
+      },
+    });
+    expect(screen.getByTitle("Sign up with Gitea")).toBeInTheDocument();
+    unmount();
+
+    render(Register, { props: { oauth_providers: [] } });
+    expect(screen.queryByTitle("Sign up with Gitea")).toBeNull();
+  });
 });

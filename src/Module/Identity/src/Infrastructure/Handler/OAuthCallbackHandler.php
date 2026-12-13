@@ -77,7 +77,7 @@ final readonly class OAuthCallbackHandler implements RequestHandlerInterface
         );
 
         $this->oAuthSessionContext->clearState($session);
-        $codeVerifier = OAuthProvider::Codeberg === $providerEnum
+        $codeVerifier = $providerEnum->usesPkce()
             ? $this->oAuthSessionContext->consumePkceCodeVerifier($session)
             : null;
 

@@ -32,6 +32,8 @@ final readonly class SourceAuthorizationStrategyResolver
             'bitbucket'           => 'token' === $normalized ? 'bitbucket_token' : $normalized,
             'forgejo_self_hosted' => 'token' === $normalized ? 'forgejo_self_hosted_token' : $normalized,
             'codeberg'            => 'token' === $normalized ? 'codeberg_token' : $normalized,
+            'gitea'               => 'token' === $normalized ? 'gitea_token' : $normalized,
+            'gitea_self_hosted'   => 'token' === $normalized ? 'gitea_self_hosted_token' : $normalized,
             default               => $normalized,
         };
     }

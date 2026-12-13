@@ -34,6 +34,7 @@ const forgejoInstance: SourceProviderInstancePayload = {
 
 const gitlab = { key: "gitlab_self_hosted", label: "GitLab Self-Hosted" };
 const forgejo = { key: "forgejo_self_hosted", label: "Forgejo Self-Hosted" };
+const gitea = { key: "gitea_self_hosted", label: "Gitea Self-Hosted" };
 
 const noDependencies: SourceProviderInstanceDependenciesPayload = {
   instance: {
@@ -255,6 +256,56 @@ describe("Self-hosted instances section", () => {
       "/organization/acme/source-provider-instances",
       expect.objectContaining({ providerType: "forgejo_self_hosted" }),
     );
+  });
+
+  it("adds a Gitea instance and lists it with its type label", async () => {
+    const giteaInstance: SourceProviderInstancePayload = {
+      ...gitlabInstance,
+      id: "instance-g",
+      provider_type: "gitea_self_hosted",
+      label: "Company Gitea",
+      base_url: "https://gitea.example.com",
+    };
+    mockList([]);
+    const post = vi.spyOn(apiClient, "post").mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      data: { instance: giteaInstance },
+    });
+    renderSection([gitlab, forgejo, gitea]);
+
+    await screen.findByText("No self-hosted instances yet");
+    await fireEvent.click(screen.getByRole("button", { name: "Add instance" }));
+    const dialog = screen.getByRole("dialog");
+    await fireEvent.change(within(dialog).getByLabelText("Instance type"), {
+      target: { value: "gitea_self_hosted" },
+    });
+
+    expect(
+      within(dialog).getByText(
+        "https://registry.example.com/auth/oauth/gitea_self_hosted/source-callback",
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Base URL")).toHaveAttribute(
+      "placeholder",
+      "https://gitea.company.com",
+    );
+    await fireEvent.input(within(dialog).getByLabelText("Label"), {
+      target: { value: "Company Gitea" },
+    });
+    await fireEvent.input(within(dialog).getByLabelText("Base URL"), {
+      target: { value: "https://gitea.example.com" },
+    });
+    await fireEvent.click(
+      within(dialog).getByRole("button", { name: "Add instance" }),
+    );
+
+    expect(post).toHaveBeenCalledWith(
+      "/organization/acme/source-provider-instances",
+      expect.objectContaining({ providerType: "gitea_self_hosted" }),
+    );
+    const row = (await screen.findByText("Company Gitea")).closest("li")!;
+    expect(within(row).getByText("Gitea Self-Hosted")).toBeInTheDocument();
   });
 
   it("shows OAuth fields only in OAuth modes and sends none in token mode", async () => {

@@ -10,6 +10,7 @@ enum OAuthProvider: string
     case Gitlab    = 'gitlab';
     case Bitbucket = 'bitbucket';
     case Codeberg  = 'codeberg';
+    case Gitea     = 'gitea';
 
     public function label(): string
     {
@@ -18,6 +19,13 @@ enum OAuthProvider: string
             self::Gitlab    => 'GitLab',
             self::Bitbucket => 'Bitbucket',
             self::Codeberg  => 'Codeberg',
+            self::Gitea     => 'Gitea',
         };
+    }
+
+    /** Providers whose OAuth client is the Forgejo-style one (CodebergOAuthClient), which requires PKCE. */
+    public function usesPkce(): bool
+    {
+        return self::Codeberg === $this || self::Gitea === $this;
     }
 }

@@ -155,6 +155,67 @@ final class SourceProviderInstanceServiceTest extends TestCase
     }
 
     #[Test]
+    public function createAcceptsGiteaSelfHostedInstanceUnderPath(): void
+    {
+        $this->sourceProviderInstanceRepository->expects(self::once())
+            ->method('findByOrganizationProviderAndBaseUrl')
+            ->with('org-1', SourceProviderInstance::PROVIDER_GITEA, 'https://gitea.company.test/git')
+            ->willReturn(null)
+        ;
+        $this->secretEncryptor->method('encrypt')->willReturn('encrypted-client-secret');
+        $this->sourceProviderInstanceRepository->expects(self::once())->method('save')->willReturnArgument(0);
+
+        $instance = $this->createService()->create(
+            organizationId: 'org-1',
+            providerType: SourceProviderInstance::PROVIDER_GITEA,
+            label: 'Company Gitea',
+            baseUrl: 'https://gitea.company.test/git/',
+            clientId: 'client-id',
+            clientSecret: 'client-secret',
+        );
+
+        self::assertSame('gitea_self_hosted', $instance->providerType());
+        self::assertSame('https://gitea.company.test/git', $instance->baseUrl());
+        self::assertSame(SourceProviderInstance::AUTH_MODE_OAUTH2_AND_TOKEN, $instance->authMode());
+        self::assertSame(SourceProviderInstance::STATUS_ACTIVE, $instance->status());
+    }
+
+    #[Test]
+    public function createRejectsPlainHttpGiteaBaseUrl(): void
+    {
+        $this->sourceProviderInstanceRepository->expects(self::never())->method('save');
+
+        $this->expectException(SourceProviderInstanceException::class);
+        $this->expectExceptionMessage('base URL must be an HTTPS origin URL');
+
+        $this->createService()->create(
+            organizationId: 'org-1',
+            providerType: SourceProviderInstance::PROVIDER_GITEA,
+            label: 'Company Gitea',
+            baseUrl: 'http://gitea.company.test',
+            clientId: 'client-id',
+            clientSecret: 'client-secret',
+        );
+    }
+
+    #[Test]
+    public function createRejectsLegacyGiteaProviderType(): void
+    {
+        $this->sourceProviderInstanceRepository->expects(self::never())->method('save');
+
+        $this->expectException(SourceProviderInstanceException::class);
+
+        $this->createService()->create(
+            organizationId: 'org-1',
+            providerType: 'gitea',
+            label: 'Company Gitea',
+            baseUrl: 'https://gitea.company.test',
+            clientId: 'client-id',
+            clientSecret: 'client-secret',
+        );
+    }
+
+    #[Test]
     public function createRejectsUnsupportedProviderType(): void
     {
         $this->sourceProviderInstanceRepository->expects(self::never())->method('save');

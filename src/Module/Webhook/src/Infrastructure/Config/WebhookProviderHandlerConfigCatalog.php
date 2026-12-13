@@ -76,6 +76,22 @@ final readonly class WebhookProviderHandlerConfigCatalog
         );
     }
 
+    public function gitea(): WebhookProviderHandlerConfig
+    {
+        return new WebhookProviderHandlerConfig(
+            provider: 'gitea',
+            events: $this->events('codeberg', self::DEFAULT_CODEBERG_EVENTS),
+        );
+    }
+
+    public function giteaSelfHosted(): WebhookProviderHandlerConfig
+    {
+        return new WebhookProviderHandlerConfig(
+            provider: 'gitea_self_hosted',
+            events: $this->events('codeberg', self::DEFAULT_CODEBERG_EVENTS),
+        );
+    }
+
     /**
      * @param list<string> $default
      *

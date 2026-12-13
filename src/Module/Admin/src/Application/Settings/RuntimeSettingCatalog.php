@@ -193,6 +193,12 @@ final readonly class RuntimeSettingCatalog
                 'oauth.forgejo_self_hosted.source.enabled',
                 'oauth.forgejo.self_hosted.source.enabled',
             ),
+            $this->sourceOAuthDefinition(
+                'gitea_self_hosted',
+                'Gitea Self-Hosted',
+                'oauth.gitea_self_hosted.source.enabled',
+                'oauth.gitea.self_hosted.source.enabled',
+            ),
         ];
     }
 

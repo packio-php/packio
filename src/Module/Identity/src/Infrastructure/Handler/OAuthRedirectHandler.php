@@ -61,7 +61,7 @@ final readonly class OAuthRedirectHandler implements RequestHandlerInterface
         );
 
         $codeChallenge = null;
-        if (OAuthProvider::Codeberg === $providerEnum) {
+        if ($providerEnum->usesPkce()) {
             $codeVerifier = OAuthPkce::createCodeVerifier();
             $this->oAuthSessionContext->storePkceCodeVerifier($session, $codeVerifier);
             $codeChallenge = OAuthPkce::createCodeChallenge($codeVerifier);

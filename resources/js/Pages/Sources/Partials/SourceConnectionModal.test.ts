@@ -1057,6 +1057,29 @@ describe("SourceConnectionModal", () => {
       ).toBeInTheDocument();
     });
 
+    it("shows the gitea.com placeholder for a manual Gitea repository URL", async () => {
+      renderModal({
+        providers: [
+          {
+            ...githubProvider,
+            key: "gitea",
+            name: "Gitea",
+            description: "Gitea repositories",
+            oauth_provider: "gitea",
+          },
+        ],
+        providerAuthorizationsAll: [{ ...authorization, provider: "gitea" }],
+      });
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Enter repository URL" }),
+      );
+
+      expect(screen.getByLabelText("Repository URL")).toHaveAttribute(
+        "placeholder",
+        "https://gitea.com/owner/repository.git",
+      );
+    });
+
     it("connects a manually entered repository URL without resource_urls", async () => {
       const modal = renderModal();
       await fireEvent.click(

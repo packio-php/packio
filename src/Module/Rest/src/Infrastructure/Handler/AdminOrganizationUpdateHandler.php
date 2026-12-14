@@ -31,10 +31,10 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 #[ApiAuthenticated]
 #[ApiScope('admin')]
 #[RateLimit(key: 'api_admin_write', by: ['ip', 'user'], response: 'json', message: 'Too many admin API write requests. Please try again later.')]
+#[Can('admin.access')]
 #[MapRequest(source: UpdateAdminOrganizationRequest::class)]
 #[ValidateMappedRequest(UpdateAdminOrganizationRequest::class)]
 #[ApiAudited]
-#[Can('admin.access')]
 final readonly class AdminOrganizationUpdateHandler implements RequestHandlerInterface
 {
     public function __construct(

@@ -33,12 +33,12 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
     response: 'json',
     message: 'Too many API token requests. Please try again later.'
 )]
-#[MapRequest(source: CreateRegistryTokenRequest::class)]
-#[ValidateMappedRequest(CreateRegistryTokenRequest::class)]
 #[Can('tokens.manage', [
     'organization' => RequestContextAttributes::CURRENT_ORGANIZATION,
     'membership'   => RequestContextAttributes::CURRENT_MEMBERSHIP,
 ])]
+#[MapRequest(source: CreateRegistryTokenRequest::class)]
+#[ValidateMappedRequest(CreateRegistryTokenRequest::class)]
 final readonly class RegistryTokensCreateHandler implements RequestHandlerInterface
 {
     public function __construct(

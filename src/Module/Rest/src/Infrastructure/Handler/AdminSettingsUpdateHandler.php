@@ -36,10 +36,10 @@ use function is_scalar;
     response: 'json',
     message: 'Too many admin API write requests. Please try again later.'
 )]
+#[Can('admin.access')]
 #[MapRequest(source: UpdateAdminSettingsRequest::class)]
 #[ValidateMappedRequest(UpdateAdminSettingsRequest::class)]
 #[ApiAudited]
-#[Can('admin.access')]
 final readonly class AdminSettingsUpdateHandler implements RequestHandlerInterface
 {
     public function __construct(

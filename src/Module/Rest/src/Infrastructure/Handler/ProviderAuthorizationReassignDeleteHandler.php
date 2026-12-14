@@ -27,11 +27,11 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 #[ApiScope('sources:write')]
 #[ApiOrganizationContext]
 #[RateLimit(key: 'api_destructive', by: ['ip', 'user'], response: 'json', message: 'Too many destructive API requests. Please try again later.')]
-#[MapRequest(source: ReassignProviderAuthorizationDeleteRequest::class)]
 #[Can('sources.manage', [
     'organization' => RequestContextAttributes::CURRENT_ORGANIZATION,
     'membership'   => RequestContextAttributes::CURRENT_MEMBERSHIP,
 ])]
+#[MapRequest(source: ReassignProviderAuthorizationDeleteRequest::class)]
 final readonly class ProviderAuthorizationReassignDeleteHandler implements RequestHandlerInterface
 {
     public function __construct(

@@ -33,12 +33,12 @@ use Throwable;
 #[ApiScope('sources:write')]
 #[ApiOrganizationContext]
 #[RateLimit(key: 'api_write', by: ['ip', 'user'], response: 'json', message: 'Too many API write requests. Please try again later.')]
-#[MapRequest(source: CreateProviderAuthorizationRequest::class)]
-#[ValidateMappedRequest(CreateProviderAuthorizationRequest::class)]
 #[Can('sources.manage', [
     'organization' => RequestContextAttributes::CURRENT_ORGANIZATION,
     'membership'   => RequestContextAttributes::CURRENT_MEMBERSHIP,
 ])]
+#[MapRequest(source: CreateProviderAuthorizationRequest::class)]
+#[ValidateMappedRequest(CreateProviderAuthorizationRequest::class)]
 final readonly class ProviderAuthorizationsCreateHandler implements RequestHandlerInterface
 {
     public function __construct(

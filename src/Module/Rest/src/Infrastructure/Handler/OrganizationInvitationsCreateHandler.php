@@ -28,12 +28,12 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 #[ApiScope('members:write')]
 #[ApiOrganizationContext]
 #[RateLimit(key: 'api_write', by: ['ip', 'user'], response: 'json', message: 'Too many API write requests. Please try again later.')]
-#[MapRequest(source: CreateOrganizationInvitationRequest::class)]
-#[ValidateMappedRequest(CreateOrganizationInvitationRequest::class)]
 #[Can('organizations.invitations.manage', [
     'organization' => RequestContextAttributes::CURRENT_ORGANIZATION,
     'membership'   => RequestContextAttributes::CURRENT_MEMBERSHIP,
 ])]
+#[MapRequest(source: CreateOrganizationInvitationRequest::class)]
+#[ValidateMappedRequest(CreateOrganizationInvitationRequest::class)]
 final readonly class OrganizationInvitationsCreateHandler implements RequestHandlerInterface
 {
     public function __construct(

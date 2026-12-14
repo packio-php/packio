@@ -34,10 +34,10 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
     response: 'json',
     message: 'Too many admin API write requests. Please try again later.'
 )]
+#[Can('admin.access')]
 #[MapRequest(source: UpdateAdminUserRequest::class)]
 #[ValidateMappedRequest(UpdateAdminUserRequest::class)]
 #[ApiAudited]
-#[Can('admin.access')]
 final readonly class AdminUserUpdateHandler implements RequestHandlerInterface
 {
     public function __construct(

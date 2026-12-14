@@ -47,19 +47,7 @@ final readonly class CodebergOAuthClient implements OAuthClientInterface
         return $this->oAuthScopeResolver->sourceScopes($this->codebergOAuthConfig, self::DEFAULT_SOURCE_SCOPES);
     }
 
-    public function getAuthorizationUrl(string $state, array $additionalScopes = []): string
-    {
-        return $this->buildAuthorizationUrl(
-            $state,
-            $this->oAuthScopeResolver->authorizationScopes($this->codebergOAuthConfig, self::DEFAULT_SCOPES, $additionalScopes),
-            (string) ($this->codebergOAuthConfig['redirect_url'] ?? ''),
-        );
-    }
-
-    /**
-     * @param list<string> $additionalScopes
-     */
-    public function getAuthorizationUrlWithPkce(string $state, string $codeChallenge, array $additionalScopes = []): string
+    public function getAuthorizationUrl(string $state, array $additionalScopes = [], ?string $codeChallenge = null): string
     {
         return $this->buildAuthorizationUrl(
             $state,
@@ -69,26 +57,10 @@ final readonly class CodebergOAuthClient implements OAuthClientInterface
         );
     }
 
-    public function getAuthorizationUrlForScopes(string $state, array $scopes): string
+    public function getAuthorizationUrlForScopes(string $state, array $scopes, ?string $codeChallenge = null): string
     {
         if ([] === $scopes) {
-            return $this->getAuthorizationUrl($state);
-        }
-
-        return $this->buildAuthorizationUrl(
-            $state,
-            $this->oAuthScopeResolver->unique($scopes),
-            (string) ($this->codebergOAuthConfig['redirect_url'] ?? ''),
-        );
-    }
-
-    /**
-     * @param list<string> $scopes
-     */
-    public function getAuthorizationUrlForScopesWithPkce(string $state, array $scopes, string $codeChallenge): string
-    {
-        if ([] === $scopes) {
-            return $this->getAuthorizationUrlWithPkce($state, $codeChallenge);
+            return $this->getAuthorizationUrl($state, codeChallenge: $codeChallenge);
         }
 
         return $this->buildAuthorizationUrl(

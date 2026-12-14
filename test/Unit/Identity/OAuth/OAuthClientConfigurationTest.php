@@ -336,7 +336,7 @@ final class OAuthClientConfigurationTest extends TestCase
         $oAuthClient = $factory->getProviderInstanceClient('forgejo_self_hosted', $instanceConfig);
         self::assertInstanceOf(CodebergOAuthClient::class, $oAuthClient);
 
-        $authorizationUrl = $oAuthClient->getAuthorizationUrlForScopesWithPkce('state', [], 'code-challenge');
+        $authorizationUrl = $oAuthClient->getAuthorizationUrlForScopes('state', [], 'code-challenge');
         parse_str((string) parse_url($authorizationUrl, PHP_URL_QUERY), $query);
 
         self::assertStringStartsWith('https://git.example.test/forgejo/login/oauth/authorize?', $authorizationUrl);
@@ -365,7 +365,7 @@ final class OAuthClientConfigurationTest extends TestCase
         ]);
         self::assertInstanceOf(CodebergOAuthClient::class, $oAuthClient);
 
-        $authorizationUrl = $oAuthClient->getAuthorizationUrlForScopesWithPkce('state', [], 'code-challenge');
+        $authorizationUrl = $oAuthClient->getAuthorizationUrlForScopes('state', [], 'code-challenge');
         parse_str((string) parse_url($authorizationUrl, PHP_URL_QUERY), $query);
 
         self::assertStringStartsWith('https://gitea.example.test/git/login/oauth/authorize?', $authorizationUrl);

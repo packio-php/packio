@@ -6,7 +6,6 @@ namespace Packio\Identity\Infrastructure\Facade;
 
 use Packio\Identity\Api\OAuthApiFacadeInterface;
 use Packio\Identity\Domain\ValueObject\OAuthProvider;
-use Packio\Identity\Infrastructure\OAuth\Client\CodebergOAuthClient;
 use Packio\Identity\Infrastructure\OAuth\OAuthClientFactory;
 use Packio\Identity\Infrastructure\OAuth\OAuthProviderAvailabilityResolver;
 
@@ -52,13 +51,10 @@ final readonly class OAuthApiFacade implements OAuthApiFacadeInterface
         array $scopes,
         ?string $codeChallenge = null
     ): string {
-        $oAuthClient = $this->oauthClientFactory->getProviderInstanceClient($provider, $providerInstanceConfig);
-
-        if (null !== $codeChallenge && $oAuthClient instanceof CodebergOAuthClient) {
-            return $oAuthClient->getAuthorizationUrlForScopesWithPkce($state, $scopes, $codeChallenge);
-        }
-
-        return $oAuthClient->getAuthorizationUrlForScopes($state, $scopes);
+        return $this->oauthClientFactory
+            ->getProviderInstanceClient($provider, $providerInstanceConfig)
+            ->getAuthorizationUrlForScopes($state, $scopes, $codeChallenge)
+        ;
     }
 
     public function exchangeSourceCodeForToken(string $provider, string $code, ?string $codeVerifier = null): array

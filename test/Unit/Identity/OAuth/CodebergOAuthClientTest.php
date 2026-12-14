@@ -62,7 +62,7 @@ final class CodebergOAuthClientTest extends TestCase
             'scopes'       => [],
         ]);
 
-        $url = $codebergOAuthClient->getAuthorizationUrlWithPkce('state-token', 'challenge-token');
+        $url = $codebergOAuthClient->getAuthorizationUrl('state-token', codeChallenge: 'challenge-token');
 
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
         self::assertSame('challenge-token', $query['code_challenge'] ?? null);

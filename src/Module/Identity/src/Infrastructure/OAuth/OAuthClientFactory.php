@@ -47,15 +47,14 @@ final readonly class OAuthClientFactory
 
     public function getSourceClient(OAuthProvider $oAuthProvider): OAuthClientInterface
     {
-        $sourceConfig = $this->oauthClientConfigResolver->sourceConfig($oAuthProvider->value);
-
-        return match ($oAuthProvider) {
-            OAuthProvider::Github    => new GitHubOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
-            OAuthProvider::Gitlab    => new GitLabOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
-            OAuthProvider::Bitbucket => new BitbucketOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
-            OAuthProvider::Codeberg  => new CodebergOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
-            OAuthProvider::Gitea     => new CodebergOAuthClient($this->brandingConfig, $sourceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
+        $clientClass = match ($oAuthProvider) {
+            OAuthProvider::Github                         => GitHubOAuthClient::class,
+            OAuthProvider::Gitlab                         => GitLabOAuthClient::class,
+            OAuthProvider::Bitbucket                      => BitbucketOAuthClient::class,
+            OAuthProvider::Codeberg, OAuthProvider::Gitea => CodebergOAuthClient::class,
         };
+
+        return $this->newClient($clientClass, $this->oauthClientConfigResolver->sourceConfig($oAuthProvider->value));
     }
 
     /**
@@ -67,24 +66,14 @@ final readonly class OAuthClientFactory
         array $additionalScopes = [],
         ?string $codeChallenge = null
     ): string {
-        $oAuthClient = $this->getClient($oAuthProvider);
-        if ($oAuthClient instanceof CodebergOAuthClient && null !== $codeChallenge) {
-            return $oAuthClient->getAuthorizationUrlWithPkce($state, $codeChallenge, $additionalScopes);
-        }
-
-        return $oAuthClient->getAuthorizationUrl($state, $additionalScopes);
+        return $this->getClient($oAuthProvider)->getAuthorizationUrl($state, $additionalScopes, $codeChallenge);
     }
 
     public function getSourceAuthorizationUrl(OAuthProvider $oAuthProvider, string $state, ?string $codeChallenge = null): string
     {
         $oAuthClient = $this->getSourceClient($oAuthProvider);
-        $scopes      = $this->getSourceScopes($oAuthProvider);
 
-        if ($oAuthClient instanceof CodebergOAuthClient && null !== $codeChallenge) {
-            return $oAuthClient->getAuthorizationUrlForScopesWithPkce($state, $scopes, $codeChallenge);
-        }
-
-        return $oAuthClient->getAuthorizationUrlForScopes($state, $scopes);
+        return $oAuthClient->getAuthorizationUrlForScopes($state, $oAuthClient->sourceScopes(), $codeChallenge);
     }
 
     /**
@@ -92,15 +81,7 @@ final readonly class OAuthClientFactory
      */
     public function getSourceScopes(OAuthProvider $oAuthProvider): array
     {
-        $oAuthClient = $this->getSourceClient($oAuthProvider);
-
-        return match (true) {
-            $oAuthClient instanceof GitHubOAuthClient    => $oAuthClient->sourceScopes(),
-            $oAuthClient instanceof GitLabOAuthClient    => $oAuthClient->sourceScopes(),
-            $oAuthClient instanceof BitbucketOAuthClient => $oAuthClient->sourceScopes(),
-            $oAuthClient instanceof CodebergOAuthClient  => $oAuthClient->sourceScopes(),
-            default                                      => [],
-        };
+        return $this->getSourceClient($oAuthProvider)->sourceScopes();
     }
 
     public function exchangeCodeForToken(OAuthProvider $oAuthProvider, string $code, ?string $codeVerifier = null): OAuthTokenResponse
@@ -138,10 +119,21 @@ final readonly class OAuthClientFactory
      */
     public function getProviderInstanceClient(string $provider, array $providerInstanceConfig): OAuthClientInterface
     {
-        return match ($provider) {
-            'gitlab_self_hosted'                       => new GitLabOAuthClient($this->brandingConfig, $providerInstanceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
-            'forgejo_self_hosted', 'gitea_self_hosted' => new CodebergOAuthClient($this->brandingConfig, $providerInstanceConfig, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper),
+        $clientClass = match ($provider) {
+            'gitlab_self_hosted'                       => GitLabOAuthClient::class,
+            'forgejo_self_hosted', 'gitea_self_hosted' => CodebergOAuthClient::class,
             default                                    => throw new RuntimeException('OAuth provider instance is not supported.'),
         };
+
+        return $this->newClient($clientClass, $providerInstanceConfig);
+    }
+
+    /**
+     * @param class-string<BitbucketOAuthClient|CodebergOAuthClient|GitHubOAuthClient|GitLabOAuthClient> $clientClass
+     * @param array<string, mixed>                                                                       $config
+     */
+    private function newClient(string $clientClass, array $config): OAuthClientInterface
+    {
+        return new $clientClass($this->brandingConfig, $config, $this->oAuthHttpClient, $this->oAuthScopeResolver, $this->oAuthTokenResponseMapper);
     }
 }

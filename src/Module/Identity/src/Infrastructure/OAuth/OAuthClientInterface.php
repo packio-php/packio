@@ -12,12 +12,17 @@ interface OAuthClientInterface
     /**
      * @param list<string> $additionalScopes
      */
-    public function getAuthorizationUrl(string $state, array $additionalScopes = []): string;
+    public function getAuthorizationUrl(string $state, array $additionalScopes = [], ?string $codeChallenge = null): string;
 
     /**
      * @param list<string> $scopes
      */
-    public function getAuthorizationUrlForScopes(string $state, array $scopes): string;
+    public function getAuthorizationUrlForScopes(string $state, array $scopes, ?string $codeChallenge = null): string;
+
+    /**
+     * @return list<string>
+     */
+    public function sourceScopes(): array;
 
     public function exchangeCodeForToken(string $code, ?string $codeVerifier = null): OAuthTokenResponse;
 

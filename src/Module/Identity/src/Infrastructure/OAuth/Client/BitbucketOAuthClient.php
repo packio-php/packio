@@ -43,7 +43,7 @@ final readonly class BitbucketOAuthClient implements OAuthClientInterface
         return $this->oAuthScopeResolver->sourceScopes($this->bitbucketOAuthConfig, self::DEFAULT_SOURCE_SCOPES);
     }
 
-    public function getAuthorizationUrl(string $state, array $additionalScopes = []): string
+    public function getAuthorizationUrl(string $state, array $additionalScopes = [], ?string $codeChallenge = null): string
     {
         return $this->buildAuthorizationUrl(
             $state,
@@ -52,7 +52,7 @@ final readonly class BitbucketOAuthClient implements OAuthClientInterface
         );
     }
 
-    public function getAuthorizationUrlForScopes(string $state, array $scopes): string
+    public function getAuthorizationUrlForScopes(string $state, array $scopes, ?string $codeChallenge = null): string
     {
         if ([] === $scopes) {
             return $this->getAuthorizationUrl($state);

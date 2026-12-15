@@ -30,12 +30,12 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 #[ApiScope('sources:write')]
 #[ApiOrganizationContext]
 #[RateLimit(key: 'api_write', by: ['ip', 'user'], response: 'json', message: 'Too many API write requests. Please try again later.')]
-#[MapRequest(source: UpdateSourceRequest::class)]
-#[ValidateMappedRequest(UpdateSourceRequest::class)]
 #[Can('sources.manage', [
     'organization' => RequestContextAttributes::CURRENT_ORGANIZATION,
     'membership'   => RequestContextAttributes::CURRENT_MEMBERSHIP,
 ])]
+#[MapRequest(source: UpdateSourceRequest::class)]
+#[ValidateMappedRequest(UpdateSourceRequest::class)]
 final readonly class SourceUpdateHandler implements RequestHandlerInterface
 {
     public function __construct(

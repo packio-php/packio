@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-15
+
 ### Fixed
 
 - API endpoints that take a request body now check permissions before validating the body, so a caller without access gets 403 instead of a validation error, as on the web routes.

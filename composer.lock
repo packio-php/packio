@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "80d23c0a097b38479ffe7889fd80b51a",
+    "content-hash": "1f3ae220565f7a45063d3dc37818a490",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -7686,37 +7686,37 @@
         },
         {
             "name": "sirix/mezzio-routing-attributes",
-            "version": "1.6.0",
+            "version": "2.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/mezzio-routing-attributes.git",
-                "reference": "e6b91639e8d86b2808762aae65ed1b0d855ba901"
+                "reference": "90e3692d9c8ef6008ee2b68b82ada227ca023c8e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/mezzio-routing-attributes/zipball/e6b91639e8d86b2808762aae65ed1b0d855ba901",
-                "reference": "e6b91639e8d86b2808762aae65ed1b0d855ba901",
+                "url": "https://api.github.com/repos/sirix777/mezzio-routing-attributes/zipball/90e3692d9c8ef6008ee2b68b82ada227ca023c8e",
+                "reference": "90e3692d9c8ef6008ee2b68b82ada227ca023c8e",
                 "shasum": ""
             },
             "require": {
                 "composer-runtime-api": "^2.0",
                 "ext-tokenizer": "*",
-                "mezzio/mezzio-router": "^3.15 || ^4.1",
+                "mezzio/mezzio-router": "^4.1",
                 "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
-                "psr/container": "^1.0 || ^2.0",
-                "psr/http-message": "^1.1 || ^2.0",
+                "psr/container": "^2.0",
+                "psr/http-message": "^2.0",
                 "psr/http-server-handler": "^1.0",
                 "psr/http-server-middleware": "^1.0",
-                "sirix/mezzio-routing-contracts": "^1.2.1"
+                "sirix/mezzio-routing-contracts": "^1.3"
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.8",
                 "laminas/laminas-cli": "^1.15",
                 "laminas/laminas-diactoros": "^3.8",
-                "laminas/laminas-servicemanager": "^3.23",
+                "laminas/laminas-servicemanager": "^4.6",
                 "phpunit/phpunit": "^12.5",
                 "psr/log": "^1.1 || ^2.0 || ^3.0",
-                "sirix/mezzio-radixrouter": "^3.2.3 || ^4.1",
+                "sirix/mezzio-radixrouter": "^4.1",
                 "symfony/console": "^6.4 || ^7.0"
             },
             "suggest": {
@@ -7767,7 +7767,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/mezzio-routing-attributes/issues",
-                "source": "https://github.com/sirix777/mezzio-routing-attributes/tree/1.6.0"
+                "source": "https://github.com/sirix777/mezzio-routing-attributes/tree/2.0.0"
             },
             "funding": [
                 {
@@ -7779,8 +7779,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-12T21:16:13+00:00",
-            "published-time": "2026-12-12T21:19:02+00:00"
+            "time": "2026-12-15T08:17:27+00:00",
+            "published-time": "2026-12-15T08:21:06+00:00"
         },
         {
             "name": "sirix/mezzio-routing-contracts",

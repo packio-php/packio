@@ -12,9 +12,6 @@ use Packio\Webhook\Infrastructure\Handler\ReceiveWebhookHandler;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
-use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
-use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
-use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 
@@ -74,11 +71,7 @@ final class CsrfRouteInventoryTest extends TestCase
         $dependencies['services']['config'] = $config;
         $container                          = new ServiceManager($dependencies);
 
-        return new RouteDefinitionResolver(
-            $container->get(AttributeRouteExtractorInterface::class),
-            $container->get(DuplicateRouteResolver::class),
-            $container->get(DiscoveredClassesResolverInterface::class),
-        )->resolve([]);
+        return $container->get(RouteDefinitionResolver::class)->resolve();
     }
 
     /** @param list<RouteDefinition> $routes */

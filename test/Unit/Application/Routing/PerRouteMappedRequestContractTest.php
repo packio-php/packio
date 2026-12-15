@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PackioTest\Unit\Application\Routing;
 
 use Laminas\HttpHandlerRunner\RequestHandlerRunnerInterface;
+use Laminas\ServiceManager\ServiceManager;
 use Laminas\Stratigility\MiddlewarePipe;
 use Mezzio\Application;
 use Mezzio\MiddlewareFactoryInterface;
@@ -71,18 +72,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveryClassMapResolver;
-use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveryFileInventory;
-use Sirix\Mezzio\Routing\Attributes\Discovery\PhpClassNameParser;
-use Sirix\Mezzio\Routing\Attributes\Discovery\Psr4ClassNameResolver;
-use Sirix\Mezzio\Routing\Attributes\Discovery\RoutableClassFilter;
-use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
-use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
-use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
-use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 use Sirix\Mezzio\Valinor\Middleware\ValinorRequestMapperMiddleware;
 use Yiisoft\Validator\RulesProvider\AttributesRulesProvider;
@@ -787,29 +778,14 @@ final class PerRouteMappedRequestContractTest extends TestCase
      */
     private function extractRouteDefinitions(): array
     {
-        $discovery = $this->discoveryConfig();
+        /** @var array<string, mixed> $config */
+        $config = require dirname(__DIR__, 4) . '/config/config.php';
 
-        $discoveryClassMapResolver = new DiscoveryClassMapResolver(
-            'psr4',
-            true,
-            new DiscoveryFileInventory($discovery['paths']),
-            new PhpClassNameParser(),
-            new Psr4ClassNameResolver($discovery['psr4']['mappings']),
-            new RoutableClassFilter(),
-        );
+        /** @var array<string, mixed> $dependencies */
+        $dependencies                       = $config['dependencies'];
+        $dependencies['services']['config'] = $config;
 
-        $routeAttributeReader    = new RouteAttributeReader();
-        $attributeRouteExtractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator(false),
-            $routeAttributeReader,
-            new RouteDefinitionBuilder(
-                $routeAttributeReader,
-                new MethodSignatureValidator(),
-                new RouteDataNormalizer(),
-            ),
-        );
-
-        return $attributeRouteExtractor->extract($discoveryClassMapResolver->resolve());
+        return new ServiceManager($dependencies)->get(RouteDefinitionResolver::class)->resolve();
     }
 
     private function describe(RouteDefinition $routeDefinition): string
@@ -821,36 +797,5 @@ final class PerRouteMappedRequestContractTest extends TestCase
             $routeDefinition->handlerService,
             $routeDefinition->handlerMethod,
         );
-    }
-
-    /**
-     * @return array{paths: list<non-empty-string>, psr4: array{mappings: array<non-empty-string, non-empty-string>}}
-     */
-    private function discoveryConfig(): array
-    {
-        $config    = require dirname(__DIR__, 4) . '/config/config.php';
-        $discovery = $config['routing_attributes']['discovery'];
-
-        $paths    = [];
-        $mappings = [];
-
-        foreach ($discovery['paths'] as $path) {
-            if (is_string($path) && '' !== $path) {
-                $paths[] = $path;
-            }
-        }
-
-        foreach ($discovery['psr4']['mappings'] as $prefix => $directory) {
-            if (is_string($prefix) && '' !== $prefix && is_string($directory) && '' !== $directory) {
-                $mappings[$prefix] = $directory;
-            }
-        }
-
-        return [
-            'paths' => $paths,
-            'psr4'  => [
-                'mappings' => $mappings,
-            ],
-        ];
     }
 }

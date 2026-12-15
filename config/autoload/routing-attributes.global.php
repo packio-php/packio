@@ -2,14 +2,35 @@
 
 declare(strict_types=1);
 
+use Packio\Application\Routing\Attribute\RateLimit;
+use Packio\Application\Routing\Attribute\ValidateMappedRequest;
+use Packio\Rest\Attribute\ApiAudited;
+use Packio\Rest\Attribute\ApiAuthenticated;
+use Packio\Rest\Attribute\ApiOrganizationContext;
+use Packio\Rest\Attribute\ApiScope;
+use Sirix\Mezzio\Authentication\Attribute\Authenticated;
+use Sirix\Mezzio\Authentication\Attribute\GuestOnly;
+use Sirix\Mezzio\Rbac\Attribute\Can;
+use Sirix\Mezzio\Valinor\Attribute\MapRequest;
+
 return [
     'routing_attributes' => [
         'classes'                             => [],
         'duplicate_strategy'                  => 'throw', // throw|ignore
-        'handlers'                            => [
-            'mode' => 'psr15', // psr15|callable
-        ],
         'override_mezzio_routes_list_command' => true,
+        // Fixed middleware order, so a misplaced attribute cannot run validation before authentication or permission checks.
+        'modifier_priorities'                 => [
+            Authenticated::class          => 900,
+            GuestOnly::class              => 900,
+            ApiAuthenticated::class       => 900,
+            ApiScope::class               => 800,
+            ApiOrganizationContext::class => 700,
+            ApiAudited::class             => 700,
+            RateLimit::class              => 600,
+            Can::class                    => 500,
+            MapRequest::class             => 400,
+            ValidateMappedRequest::class  => 300,
+        ],
         'route_list'                          => [
             'classic_routes_middleware_display' => 'upstream', // upstream|resolved
         ],
@@ -36,7 +57,6 @@ return [
                     'Packio\Publication'   => 'src/Module/Publication/src/',
                     'Packio\Application'   => 'src/Application/src/',
                 ],
-                'fallback_to_token' => true,
             ],
         ],
         'cache'                               => [

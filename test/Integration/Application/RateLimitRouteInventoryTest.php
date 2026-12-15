@@ -7,9 +7,6 @@ namespace PackioTest\Integration\Application;
 use Laminas\ServiceManager\ServiceManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
-use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
-use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 
@@ -57,10 +54,6 @@ final class RateLimitRouteInventoryTest extends TestCase
         $dependencies['services']['config']      = $config;
         $serviceManager                          = new ServiceManager($dependencies);
 
-        return new RouteDefinitionResolver(
-            $serviceManager->get(AttributeRouteExtractorInterface::class),
-            $serviceManager->get(DuplicateRouteResolver::class),
-            $serviceManager->get(DiscoveredClassesResolverInterface::class),
-        )->resolve([]);
+        return $serviceManager->get(RouteDefinitionResolver::class)->resolve();
     }
 }

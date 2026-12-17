@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-17
+
+### Changed
+
+- The RoadRunner HTTP worker and runtime resets now come from the `sirix/mezzio-roadrunner` package instead of in-house code. Behaviour is unchanged, except that the plain-text 400 and 500 worker responses are now built with the PSR-17 response factory.
+
 ### Security
 
 - The Docker images run PHP 8.5.14 instead of 8.5.13, which includes the upstream security fixes released on 2026-12-17.
+- Updated `guzzlehttp/guzzle`, `guzzlehttp/psr7`, `cuyz/valinor`, `nette/php-generator`, `symfony/mailer` and `symfony/mime` to versions that fix newly published security advisories.
 
 ## [0.10.1] - 2026-12-15
 

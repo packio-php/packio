@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The Docker images run PHP 8.5.14 instead of 8.5.13, which includes the upstream security fixes released on 2026-12-17.
+
 ## [0.10.1] - 2026-12-15
 
 ### Fixed

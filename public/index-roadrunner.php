@@ -2,16 +2,11 @@
 
 declare(strict_types=1);
 
-use Laminas\Diactoros\ServerRequestFactory;
-use Laminas\Diactoros\StreamFactory;
-use Laminas\Diactoros\UploadedFileFactory;
-use Packio\Application\Runtime\LongRunningHttpApplication;
-use Packio\Application\Runtime\Psr7RoadRunnerHttpTransport;
-use Packio\Application\Runtime\RoadRunnerHttpEntrypoint;
+use Mezzio\Application;
+use Mezzio\MiddlewareFactory;
 use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
-use Spiral\RoadRunner\Http\PSR7Worker;
-use Spiral\RoadRunner\Worker;
+use Sirix\Mezzio\RoadRunner\Http\RoadRunnerHttpEntrypoint;
+use Sirix\Mezzio\RoadRunner\Http\RoadRunnerHttpTransportInterface;
 
 ob_start(static function (string $output): string {
     if ('' !== $output) {
@@ -28,19 +23,15 @@ require 'vendor/autoload.php';
 /** @var ContainerInterface $container */
 $container = require 'config/container.php';
 
-/** @var LongRunningHttpApplication $application */
-$application = $container->get(LongRunningHttpApplication::class);
+/** @var Application $application */
+$application = $container->get(Application::class);
 
-/** @var LoggerInterface $logger */
-$logger = $container->get(LoggerInterface::class);
+/** @var MiddlewareFactory $middlewareFactory */
+$middlewareFactory = $container->get(MiddlewareFactory::class);
 
-$worker = new PSR7Worker(
-    Worker::create(),
-    new ServerRequestFactory(),
-    new StreamFactory(),
-    new UploadedFileFactory(),
+(require 'config/pipeline.php')($application, $middlewareFactory, $container);
+(require 'config/routes.php')($application, $middlewareFactory, $container);
+
+$container->get(RoadRunnerHttpEntrypoint::class)->run(
+    $container->get(RoadRunnerHttpTransportInterface::class),
 );
-
-new RoadRunnerHttpEntrypoint($application, $logger)
-    ->run(new Psr7RoadRunnerHttpTransport($worker))
-;

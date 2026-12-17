@@ -15,8 +15,6 @@ use Packio\Application\Error\ConsoleErrorLoggingDelegator;
 use Packio\Application\Error\HttpErrorLoggingDelegator;
 use Packio\Application\Error\InertiaErrorResponseGenerator;
 use Packio\Application\Middleware\OperationalProbeDispatchMiddleware;
-use Packio\Application\Runtime\LongRunningHttpApplication;
-use Packio\Application\Runtime\LongRunningHttpApplicationFactory;
 use Packio\Application\Security\Authentication\CsrfAwareAuthManagerDelegator;
 use Packio\Application\Service\InitialThemeResolver;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
@@ -36,7 +34,6 @@ return [
         'invokables'         => [],
         'factories'          => [
             InertiaErrorResponseGenerator::class => ConfigAbstractFactory::class,
-            LongRunningHttpApplication::class    => LongRunningHttpApplicationFactory::class,
         ],
         'abstract_factories' => [
             ConfigAbstractFactory::class,

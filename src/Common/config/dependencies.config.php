@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Common\Infrastructure\ObjectMapper\ObjectMapperRuntimeWarmer;
+use Common\Persistence\Cycle\OrmRuntimeWarmer;
 use Common\Provider\SourceProviderMetadataCatalog;
+use Cycle\ORM\ORMInterface;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Sirix\Mezzio\RoadRunner\Runtime\CycleOrmHeapResetter;
 use Sirix\Mezzio\RoadRunner\Runtime\CycleOrmHeapResetterDelegator;
@@ -21,6 +23,7 @@ return [
         'factories'  => [
             Validator::class                 => ConfigAbstractFactory::class,
             ObjectMapperRuntimeWarmer::class => ConfigAbstractFactory::class,
+            OrmRuntimeWarmer::class          => ConfigAbstractFactory::class,
         ],
         'aliases'    => [
             ValidatorInterface::class => Validator::class,
@@ -35,11 +38,15 @@ return [
         PhpSessionRuntimeResetter::class,
     ],
     'runtime_warmers'            => [
+        OrmRuntimeWarmer::class,
         ObjectMapperRuntimeWarmer::class,
     ],
     ConfigAbstractFactory::class => [
         ObjectMapperRuntimeWarmer::class => [
             WarmableObjectMapperInterface::class,
+        ],
+        OrmRuntimeWarmer::class          => [
+            ORMInterface::class,
         ],
         Validator::class                 => [],
     ],

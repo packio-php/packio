@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Common\Runtime\RuntimeResetterInterface;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Packio\Worker\Api\JobApiFacadeInterface;
 use Packio\Worker\Application\Command\WorkerMaintenanceService;
@@ -20,6 +19,7 @@ use Packio\Worker\Infrastructure\Persistence\Cycle\JobLogRepository;
 use Packio\Worker\Infrastructure\Persistence\Cycle\JobRepository;
 use Psr\Log\LoggerInterface;
 use Sirix\Cycle\Factory\RepositoryFactory;
+use Sirix\Mezzio\RoadRunner\Runtime\RuntimeResetterInterface;
 use Sirix\ObjectMapper\Contract\ObjectMapperInterface;
 use Sirix\SentryPsr\Lifecycle\SentryLifecycle;
 use Sirix\SentryPsr\Reporter\SentryReporter;

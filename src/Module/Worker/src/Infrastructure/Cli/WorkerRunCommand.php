@@ -8,12 +8,12 @@ use const SIGHUP;
 use const SIGINT;
 use const SIGTERM;
 
-use Common\Runtime\RuntimeResetterInterface;
 use Packio\Worker\Api\Exception\WorkerRestartRequiredException;
 use Packio\Worker\Application\JobProcessor;
 use Packio\Worker\Domain\Entity\Job;
 use Packio\Worker\Domain\Repository\JobRepositoryInterface;
 use Psr\Log\LoggerInterface;
+use Sirix\Mezzio\RoadRunner\Runtime\RuntimeResetterInterface;
 use Sirix\SentryPsr\Lifecycle\SentryLifecycle;
 use Sirix\SentryPsr\Reporter\SentryReporter;
 use Symfony\Component\Console\Command\Command;

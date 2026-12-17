@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace PackioTest\Unit\Worker;
 
 use Cake\Chronos\Chronos;
-use Common\Runtime\RuntimeResetterInterface;
 use LogicException;
 use Packio\Shared\Domain\Pagination\PaginationCriteria;
 use Packio\Worker\Api\Dto\JobFilterCriteria;
@@ -20,6 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
+use Sirix\Mezzio\RoadRunner\Runtime\RuntimeResetterInterface;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
+use Common\Infrastructure\ObjectMapper\ObjectMapperRuntimeWarmer;
 use Common\Provider\SourceProviderMetadataCatalog;
-use Common\Runtime\CompositeRuntimeResetter;
-use Common\Runtime\CompositeRuntimeResetterFactory;
-use Common\Runtime\CycleOrmHeapResetter;
-use Common\Runtime\LoggerRuntimeResetter;
-use Common\Runtime\PhpSessionRuntimeResetter;
-use Common\Runtime\RuntimeResetterInterface;
-use Cycle\ORM\ORMInterface;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
-use Psr\Log\LoggerInterface;
+use Sirix\Mezzio\RoadRunner\Runtime\CycleOrmHeapResetter;
+use Sirix\Mezzio\RoadRunner\Runtime\CycleOrmHeapResetterDelegator;
+use Sirix\Mezzio\RoadRunner\Runtime\LoggerRuntimeResetter;
+use Sirix\Mezzio\RoadRunner\Runtime\PhpSessionRuntimeResetter;
+use Sirix\ObjectMapper\Contract\WarmableObjectMapperInterface;
 use Yiisoft\Validator\Validator;
 use Yiisoft\Validator\ValidatorInterface;
 
@@ -19,17 +17,16 @@ return [
     'dependencies'               => [
         'invokables' => [
             SourceProviderMetadataCatalog::class => SourceProviderMetadataCatalog::class,
-            PhpSessionRuntimeResetter::class     => PhpSessionRuntimeResetter::class,
         ],
         'factories'  => [
-            CompositeRuntimeResetter::class  => CompositeRuntimeResetterFactory::class,
-            CycleOrmHeapResetter::class      => ConfigAbstractFactory::class,
             Validator::class                 => ConfigAbstractFactory::class,
-            LoggerRuntimeResetter::class     => ConfigAbstractFactory::class,
+            ObjectMapperRuntimeWarmer::class => ConfigAbstractFactory::class,
         ],
         'aliases'    => [
-            RuntimeResetterInterface::class => CompositeRuntimeResetter::class,
-            ValidatorInterface::class       => Validator::class,
+            ValidatorInterface::class => Validator::class,
+        ],
+        'delegators' => [
+            'orm' => [CycleOrmHeapResetterDelegator::class],
         ],
     ],
     'runtime_resetters'          => [
@@ -37,13 +34,13 @@ return [
         LoggerRuntimeResetter::class,
         PhpSessionRuntimeResetter::class,
     ],
+    'runtime_warmers'            => [
+        ObjectMapperRuntimeWarmer::class,
+    ],
     ConfigAbstractFactory::class => [
-        CycleOrmHeapResetter::class  => [
-            ORMInterface::class,
+        ObjectMapperRuntimeWarmer::class => [
+            WarmableObjectMapperInterface::class,
         ],
-        LoggerRuntimeResetter::class => [
-            LoggerInterface::class,
-        ],
-        Validator::class             => [],
+        Validator::class                 => [],
     ],
 ];

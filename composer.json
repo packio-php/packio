@@ -86,7 +86,7 @@
         "sirix/object-mapper": "^0.11.1",
         "sirix/redaction": "^2.2",
         "sirix/sentry-psr": "^2.3",
-        "sirix/sirix-config": "^3.1.1",
+        "sirix/sirix-config": "^3.2",
         "sirix/twig-vite-extension": "^1.1",
         "symfony/console": "^8.2.0",
         "symfony/event-dispatcher": "^8.2.0",

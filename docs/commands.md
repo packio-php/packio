@@ -237,7 +237,7 @@ PHPUnit Composer scripts provision and validate the isolated PostgreSQL test dat
 
 | Script                     | Purpose                                                                                                           |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `composer check`           | Runs the main backend quality gate: CS check, Rector dry run, PHPStan, Deptrac, runner tests, base tests, and flaky-test check. |
+| `composer check`           | Runs the main backend quality gate: CS check, Rector dry run, PHPStan, Deptrac, dependency analyser, runner tests, base tests, and flaky-test check. |
 | `composer cs-check`        | Runs PHP CS Fixer in dry-run mode with diff output.                                                               |
 | `composer cs-fix`          | Applies PHP CS Fixer formatting.                                                                                  |
 | `composer phpstan`         | Runs PHPStan with `phpstan.neon`.                                                                                 |

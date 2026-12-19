@@ -7,20 +7,25 @@ use ShipMonk\ComposerDependencyAnalyser\Config\ErrorType;
 
 return (new Configuration())
     ->addPathToScan(__DIR__ . '/config', isDev: false)
+    ->addPathsToScan([
+        ...glob(__DIR__ . '/src/*/config', GLOB_ONLYDIR),
+        ...glob(__DIR__ . '/src/Module/*/config', GLOB_ONLYDIR),
+    ], isDev: false)
     ->addPathToScan(__DIR__ . '/bin', isDev: false)
     ->addPathToScan(__DIR__ . '/data/db/cycle/migrations', isDev: false)
     // Cycle loads migration files dynamically; they are not Composer PSR-4 classes.
+    ->ignoreUnknownClassesRegex('~^Migration\\\\~')
     ->ignoreUnknownClasses([
-        'Migration\\BackfillOrganizationDeletionRunIds',
-        'Migration\\BackfillSourceDeletionRunIds',
-        'Migration\\OrmDefault5ed7ab1bb79ef592c5fe380cd812392f',
         // Optional providers in config/config.php are guarded by class_exists().
         'Mezzio\\Swoole\\ConfigProvider',
         'Mezzio\\Tooling\\ConfigProvider',
     ])
-    // PDO and its PostgreSQL driver are used by Cycle's configured production DB.
-    ->ignoreErrorsOnExtension('ext-pdo', [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
+    // Functions declared in bin/create-release-tag.php itself.
+    ->ignoreUnknownFunctions(['fail', 'git', 'gitStatus', 'gitSucceeds', 'releaseVersion', 'requirePublishedMain'])
+    // The PostgreSQL driver is used by Cycle's configured production DB.
     ->ignoreErrorsOnExtension('ext-pdo_pgsql', [ErrorType::UNUSED_DEPENDENCY])
+    // Production sessions use it through mezzio/mezzio-session-ext.
+    ->ignoreErrorsOnExtension('ext-session', [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
     // Keep the existing runtime extension contract for SDK/XML/TLS consumers.
     ->ignoreErrorsOnExtension('ext-dom', [ErrorType::UNUSED_DEPENDENCY])
     ->ignoreErrorsOnExtension('ext-iconv', [ErrorType::UNUSED_DEPENDENCY])

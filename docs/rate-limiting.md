@@ -184,11 +184,11 @@ Add policies to `config/autoload/packio.global.php` under `security.rate_limits`
 ```php
 'rate_limits' => [
     'retention_seconds' => $rateLimitRetention, // validated from RATE_LIMIT_RETENTION_SECONDS
-    'storage_dir' => \env('APP_RATE_LIMIT_DIR', 'data/rate-limits'),
+    'storage_dir' => \env('APP_RATE_LIMIT_DIR', 'data/rate-limits', EnvType::String),
 
     'login' => [
-        'max_attempts' => \env('RATE_LIMIT_LOGIN_MAX', 5, 'int'),
-        'decay_seconds' => \env('RATE_LIMIT_LOGIN_DECAY', 900, 'int'),
+        'max_attempts' => \env('RATE_LIMIT_LOGIN_MAX', 5, EnvType::Int),
+        'decay_seconds' => \env('RATE_LIMIT_LOGIN_DECAY', 900, EnvType::Int),
     ],
     // ... etc
 ],

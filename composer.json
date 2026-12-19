@@ -68,6 +68,7 @@
         "psr/http-server-middleware": "^1.0.2",
         "psr/log": "^3.0.2",
         "ramsey/uuid": "^4.10",
+        "roadrunner/goridge": "^4.6",
         "sirix/container-resolver": "^1.1",
         "sirix/cycle-orm-extensions": "^5.1",
         "sirix/cycle-orm-factory": "^5.1",
@@ -85,9 +86,10 @@
         "sirix/object-mapper": "^0.11.1",
         "sirix/redaction": "^2.2",
         "sirix/sentry-psr": "^2.3",
-        "sirix/sirix-config": "^3.1.1",
+        "sirix/sirix-config": "^3.2",
         "sirix/twig-vite-extension": "^1.1",
         "symfony/console": "^8.2.0",
+        "symfony/event-dispatcher": "^8.2.0",
         "symfony/mailer": "^8.2.0",
         "symfony/mime": "^8.2.0",
         "vlucas/phpdotenv": "^5.8.1",
@@ -101,8 +103,7 @@
         "laminas/laminas-development-mode": "^3.16.0",
         "league/event": "^3.0.3",
         "phpunit/phpunit": "^13.5",
-        "sentry/sentry": "^4.39",
-        "symfony/event-dispatcher": "^8.2.0"
+        "sentry/sentry": "^4.39"
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
@@ -169,6 +170,7 @@
             "@rector",
             "@phpstan",
             "@deptrac",
+            "@analyse-deps",
             "@test:runner",
             "@test:base",
             "@check-flaky"

@@ -2,15 +2,16 @@
 
 declare(strict_types=1);
 
+use Sirix\Config\EnvType;
 use Sirix\Mezzio\Authentication\Exception\AlreadyAuthenticatedException;
 use Sirix\Mezzio\Authentication\Exception\AuthenticationException;
 
-$dsn         = (string) \env('SENTRY_DSN', '', 'string');
-$environment = (string) \env('SENTRY_ENVIRONMENT', '', 'string');
-$production  = (bool) \env('APP_PRODUCTION', false, 'bool');
+$dsn         = (string) \env('SENTRY_DSN', '', EnvType::String);
+$environment = (string) \env('SENTRY_ENVIRONMENT', '', EnvType::String);
+$production  = (bool) \env('APP_PRODUCTION', false, EnvType::Bool);
 
 // The release is the version the image was built from (bin/generate-release-metadata.php), so it always matches the build.
-$releaseFile    = (string) \env('APP_RELEASE_FILE', 'data/build/release.json', 'string');
+$releaseFile    = (string) \env('APP_RELEASE_FILE', 'data/build/release.json', EnvType::String);
 $releaseFile    = \str_starts_with($releaseFile, '/') ? $releaseFile : \dirname(__DIR__, 2) . '/' . $releaseFile;
 $releasePayload = \is_file($releaseFile) ? \json_decode((string) \file_get_contents($releaseFile), true) : null;
 $release        = \is_array($releasePayload) && \is_string($releasePayload['version'] ?? null) ? $releasePayload['version'] : null;
@@ -20,8 +21,8 @@ return [
         'dsn'                => '' !== $dsn ? $dsn : null,
         'environment'        => '' !== $environment ? $environment : ($production ? 'production' : 'local'),
         'release'            => $release,
-        'sample_rate'        => \env('SENTRY_SAMPLE_RATE', 1.0, 'float'),
-        'traces_sample_rate' => \env('SENTRY_TRACES_SAMPLE_RATE', 0.0, 'float'),
+        'sample_rate'        => \env('SENTRY_SAMPLE_RATE', 1.0, EnvType::Float),
+        'traces_sample_rate' => \env('SENTRY_TRACES_SAMPLE_RATE', 0.0, EnvType::Float),
         'send_default_pii'   => false,
     ],
 
@@ -30,11 +31,11 @@ return [
         'isolate_console_scope'           => true,
         'set_current_hub'                 => true,
         'default_integrations'            => false,
-        'flush_on_http_error'             => \env('SENTRY_FLUSH_ON_HTTP_ERROR', false, 'bool'),
+        'flush_on_http_error'             => \env('SENTRY_FLUSH_ON_HTTP_ERROR', false, EnvType::Bool),
         'flush_on_console_terminate'      => true,
-        'flush_timeout'                   => \env('SENTRY_FLUSH_TIMEOUT', 2, 'int'),
+        'flush_timeout'                   => \env('SENTRY_FLUSH_TIMEOUT', 2, EnvType::Int),
         'capture_http_request_context'    => true,
-        'capture_console_input'           => \env('SENTRY_CAPTURE_CONSOLE_INPUT', false, 'bool'),
+        'capture_console_input'           => \env('SENTRY_CAPTURE_CONSOLE_INPUT', false, EnvType::Bool),
         'log_console_command_start'       => false,
         // HttpErrorLoggingDelegator already logs uncaught HTTP errors redacted; the vendor record is unredacted.
         'log_http_captured_exceptions'    => false,

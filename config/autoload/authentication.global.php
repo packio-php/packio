@@ -3,6 +3,7 @@
 declare(strict_types=1);
 use Packio\Identity\Infrastructure\Authentication\ApiAccessTokenStorage;
 use Packio\Rest\Infrastructure\Authentication\ApiAccessTokenTransport;
+use Sirix\Config\EnvType;
 
 return [
     'authentication' => [
@@ -21,7 +22,7 @@ return [
                     'name'      => 'packio_authentication',
                     'path'      => '/',
                     'domain'    => '',
-                    'secure'    => \env('APP_PRODUCTION', false, 'bool'),
+                    'secure'    => \env('APP_PRODUCTION', false, EnvType::Bool),
                     'http_only' => true,
                     'same_site' => 'Lax',
                 ],

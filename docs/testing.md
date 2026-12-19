@@ -125,7 +125,7 @@ There is no active `legacy` suite.
 | `npm run test:e2e:browser`    | Playwright Inertia v3 browser contract tests; starts its fixture automatically unless `E2E_BASE_URL` targets a running Packio app. Install the browser once locally with `npx playwright install --with-deps chromium` |
 | `npm run check:inertia-v3`    | Rejects legacy Svelte syntax and removed Inertia compatibility bridges                                                            |
 | `composer test:runner`        | Test bootstrap and PostgreSQL runner contract tests                                                                               |
-| `composer check`              | CI backend check: cs-check, rector, phpstan, deptrac, runner tests, base suites and flaky-group check                             |
+| `composer check`              | CI backend check: cs-check, rector, phpstan, deptrac, analyse-deps, runner tests, base suites and flaky-group check                             |
 | `composer openapi-check`      | Regenerates `public/openapi.json` and fails if it differs                                                                         |
 | `composer cs-check`           | PHP CS Fixer dry run                                                                                                              |
 | `composer cs-fix`             | Apply PHP CS Fixer changes                                                                                                        |

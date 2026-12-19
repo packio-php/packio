@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-19
+
+### Changed
+
+- Boolean environment variables now treat `yes` and `on` (case-insensitive) as `true`; they used to be `false`. Check variables set to these values before upgrading.
+- Text environment variables are read literally: `null`, `empty`, `true` and `false` are no longer converted. Leave a variable empty instead of setting it to `null` or `empty`.
+
+### Fixed
+
+- Text environment variables that look like numbers, such as an all-digit database password or OAuth client ID, are no longer converted to numbers.
+- Comma-separated environment variables may contain spaces around items and empty items, for example `CORS_ALLOWED_ORIGINS=https://a.example, https://b.example`.
+
 ## [0.10.2] - 2026-12-17
 
 ### Changed

@@ -6,20 +6,21 @@ use Monolog\Formatter\JsonFormatter;
 use Monolog\Level;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
+use Sirix\Config\EnvType;
 use Sirix\Monolog\Enum\ConfigKey;
 use Sirix\Monolog\Enum\FormatterType;
 use Sirix\Monolog\Enum\HandlerType;
 use Sirix\Monolog\Enum\ProcessorType;
 
-$logDirectory        = \rtrim((string) \env('LOG_DIR', 'data/logs', 'string'), '/\\') ?: 'data/logs';
-$level               = Level::fromName(\env('LOG_LEVEL', 'debug', 'string'));
-$configuredDailyPath = \env('LOG_PATH', '', 'string');
+$logDirectory        = \rtrim((string) \env('LOG_DIR', 'data/logs', EnvType::String), '/\\') ?: 'data/logs';
+$level               = Level::fromName(\env('LOG_LEVEL', 'debug', EnvType::String));
+$configuredDailyPath = \env('LOG_PATH', '', EnvType::String);
 $dailyPath           = '' !== $configuredDailyPath
     ? $configuredDailyPath
     : $logDirectory . DIRECTORY_SEPARATOR . 'app.log';
-$dailyDays      = \env('LOG_DAILY_DAYS', 14, 'int');
-$filePermission = \octdec((string) \env('LOG_FILE_PERMISSION', '0664', 'string'));
-$channel        = \env('LOG_CHANNEL', 'daily', 'string');
+$dailyDays      = \env('LOG_DAILY_DAYS', 14, EnvType::Int);
+$filePermission = \octdec((string) \env('LOG_FILE_PERMISSION', '0664', EnvType::String));
+$channel        = \env('LOG_CHANNEL', 'daily', EnvType::String);
 
 return [
     ConfigKey::Root->value => [

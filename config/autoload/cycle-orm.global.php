@@ -25,8 +25,9 @@ use Packio\Source\Infrastructure\Persistence\Cycle\Schema\SourceProviderInstance
 use Packio\Webhook\Infrastructure\Persistence\Cycle\Schema\WebhookEventEntitySchema;
 use Packio\Worker\Infrastructure\Persistence\Cycle\Schema\JobEntitySchema;
 use Packio\Worker\Infrastructure\Persistence\Cycle\Schema\JobLogEntitySchema;
+use Sirix\Config\EnvType;
 
-$defaultDbConnection = \env('DEFAULT_DB_CONNECTION', 'postgres');
+$defaultDbConnection = \env('DEFAULT_DB_CONNECTION', 'postgres', EnvType::String);
 
 if ('postgres' !== $defaultDbConnection) {
     throw new RuntimeException('Packio supports PostgreSQL only for this release.');
@@ -46,11 +47,11 @@ return [
             'connections' => [
                 'postgres'                       => new PostgresDriverConfig(
                     connection: new TcpConnectionConfig(
-                        database: \env('DATABASE_NAME', 'packio'),
-                        host: \env('DATABASE_HOST', 'localhost'),
-                        port: \env('DATABASE_PORT', 15432, 'int'),
-                        user: \env('DATABASE_USER', 'postgresql'),
-                        password: \env('DATABASE_PASS', 'password'),
+                        database: \env('DATABASE_NAME', 'packio', EnvType::String),
+                        host: \env('DATABASE_HOST', 'localhost', EnvType::String),
+                        port: \env('DATABASE_PORT', 15432, EnvType::Int),
+                        user: \env('DATABASE_USER', 'postgresql', EnvType::String),
+                        password: \env('DATABASE_PASS', 'password', EnvType::String),
                     ),
                     reconnect: true,
                     timezone: 'UTC',
@@ -58,11 +59,11 @@ return [
                 ),
                 'postgres_source_deletion_lease' => new PostgresDriverConfig(
                     connection: new TcpConnectionConfig(
-                        database: \env('DATABASE_NAME', 'packio'),
-                        host: \env('DATABASE_HOST', 'localhost'),
-                        port: \env('DATABASE_PORT', 15432, 'int'),
-                        user: \env('DATABASE_USER', 'postgresql'),
-                        password: \env('DATABASE_PASS', 'password'),
+                        database: \env('DATABASE_NAME', 'packio', EnvType::String),
+                        host: \env('DATABASE_HOST', 'localhost', EnvType::String),
+                        port: \env('DATABASE_PORT', 15432, EnvType::Int),
+                        user: \env('DATABASE_USER', 'postgresql', EnvType::String),
+                        password: \env('DATABASE_PASS', 'password', EnvType::String),
                     ),
                     reconnect: false,
                     timezone: 'UTC',

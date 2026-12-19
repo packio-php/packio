@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fbeeb52878c1d177752b3c104842b496",
+    "content-hash": "9b05dd950e4eaa4159b9a07ba2f8f120",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8375,31 +8375,29 @@
         },
         {
             "name": "sirix/sirix-config",
-            "version": "3.1.1",
+            "version": "3.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/sirix-config.git",
-                "reference": "bad6a06cbacbba483b9f59526a1564d89101902e"
+                "reference": "5022e3eaa5a4167e7c74c6e80ba2fda5745a537f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/sirix-config/zipball/bad6a06cbacbba483b9f59526a1564d89101902e",
-                "reference": "bad6a06cbacbba483b9f59526a1564d89101902e",
+                "url": "https://api.github.com/repos/sirix777/sirix-config/zipball/5022e3eaa5a4167e7c74c6e80ba2fda5745a537f",
+                "reference": "5022e3eaa5a4167e7c74c6e80ba2fda5745a537f",
                 "shasum": ""
             },
             "require": {
                 "cuyz/valinor": "^2.3",
                 "laminas/laminas-servicemanager": "^3.22 || ^4.2",
                 "laminas/laminas-stdlib": "^3.20",
-                "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0"
+                "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
+                "psr/container": "^1.0 || ^2.0"
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.8",
-                "devster/ubench": "^2.1",
                 "phpunit/phpunit": "^12.5",
-                "psr/simple-cache": "^2.0",
-                "roave/security-advisories": "dev-master",
-                "symfony/var-dumper": "^6.3"
+                "roave/security-advisories": "dev-master"
             },
             "type": "library",
             "extra": {
@@ -8443,7 +8441,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/sirix-config/issues",
-                "source": "https://github.com/sirix777/sirix-config/tree/3.1.1"
+                "source": "https://github.com/sirix777/sirix-config/tree/3.2.0"
             },
             "funding": [
                 {
@@ -8455,8 +8453,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-12T21:06:07+00:00",
-            "published-time": "2026-12-12T21:19:26+00:00"
+            "time": "2026-12-19T18:23:53+00:00",
+            "published-time": "2026-12-19T18:24:43+00:00"
         },
         {
             "name": "sirix/twig-vite-extension",

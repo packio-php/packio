@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Sirix\Config\EnvType;
 use Sirix\InertiaPsr15\Twig\InertiaExtension;
 use Sirix\TwigViteExtension\Twig\ViteExtension;
 
@@ -18,9 +19,9 @@ return [
         // Pages rendered outside Inertia (Mezzio's 404) get no branding from a handler.
         'globals'    => [
             'branding' => [
-                'name'            => \env('BRAND_PRODUCT_NAME', 'Packio'),
-                'domain'          => \env('BRAND_DOMAIN', 'packio.localhost'),
-                'themeStorageKey' => \env('BRAND_THEME_STORAGE_KEY', 'packio-theme'),
+                'name'            => \env('BRAND_PRODUCT_NAME', 'Packio', EnvType::String),
+                'domain'          => \env('BRAND_DOMAIN', 'packio.localhost', EnvType::String),
+                'themeStorageKey' => \env('BRAND_THEME_STORAGE_KEY', 'packio-theme', EnvType::String),
             ],
         ],
         'extensions' => [

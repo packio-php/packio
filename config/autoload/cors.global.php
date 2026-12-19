@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 use Mezzio\Cors\Configuration\ConfigurationInterface;
+use Sirix\Config\EnvType;
 
-$appUrl             = \rtrim((string) \env('APP_URL', 'http://packio.localhost:8080'), '/');
-$allowedOrigins     = \env('CORS_ALLOWED_ORIGINS', [$appUrl], 'array');
-$credentialsAllowed = \env('CORS_CREDENTIALS_ALLOWED', false, 'bool');
+$appUrl             = \rtrim((string) \env('APP_URL', 'http://packio.localhost:8080', EnvType::String), '/');
+$allowedOrigins     = \env('CORS_ALLOWED_ORIGINS', [$appUrl], EnvType::List);
+$credentialsAllowed = \env('CORS_CREDENTIALS_ALLOWED', false, EnvType::Bool);
 
 if ($credentialsAllowed && \in_array(ConfigurationInterface::ANY_ORIGIN, $allowedOrigins, true)) {
     throw new InvalidArgumentException('CORS_CREDENTIALS_ALLOWED cannot be true when CORS_ALLOWED_ORIGINS contains "*".');
@@ -15,7 +16,7 @@ if ($credentialsAllowed && \in_array(ConfigurationInterface::ANY_ORIGIN, $allowe
 return [
     'packio'                                         => [
         'cors' => [
-            'enabled' => \env('CORS_ENABLED', true, 'bool'),
+            'enabled' => \env('CORS_ENABLED', true, EnvType::Bool),
         ],
     ],
 
@@ -29,8 +30,8 @@ return [
             'X-Inertia',
             'X-Inertia-Version',
             'X-Requested-With',
-        ], 'array'),
-        'allowed_max_age'     => (string) \env('CORS_ALLOWED_MAX_AGE', 600, 'int'),
+        ], EnvType::List),
+        'allowed_max_age'     => (string) \env('CORS_ALLOWED_MAX_AGE', 600, EnvType::Int),
         'credentials_allowed' => $credentialsAllowed,
         'exposed_headers'     => \env('CORS_EXPOSED_HEADERS', [
             'Content-Disposition',
@@ -40,6 +41,6 @@ return [
             'X-Inertia',
             'X-Inertia-Location',
             'X-Inertia-Version',
-        ], 'array'),
+        ], EnvType::List),
     ],
 ];

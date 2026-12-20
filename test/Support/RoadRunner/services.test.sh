@@ -89,9 +89,24 @@ wait_until 30 PostgreSQL postgres_ready
 docker run --rm --pull=never --network "$network" $env --entrypoint php "$image" \
     vendor/bin/laminas cycle:migration:run -n > /dev/null
 
-start_worker -e PACKIO_WORKER_NUM=7
+update_check_failed() {
+    docker logs "$worker" 2>&1 | grep -q "Update check failed"
+}
+
+# The network is internal, so update:check fails by design. A failed check must not restart the loop.
+start_worker -e PACKIO_WORKER_NUM=7 -e WORKER_CLEANUP_INTERVAL_SECONDS=3600
 wait_until 60 "worker health" healthy
 echo "PASS: seven queue processes and one of each maintenance service are healthy."
+
+wait_until 60 "the failed update check" update_check_failed
+maintenance_before=$(rpc service.Statuses maintenance)
+sleep 4 # longer than restart_sec (2) in config/roadrunner/services.yaml
+[ "$(rpc service.Statuses maintenance)" = "$maintenance_before" ] || fail "the maintenance process restarted after a failed update check"
+echo "PASS: a failed update check does not restart the maintenance process."
+
+docker logs "$worker" 2>&1 | grep -qF "WORKER_CLEANUP_INTERVAL_SECONDS is deprecated, use MAINTENANCE_INTERVAL_SECONDS instead." \
+    || fail "the old interval variable was not reported as deprecated"
+echo "PASS: the old interval variable is reported as deprecated."
 
 for signal in TERM KILL; do
     before=$(pids)
@@ -100,7 +115,7 @@ for signal in TERM KILL; do
     echo "PASS: worker replaced after $signal"
 done
 
-rpc service.Terminate worker-cleanup > /dev/null
+rpc service.Terminate maintenance > /dev/null
 ! healthy || fail "the healthcheck accepted a missing maintenance service"
 echo "PASS: healthcheck detects missing maintenance service."
 
@@ -108,6 +123,8 @@ stop_gracefully "shutdown required a forced kill"
 docker rm "$worker" > /dev/null
 start_worker -e PACKIO_WORKER_NUM=3
 wait_until 60 "three queue consumers" has_three_workers
+! docker logs "$worker" 2>&1 | grep -q "is deprecated" || fail "a deprecation warning appeared without the old interval variable"
+echo "PASS: no deprecation warning without the old interval variable."
 echo "PASS: changing PACKIO_WORKER_NUM starts three queue consumers."
 stop_gracefully "the full service set did not stop gracefully"
 

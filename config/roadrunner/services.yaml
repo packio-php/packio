@@ -15,8 +15,8 @@ service:
     restart_sec: 2
     timeout_stop_sec: 90
     service_name_in_log: true
-  worker-cleanup:
-    command: "/usr/local/bin/entrypoint-worker-cleanup.sh"
+  maintenance:
+    command: "/usr/local/bin/entrypoint-maintenance.sh"
     process_num: 1
     remain_after_exit: true
     restart_sec: 2

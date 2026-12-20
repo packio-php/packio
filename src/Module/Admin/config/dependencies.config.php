@@ -47,10 +47,12 @@ use Packio\Admin\Infrastructure\Page\AdminOrganizationPresenter;
 use Packio\Admin\Infrastructure\Page\AdminPackagesPageDataBuilder;
 use Packio\Admin\Infrastructure\Page\AdminSourcesPageDataBuilder;
 use Packio\Admin\Infrastructure\Persistence\Cycle\ProjectSettingRepository;
+use Packio\Admin\Infrastructure\Release\UpdateStatus;
 use Packio\Admin\Infrastructure\SourceDeletion\SourceDeletionRecoveryService;
 use Packio\Admin\Infrastructure\UserModeration\UserModerationService;
 use Packio\Application\Inertia\InertiaNotificationMessenger;
 use Packio\Application\Infrastructure\Http\RequestPresentationPolicy;
+use Packio\Application\Release\AppReleaseVersion;
 use Packio\Application\Service\InitialListViewModeResolver;
 use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
@@ -82,6 +84,7 @@ return [
             ProjectSettingsApiFacade::class               => ConfigAbstractFactory::class,
             RuntimeSettingKeysApiFacade::class            => ConfigAbstractFactory::class,
             UpdateCheckCommand::class                     => ConfigAbstractFactory::class,
+            UpdateStatus::class                           => ConfigAbstractFactory::class,
             UserModerationService::class                  => ConfigAbstractFactory::class,
             SourceDeletionRecoveryService::class          => ConfigAbstractFactory::class,
             AdminDashboardHandler::class                  => ConfigAbstractFactory::class,
@@ -137,6 +140,12 @@ return [
             ProjectSettingsApiFacadeInterface::class,
             'config.update_check.enabled',
         ],
+        UpdateStatus::class                           => [
+            AppReleaseVersion::class,
+            ProjectSettingRepositoryInterface::class,
+            ProjectSettingsApiFacadeInterface::class,
+            'config.update_check.enabled',
+        ],
         UserModerationService::class                  => [
             IdentityApiFacadeInterface::class,
             AuditApiFacadeInterface::class,
@@ -163,6 +172,7 @@ return [
             JobApiFacadeInterface::class,
             AuditApiFacadeInterface::class,
             AdminOrganizationPresenter::class,
+            UpdateStatus::class,
         ],
         AdminOrganizationsHandler::class              => [
             OrganizationApiFacadeInterface::class,

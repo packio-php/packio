@@ -137,7 +137,16 @@ export interface AdminRecentEvent {
   organization: AdminDashboardOrganization | null;
 }
 
+export interface AppUpdate {
+  status:
+    "up_to_date" | "update_available" | "not_checked" | "disabled" | "unknown";
+  installed: string;
+  latest: string | null;
+  checked_at: string | null;
+}
+
 export interface AdminDashboardPageProps extends AppPageProps {
+  app_update?: AppUpdate;
   stats?: AdminDashboardStats;
   queue_progress?: QueueProgress;
   auth_mail_progress?: QueueProgress;

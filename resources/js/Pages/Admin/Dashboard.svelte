@@ -9,6 +9,7 @@
   import SectionHeading from "@/Components/ui/SectionHeading.svelte";
   import TableFrame from "@/Components/ui/TableFrame.svelte";
   import { formatDate } from "@/lib/date";
+  import { releaseUrl } from "@/lib/release";
   import type { AuthPayload } from "@/types/auth";
   import type { AdminDashboardPageProps } from "@/types/pages";
   import QueueHealthCard from "./Partials/QueueHealthCard.svelte";
@@ -21,6 +22,7 @@
     failed_sources?: AdminDashboardPageProps["failed_sources"];
     failed_sources_count?: number;
     recent_events?: AdminDashboardPageProps["recent_events"];
+    app_update?: AdminDashboardPageProps["app_update"];
   }
 
   let {
@@ -37,6 +39,7 @@
     failed_sources = [],
     failed_sources_count = 0,
     recent_events = [],
+    app_update,
   }: Props = $props();
   let refreshing = $state(false);
 
@@ -99,6 +102,26 @@
           Refresh
         </Button>
       </div>
+
+      {#if app_update?.status === "update_available" && app_update.latest}
+        <div
+          class="ui-inset rounded-xl border p-4 text-sm leading-6 theme-border"
+          role="status"
+        >
+          <strong class="font-semibold ui-title">
+            Packio {app_update.latest} is available.
+          </strong>
+          You are running {app_update.installed}.
+          <a
+            class="font-medium underline"
+            href={releaseUrl(app_update.latest)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View release notes
+          </a>
+        </div>
+      {/if}
 
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {#each tiles as tile (tile.label)}

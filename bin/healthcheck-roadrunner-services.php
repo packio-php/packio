@@ -20,7 +20,7 @@ try {
     $rpc      = RPC::create('tcp://127.0.0.1:6001');
     $expected = [
         'worker'                      => $workerCount,
-        'worker-cleanup'              => 1,
+        'maintenance'                 => 1,
         'email-verification-cleanup'  => 1,
         'password-reset-cleanup'      => 1,
         'source-oauth-refresh'        => 1,

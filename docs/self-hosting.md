@@ -158,6 +158,8 @@ Replace the address with the one you registered. Sign in, create an organization
    docker compose up -d
    ```
 
+The admin Dashboard shows an alert when a newer release is out, and the Settings page shows the installed and latest versions. For this, Packio asks the GitHub API once an hour; to turn it off, see [Update check](../ENV.md#update-check).
+
 The app applies database migrations on start. Read [Upgrade and rollback](operations/upgrade.md) before updating a server that matters.
 
 ## Backups

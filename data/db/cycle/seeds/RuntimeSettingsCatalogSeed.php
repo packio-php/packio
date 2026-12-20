@@ -23,6 +23,7 @@ final class RuntimeSettingsCatalogSeed implements SeedInterface
         'identity.sign_in_geolocation',
         'api.docs.public',
         'http.cors.enabled',
+        'system.update_check',
         'source.providers.github.enabled',
         'source.providers.gitlab.enabled',
         'source.providers.gitlab_self_hosted.enabled',

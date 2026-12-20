@@ -6,6 +6,8 @@
   import Button from "@/Components/ui/Button.svelte";
   import Card from "@/Components/ui/Card.svelte";
   import SectionHeading from "@/Components/ui/SectionHeading.svelte";
+  import { formatDate } from "@/lib/date";
+  import { releaseUrl } from "@/lib/release";
   import type { AuthPayload } from "@/types/auth";
   import type {
     AdminSettingsPageProps,
@@ -14,12 +16,14 @@
   } from "@/types/pages";
 
   interface Props {
+    app_update?: AdminSettingsPageProps["app_update"];
     auth?: AuthPayload;
     settings?: AdminSettingsPageProps["settings"];
     system?: AdminSettingsPageProps["system"];
   }
 
   let {
+    app_update,
     auth = {},
     settings = {
       definitions: [],
@@ -43,6 +47,7 @@
     source_provider: "Source Providers",
     oauth_login: "OAuth Login",
     source_oauth: "Source OAuth",
+    system: "System",
   };
 
   const groupDescriptions: Record<string, string> = {
@@ -53,7 +58,16 @@
       "Controls providers shown in source connection and provider access flows.",
     oauth_login: "Controls providers shown on login and registration pages.",
     source_oauth: "Controls providers available for source connection OAuth.",
+    system: "Controls background maintenance of this installation.",
   };
+
+  const updateStatusLabels = {
+    disabled: "Checks disabled",
+    not_checked: "Not checked yet",
+    unknown: "Version unknown",
+    up_to_date: "Up to date",
+    update_available: "Update available",
+  } as const;
 
   const overrideLabels: Record<RuntimeSettingOverride, string> = {
     inherit: "Inherit",
@@ -135,6 +149,7 @@
       "source_provider",
       "oauth_login",
       "source_oauth",
+      "system",
     ].filter((group) => (groupedDefinitions[group] ?? []).length > 0),
   );
   let runtimeTotals = $derived(
@@ -295,6 +310,57 @@
       </Card>
 
       <div class="grid content-start gap-6">
+        {#if app_update}
+          <Card className="rounded-[1.25rem] p-4 sm:p-6">
+            <SectionHeading eyebrow="Release" title="Version" />
+            <dl class="mt-6 grid gap-3 text-sm">
+              <div>
+                <dt class="font-medium ui-title">Installed</dt>
+                <dd class="mt-1 ui-muted">{app_update.installed}</dd>
+              </div>
+              <div>
+                <dt class="font-medium ui-title">Latest release</dt>
+                <dd class="mt-1 ui-muted">
+                  {#if app_update.latest}
+                    <a
+                      class="font-medium underline"
+                      href={releaseUrl(app_update.latest)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {app_update.latest}
+                    </a>
+                  {:else}
+                    —
+                  {/if}
+                </dd>
+              </div>
+              <div>
+                <dt class="font-medium ui-title">Status</dt>
+                <dd class="mt-1">
+                  <Badge
+                    tone={app_update.status === "up_to_date"
+                      ? "accent"
+                      : app_update.status === "update_available"
+                        ? "gold"
+                        : "muted"}
+                  >
+                    {updateStatusLabels[app_update.status]}
+                  </Badge>
+                </dd>
+              </div>
+              <div>
+                <dt class="font-medium ui-title">Last successful check</dt>
+                <dd class="mt-1 ui-muted">
+                  {app_update.checked_at
+                    ? formatDate(app_update.checked_at)
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        {/if}
+
         <Card className="rounded-[1.25rem] p-4 sm:p-6">
           <SectionHeading
             eyebrow="Runtime"

@@ -1,7 +1,6 @@
 <script lang="ts">
+  import { repositoryUrl } from "@/lib/release";
   import type { AppVersionInfo } from "@/types/app";
-
-  const repositoryUrl = "https://github.com/packio-php/packio";
 
   interface Props {
     version: AppVersionInfo;

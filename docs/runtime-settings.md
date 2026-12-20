@@ -7,6 +7,8 @@ environment variables, clearing config cache, or restarting services.
 Environment/config values remain the fallback source. Runtime settings only take
 over when an admin explicitly forces a setting on or off.
 
+The `project_settings` table also holds the row `system.update_check.latest`, the result of the last update check. It is not a setting.
+
 ## Override values
 
 Runtime boolean settings use three stored values:
@@ -29,6 +31,7 @@ explicitly opts into an enabled default.
 |---|---|---|
 | `identity.registration_open` | Identity | `identity.registration_open` / `IDENTITY_REGISTRATION_OPEN` |
 | `identity.sign_in_geolocation` | Identity | `ip_geo.enabled` / `IP_GEO_ENABLED` |
+| `system.update_check` | System | `update_check.enabled` / `UPDATE_CHECK_ENABLED` |
 | `api.docs.public` | API | `api.docs.public` / `API_DOCS_PUBLIC` |
 | `http.cors.enabled` | HTTP | `packio.cors.enabled` / `CORS_ENABLED` |
 | `source.providers.github.enabled` | Source Providers | `sources.providers.github.enabled` / `SOURCE_PROVIDER_GITHUB_ENABLED` |

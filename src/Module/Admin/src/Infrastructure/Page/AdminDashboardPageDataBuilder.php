@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Packio\Admin\Infrastructure\Page;
 
+use Packio\Admin\Infrastructure\Release\UpdateStatus;
 use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Audit\Api\Dto\AuditEntryDto;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
@@ -36,6 +37,7 @@ final readonly class AdminDashboardPageDataBuilder
         private JobApiFacadeInterface $jobApiFacade,
         private AuditApiFacadeInterface $auditApiFacade,
         private AdminOrganizationPresenter $adminOrganizationPresenter,
+        private UpdateStatus $updateStatus,
     ) {}
 
     /**
@@ -70,6 +72,7 @@ final readonly class AdminDashboardPageDataBuilder
             ),
             'failed_sources_count' => count($failedSources),
             'recent_events'        => $this->recentEvents($organizations),
+            'app_update'           => $this->updateStatus->toArray(),
         ];
     }
 

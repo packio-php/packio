@@ -151,7 +151,7 @@ RoadRunner's `service` plugin supervises these independent CLI processes:
 | Service | Processes |
 | --- | --- |
 | `worker` (`worker:run`, PostgreSQL queue) | `PACKIO_WORKER_NUM`, default **7** |
-| `worker-cleanup` | 1 |
+| `maintenance` | 1 |
 | `email-verification-cleanup` | 1 |
 | `password-reset-cleanup` | 1 |
 | `source-oauth-refresh` | 1 |
@@ -316,10 +316,12 @@ In the development Compose, the `workers` container runs RoadRunner with `config
 | `WORKER_TIMEOUT` | `30` seconds | Job queue polling timeout |
 | `WORKER_MEMORY_LIMIT` | `512M` | Restart threshold for peak job-worker memory |
 | `WORKER_MAX_JOBS` | `100` | Jobs before a job worker exits; `0` is unlimited |
-| `WORKER_CLEANUP_INTERVAL_SECONDS` | `3600` seconds | Old job/log cleanup interval |
+| `MAINTENANCE_INTERVAL_SECONDS` | `3600` seconds | Interval of the `maintenance` loop: old job/log cleanup, audit log and sign-in history pruning, and the update check; anything but a positive integer falls back to 3600 |
+| `WORKER_CLEANUP_INTERVAL_SECONDS` | unset | Deprecated, use `MAINTENANCE_INTERVAL_SECONDS`; the process logs a warning when it is set |
+| `UPDATE_CHECK_ENABLED` | `true` | Hourly request for the latest release to `api.github.com`; see [ENV.md](../ENV.md#update-check) |
 | `WORKER_CLEANUP_RETENTION_DAYS` | `30` days | Retention for jobs and job logs |
-| `AUDIT_LOG_RETENTION_DAYS` | `180` days | Retention for audit log entries; `worker-cleanup` prunes them in the same loop |
-| `SIGN_IN_HISTORY_RETENTION_DAYS` | `90` days | Retention for sign-in history; `worker-cleanup` prunes it in the same loop |
+| `AUDIT_LOG_RETENTION_DAYS` | `180` days | Retention for audit log entries; `maintenance` prunes them in the same loop |
+| `SIGN_IN_HISTORY_RETENTION_DAYS` | `90` days | Retention for sign-in history; `maintenance` prunes it in the same loop |
 | `EMAIL_VERIFICATION_CLEANUP_INTERVAL_SECONDS` | `3600` seconds | Expired verification-code cleanup interval |
 | `PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS` | `3600` seconds | Password-reset cleanup interval |
 | `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` | `86400` seconds | Source OAuth maintenance interval |

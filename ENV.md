@@ -112,6 +112,16 @@ Enabling IP geolocation sends sign-in IP addresses to ip-geo.info; the admin Set
 | `IP_GEO_API_KEY` | `""` | Optional ip-geo.info API key; empty uses the guest limit of 10 requests per minute |
 | `IP_GEO_BASE_URL` | `https://ip-geo.info` | ip-geo.info API base URL |
 
+### Update check
+
+Once an hour the maintenance process asks `api.github.com` for the latest release of `packio-php/packio`, so the admin Dashboard and Settings page can tell when a newer version is out. GitHub sees the server IP address and the fixed User-Agent `Packio`. The installed version, your address and user data are not sent. The admin Settings page can override the variable with the `system.update_check` runtime setting.
+
+| Variable | Default | Description |
+|---|---|---|
+| `UPDATE_CHECK_ENABLED` | `true` | Check GitHub for the latest release; `false` stops the hourly request |
+| `MAINTENANCE_INTERVAL_SECONDS` | `3600` | Seconds between runs of the Docker `maintenance` process, which also runs the cleanup and prune commands |
+| `WORKER_CLEANUP_INTERVAL_SECONDS` | unset | Deprecated, use `MAINTENANCE_INTERVAL_SECONDS`; still read when the new variable is not set |
+
 ## Logging
 
 ```json

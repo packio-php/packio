@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Common\Branding\BrandingConfig;
+use Common\Infrastructure\HttpClient\UpstreamHttpClient;
 use Common\Provider\SourceProviderMetadataCatalog;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
@@ -10,6 +11,7 @@ use Packio\Admin\Api\RuntimeSettingKeysApiFacadeInterface;
 use Packio\Admin\Application\Settings\RuntimeSettingCatalog;
 use Packio\Admin\Application\Settings\RuntimeSettingsService;
 use Packio\Admin\Domain\Repository\ProjectSettingRepositoryInterface;
+use Packio\Admin\Infrastructure\Cli\UpdateCheckCommand;
 use Packio\Admin\Infrastructure\Facade\ProjectSettingsApiFacade;
 use Packio\Admin\Infrastructure\Facade\RuntimeSettingKeysApiFacade;
 use Packio\Admin\Infrastructure\Handler\AdminDashboardHandler;
@@ -45,10 +47,12 @@ use Packio\Admin\Infrastructure\Page\AdminOrganizationPresenter;
 use Packio\Admin\Infrastructure\Page\AdminPackagesPageDataBuilder;
 use Packio\Admin\Infrastructure\Page\AdminSourcesPageDataBuilder;
 use Packio\Admin\Infrastructure\Persistence\Cycle\ProjectSettingRepository;
+use Packio\Admin\Infrastructure\Release\UpdateStatus;
 use Packio\Admin\Infrastructure\SourceDeletion\SourceDeletionRecoveryService;
 use Packio\Admin\Infrastructure\UserModeration\UserModerationService;
 use Packio\Application\Inertia\InertiaNotificationMessenger;
 use Packio\Application\Infrastructure\Http\RequestPresentationPolicy;
+use Packio\Application\Release\AppReleaseVersion;
 use Packio\Application\Service\InitialListViewModeResolver;
 use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
@@ -79,6 +83,8 @@ return [
             RuntimeSettingsService::class                 => ConfigAbstractFactory::class,
             ProjectSettingsApiFacade::class               => ConfigAbstractFactory::class,
             RuntimeSettingKeysApiFacade::class            => ConfigAbstractFactory::class,
+            UpdateCheckCommand::class                     => ConfigAbstractFactory::class,
+            UpdateStatus::class                           => ConfigAbstractFactory::class,
             UserModerationService::class                  => ConfigAbstractFactory::class,
             SourceDeletionRecoveryService::class          => ConfigAbstractFactory::class,
             AdminDashboardHandler::class                  => ConfigAbstractFactory::class,
@@ -128,6 +134,18 @@ return [
             RuntimeSettingsService::class,
             'config',
         ],
+        UpdateCheckCommand::class                     => [
+            UpstreamHttpClient::class,
+            ProjectSettingRepositoryInterface::class,
+            ProjectSettingsApiFacadeInterface::class,
+            'config.update_check.enabled',
+        ],
+        UpdateStatus::class                           => [
+            AppReleaseVersion::class,
+            ProjectSettingRepositoryInterface::class,
+            ProjectSettingsApiFacadeInterface::class,
+            'config.update_check.enabled',
+        ],
         UserModerationService::class                  => [
             IdentityApiFacadeInterface::class,
             AuditApiFacadeInterface::class,
@@ -154,6 +172,7 @@ return [
             JobApiFacadeInterface::class,
             AuditApiFacadeInterface::class,
             AdminOrganizationPresenter::class,
+            UpdateStatus::class,
         ],
         AdminOrganizationsHandler::class              => [
             OrganizationApiFacadeInterface::class,
@@ -257,6 +276,7 @@ return [
         AdminSettingsHandler::class                   => [
             ProjectSettingsApiFacadeInterface::class,
             BrandingConfig::class,
+            UpdateStatus::class,
             'config.packio',
         ],
         AdminSettingsUpdateHandler::class             => [

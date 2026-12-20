@@ -7,7 +7,7 @@ namespace Seed;
 use Sirix\Cycle\Service\SeedInterface;
 use Cycle\Database\DatabaseInterface;
 
-final readonly class RuntimeSettingsCatalogSeed implements SeedInterface
+final class RuntimeSettingsCatalogSeed implements SeedInterface
 {
     public const string DATABASE = 'default';
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace PackioTest\Unit\Admin\Infrastructure\Cli;
 
+use Common\Infrastructure\HttpClient\HostResolver;
+use Common\Infrastructure\HttpClient\OutboundUrlPolicy;
+use Common\Infrastructure\HttpClient\SafeHttpHandler;
 use Common\Infrastructure\HttpClient\UpstreamHttpClient;
 use Common\Infrastructure\Resource\ResourceLimits;
 use GuzzleHttp\Client;
@@ -66,8 +69,10 @@ final class UpdateCheckCommandTest extends TestCase
         self::assertSame(0, $tester->execute([]));
         $setting = $repository->findByKey(UpdateCheckCommand::STORAGE_KEY);
         self::assertNotNull($setting);
-        self::assertNotSame(self::OLD_VALUE, $setting->value());
-        self::assertStringContainsString('"version":"0.9.0"', $setting->value());
+        $stored = json_decode($setting->value(), true);
+        self::assertIsArray($stored);
+        self::assertSame('0.9.0', $stored['version']);
+        self::assertNotSame('2026-01-01T00:00:00+00:00', $stored['checked_at']);
     }
 
     #[Test]
@@ -104,6 +109,29 @@ final class UpdateCheckCommandTest extends TestCase
         self::assertSame('application/vnd.github+json', $request->getHeaderLine('Accept'));
         self::assertSame('Packio', $request->getHeaderLine('User-Agent'));
         self::assertSame(['Accept', 'User-Agent'], array_values(array_diff(array_keys($request->getHeaders()), ['Host'])));
+    }
+
+    #[Test]
+    public function unresolvableHostThroughSafeHandlerIsReportedAsFailure(): void
+    {
+        $resolver = new class extends HostResolver {
+            public function resolve(string $host): array
+            {
+                return [];
+            }
+        };
+        $upstream = new UpstreamHttpClient(new Client([
+            'handler' => HandlerStack::create(new SafeHttpHandler(
+                new OutboundUrlPolicy([], $resolver),
+                static fn (): never => self::fail('Transport must not be reached.'),
+            )),
+        ]));
+        $repository = $this->repository(self::OLD_VALUE);
+        $tester     = $this->tester($repository, [], upstreamClient: $upstream);
+
+        self::assertSame(1, $tester->execute([]));
+        self::assertSame("Update check failed: request failed\n", $tester->getDisplay());
+        self::assertSame(self::OLD_VALUE, $repository->findByKey(UpdateCheckCommand::STORAGE_KEY)?->value());
     }
 
     /**
@@ -173,6 +201,11 @@ final class UpdateCheckCommandTest extends TestCase
                 'tag_name' => "v0.11.0\n",
             ])], 'unexpected response'];
 
+        yield 'tag too long'         => [[
+            $ok([
+                'tag_name' => 'v0.11.1234567890',
+            ])], 'unexpected response'];
+
         yield 'tag with two parts'   => [[
             $ok([
                 'tag_name' => 'v0.11',
@@ -197,6 +230,7 @@ final class UpdateCheckCommandTest extends TestCase
         array $responses,
         ?bool $settingOverride = null,
         bool $configEnabled = true,
+        ?UpstreamHttpClient $upstreamClient = null,
     ): CommandTester {
         $handlerStack = HandlerStack::create(new MockHandler($responses));
         $handlerStack->push(Middleware::mapRequest(function(RequestInterface $request): RequestInterface {

@@ -9,9 +9,11 @@ use const DATE_ATOM;
 use Cake\Chronos\Chronos;
 use Common\Infrastructure\HttpClient\Exception\UpstreamHttpException;
 use Common\Infrastructure\HttpClient\UpstreamHttpClient;
+use InvalidArgumentException;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
 use Packio\Admin\Domain\Entity\ProjectSetting;
 use Packio\Admin\Domain\Repository\ProjectSettingRepositoryInterface;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -50,7 +52,8 @@ final class UpdateCheckCommand extends Command
                 'Accept'     => 'application/vnd.github+json',
                 'User-Agent' => 'Packio',
             ]);
-        } catch (UpstreamHttpException) {
+            // The safe handler throws InvalidArgumentException (blocked or unresolvable host) and RuntimeException (redirect limit) outside Guzzle's hierarchy.
+        } catch (InvalidArgumentException|RuntimeException|UpstreamHttpException) {
             return $this->fail($output, 'request failed');
         }
 
@@ -65,7 +68,7 @@ final class UpdateCheckCommand extends Command
             || true === ($release['draft'] ?? false)
             || true === ($release['prerelease'] ?? false)
             || ! is_string($tag)
-            || 1 !== preg_match('/\Av(\d+\.\d+\.\d+)\z/D', $tag, $matches)
+            || 1 !== preg_match('/\Av(\d{1,9}\.\d{1,9}\.\d{1,9})\z/D', $tag, $matches)
         ) {
             return $this->fail($output, 'unexpected response');
         }

@@ -64,6 +64,19 @@ final class RuntimeSettingCatalogTest extends TestCase
     }
 
     #[Test]
+    public function updateCheckSettingIsDefined(): void
+    {
+        $runtimeSettingCatalog = new RuntimeSettingCatalog(new SourceProviderMetadataCatalog());
+        $definition            = $runtimeSettingCatalog->definition(ProjectSettingsApiFacadeInterface::UPDATE_CHECK);
+
+        self::assertSame('system.update_check', $definition->key);
+        self::assertSame('Update check', $definition->label);
+        self::assertSame('system', $definition->group);
+        self::assertSame('update_check.enabled', $definition->configPath);
+        self::assertTrue($definition->fallbackDefault);
+    }
+
+    #[Test]
     public function runtimeSettingsCatalogSeedIsInSyncWithDefinitions(): void
     {
         $runtimeSettingCatalog = new RuntimeSettingCatalog(new SourceProviderMetadataCatalog());

@@ -7,6 +7,9 @@ namespace PackioTest\Feature\Admin;
 use Cake\Chronos\Chronos;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
 use Packio\Admin\Application\Settings\RuntimeSettingOverride;
+use Packio\Admin\Domain\Entity\ProjectSetting;
+use Packio\Admin\Domain\Repository\ProjectSettingRepositoryInterface;
+use Packio\Admin\Infrastructure\Cli\UpdateCheckCommand;
 use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Audit\Api\Dto\AuditEntryDto;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
@@ -39,17 +42,49 @@ use function array_first;
 use function array_keys;
 use function array_values;
 use function bin2hex;
+use function file_put_contents;
 use function in_array;
 use function is_array;
+use function json_encode;
 use function random_bytes;
 use function rawurlencode;
 use function str_replace;
 use function str_starts_with;
+use function sys_get_temp_dir;
+use function tempnam;
 use function ucfirst;
+use function unlink;
 
 final class AdminFeatureTest extends FeatureTestCase
 {
     private const string PASSWORD = 'Password1!';
+
+    private string $releaseFile = '';
+
+    protected function setUp(): void
+    {
+        // The installed version must not depend on local git tags or a stale build file.
+        $this->releaseFile = (string) tempnam(sys_get_temp_dir(), 'packio-release-');
+        file_put_contents($this->releaseFile, json_encode([
+            'version' => '0.10.3',
+            'tag'     => 'v0.10.3',
+        ]));
+        $this->serviceOverrides['config'] = [
+            'packio' => [
+                'release' => [
+                    'file' => $this->releaseFile,
+                ],
+            ],
+        ];
+
+        parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        unlink($this->releaseFile);
+    }
 
     #[Test]
     public function itRedirectsAnonymousUserFromAdminDashboard(): void
@@ -95,6 +130,94 @@ final class AdminFeatureTest extends FeatureTestCase
         self::assertGreaterThanOrEqual(1, (int) $stats['users_count']);
         self::assertGreaterThanOrEqual(1, (int) $stats['admins_count']);
         self::assertGreaterThanOrEqual(1, (int) $stats['organizations_count']);
+    }
+
+    #[Test]
+    public function itExposesUpdateStatusOnDashboard(): void
+    {
+        /** @var ProjectSettingRepositoryInterface $settings */
+        $settings = $this->getService(ProjectSettingRepositoryInterface::class);
+        $settings->save(ProjectSetting::put(
+            UpdateCheckCommand::STORAGE_KEY,
+            '{"version":"0.11.0","checked_at":"2026-12-20T10:00:00+00:00"}',
+        ));
+        $headers = [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ];
+
+        $this->logIn($this->createUser('update-admin', ['admin'])->email);
+        self::assertSame([
+            'status'     => 'update_available',
+            'installed'  => '0.10.3',
+            'latest'     => '0.11.0',
+            'checked_at' => '2026-12-20T10:00:00+00:00',
+        ], $this->get('/admin', $headers)->assertStatus(200)->json()['props']['app_update'] ?? null);
+    }
+
+    #[Test]
+    public function itExposesNotCheckedUpdateStatusInSettings(): void
+    {
+        $this->logIn($this->createUser('settings-update-admin', ['admin'])->email);
+
+        self::assertSame([
+            'status'     => 'not_checked',
+            'installed'  => '0.10.3',
+            'latest'     => null,
+            'checked_at' => null,
+        ], $this->get('/admin/settings', [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ])->assertStatus(200)->json()['props']['app_update'] ?? null);
+    }
+
+    #[Test]
+    public function itTogglesUpdateCheckFromSettings(): void
+    {
+        /** @var ProjectSettingRepositoryInterface $settings */
+        $settings = $this->getService(ProjectSettingRepositoryInterface::class);
+        $settings->save(ProjectSetting::put(
+            UpdateCheckCommand::STORAGE_KEY,
+            '{"version":"0.11.0","checked_at":"2026-12-20T10:00:00+00:00"}',
+        ));
+        $headers = [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ];
+        $this->logIn($this->createUser('update-toggle-admin', ['admin'])->email);
+
+        foreach ([
+            RuntimeSettingOverride::Off->value => 'disabled',
+            RuntimeSettingOverride::On->value  => 'update_available',
+        ] as $override => $status) {
+            $this->withCsrf()->post('/admin/settings', [
+                'settings' => [
+                    ProjectSettingsApiFacadeInterface::UPDATE_CHECK => $override,
+                ],
+            ])->assertRedirect('/admin/settings');
+
+            self::assertSame($status, $this->get('/admin', $headers)->json()['props']['app_update']['status'] ?? null);
+            self::assertSame($status, $this->get('/admin/settings', $headers)->json()['props']['app_update']['status'] ?? null);
+        }
+    }
+
+    #[Test]
+    public function itKeepsUpdateStatusOffOrdinaryPages(): void
+    {
+        /** @var ProjectSettingRepositoryInterface $settings */
+        $settings = $this->getService(ProjectSettingRepositoryInterface::class);
+        $settings->save(ProjectSetting::put(
+            UpdateCheckCommand::STORAGE_KEY,
+            '{"version":"0.11.0","checked_at":"2026-12-20T10:00:00+00:00"}',
+        ));
+        $this->logIn($this->createUser('update-member')->email);
+
+        $props = $this->get('/profile', [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ])->assertStatus(200)->json()['props'];
+
+        self::assertArrayNotHasKey('app_update', $props);
     }
 
     #[Test]

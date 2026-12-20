@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import { router } from "@/test/inertia";
+import type { AppUpdate } from "@/types/pages";
 import AdminDashboard from "./Dashboard.svelte";
 
 vi.mock("@/Layouts/AdminShell.svelte", async () => ({
@@ -129,5 +130,49 @@ describe("Admin dashboard page", () => {
       "href",
       "/admin/jobs",
     );
+  });
+
+  describe("update alert", () => {
+    const update = (status: AppUpdate["status"]): AppUpdate => ({
+      status,
+      installed: "0.10.3",
+      latest: "0.11.0",
+      checked_at: "2026-12-20T10:00:00+00:00",
+    });
+
+    it("announces a newer release with a link to its notes", () => {
+      render(AdminDashboard, {
+        props: { app_update: update("update_available") },
+      });
+
+      const alert = screen.getByRole("status");
+      expect(alert).toHaveTextContent(
+        "Packio 0.11.0 is available. You are running 0.10.3.",
+      );
+      const link = within(alert).getByRole("link", {
+        name: "View release notes",
+      });
+      expect(link).toHaveAttribute(
+        "href",
+        "https://github.com/packio-php/packio/releases/tag/v0.11.0",
+      );
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    });
+
+    it.each(["up_to_date", "not_checked", "disabled", "unknown"] as const)(
+      "is absent when the status is %s",
+      (status) => {
+        render(AdminDashboard, { props: { app_update: update(status) } });
+
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      },
+    );
+
+    it("is absent without the prop", () => {
+      render(AdminDashboard, { props: {} });
+
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
   });
 });

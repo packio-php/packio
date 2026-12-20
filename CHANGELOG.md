@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The admin Dashboard shows an alert when a newer Packio release is out, and the Settings page has a Version card with the installed and latest versions. Packio asks the GitHub API for the latest release once an hour. GitHub sees the server IP address and the User-Agent `Packio`, nothing else. Turn it off with `UPDATE_CHECK_ENABLED=false` or the `system.update_check` runtime setting; see [ENV.md](ENV.md#update-check).
+- The `update:check` command refreshes the latest release version. Installations without Docker can run it from cron, see `docs/commands.md`.
+
+### Changed
+
+- The Docker `worker-cleanup` process is now called `maintenance`, and it also runs the update check. Update any monitoring that refers to it by name. The loop interval is set by `MAINTENANCE_INTERVAL_SECONDS` (default 3600).
+
+### Deprecated
+
+- `WORKER_CLEANUP_INTERVAL_SECONDS` is replaced by `MAINTENANCE_INTERVAL_SECONDS`. The old variable still works, but the process logs a warning.
+
 ## [0.10.3] - 2026-12-19
 
 ### Changed

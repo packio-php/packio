@@ -32,6 +32,7 @@ HTTP runtime selection, the mutually exclusive Compose command matrix, RoadRunne
 | `audit:log:prune`                  | Deletes audit log entries older than `AUDIT_LOG_RETENTION_DAYS` (default 180), in batches. `--older-than-days` overrides it; `--dry-run` only counts them.                                                                                                 | `php vendor/bin/laminas audit:log:prune --dry-run`                                          |
 | `sign-in-history:prune`            | Deletes sign-in history older than `SIGN_IN_HISTORY_RETENTION_DAYS` (default 90). It takes no options.                                                                                                                                                     | `php vendor/bin/laminas sign-in-history:prune`                                              |
 | `release:orphans:cleanup`          | Schedules archive cleanup for and deletes releases whose package no longer exists. `--dry-run` only counts them.                                                                                                                                           | `php vendor/bin/laminas release:orphans:cleanup --dry-run`                                  |
+| `update:check`                     | Asks GitHub for the latest Packio release and stores its version for the admin Dashboard and Settings. Exits 1 if the request fails. See [ENV.md](../ENV.md#update-check). | `php vendor/bin/laminas update:check`                                                       |
 | `worker:run`                       | Starts a background job worker.                                                                                                                                                                                                                            | `php vendor/bin/laminas worker:run`                                                         |
 | `worker:cleanup`                   | Deletes old jobs and job logs.                                                                                                                                                                                                                             | `php vendor/bin/laminas worker:cleanup --days=30`                                           |
 | `object-mapper:warmup`             | Warms the generated object mapper cache. Required in deploys before HTTP/worker restart; see [ENV.md](../ENV.md).                                                                                                                                         | `APP_PRODUCTION=true OBJECT_MAPPER_GENERATE_ON_DEMAND=0 php vendor/bin/laminas object-mapper:warmup` |
@@ -53,7 +54,7 @@ changes nothing when the repository has not changed.
 ### `audit:log:prune` cron
 
 Audit log entries are kept for `AUDIT_LOG_RETENTION_DAYS` days (default 180). Nothing is archived: export the
-`audit_entries` table first if you need older entries. The `worker-cleanup` process of the Docker `workers` service runs the command in its
+`audit_entries` table first if you need older entries. The `maintenance` process of the Docker `workers` service runs the command in its
 loop; without Docker, run it daily:
 
 ```cron
@@ -62,12 +63,22 @@ loop; without Docker, run it daily:
 
 ### `sign-in-history:prune` cron
 
-Sign-in history entries are kept for `SIGN_IN_HISTORY_RETENTION_DAYS` days (default 90). The `worker-cleanup` process of the
+Sign-in history entries are kept for `SIGN_IN_HISTORY_RETENTION_DAYS` days (default 90). The `maintenance` process of the
 Docker `workers` service runs the command in its loop; without Docker, run it daily:
 
 ```cron
 29 3 * * * cd /path/to/packio && php vendor/bin/laminas sign-in-history:prune
 ```
+
+### `update:check` cron
+
+The command stores the latest release version that the admin Dashboard and Settings compare with the installed one. It does nothing when the update check is off (see [ENV.md](../ENV.md#update-check)). The `maintenance` process of the Docker `workers` service runs it every hour; without Docker, run it hourly:
+
+```cron
+7 * * * * cd /path/to/packio && php vendor/bin/laminas update:check
+```
+
+Exit codes: `0` when the check succeeded or is turned off, `1` when GitHub did not answer with a valid release (the message holds the HTTP status or a short reason).
 
 ### `user:make-admin`
 

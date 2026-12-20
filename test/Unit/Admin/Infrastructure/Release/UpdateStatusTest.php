@@ -42,6 +42,34 @@ final class UpdateStatusTest extends TestCase
     }
 
     #[Test]
+    public function disabledWinsOverEmptyTag(): void
+    {
+        self::assertSame(
+            [
+                'status'     => 'disabled',
+                'installed'  => '0.0.1-dev.4',
+                'latest'     => null,
+                'checked_at' => null,
+            ],
+            $this->read('0.0.1-dev.4', '', $this->stored('0.11.0'), false),
+        );
+    }
+
+    #[Test]
+    public function emptyTagWithoutResultIsUnknownWithoutLatest(): void
+    {
+        self::assertSame(
+            [
+                'status'     => 'unknown',
+                'installed'  => '0.0.1-dev.4',
+                'latest'     => null,
+                'checked_at' => null,
+            ],
+            $this->read('0.0.1-dev.4', '', null),
+        );
+    }
+
+    #[Test]
     public function buildWithoutTagIsUnknown(): void
     {
         self::assertSame(
@@ -185,7 +213,7 @@ final class UpdateStatusTest extends TestCase
 
             public function booleanValue(string $key, bool $fallback): bool
             {
-                return $this->enabled;
+                return ProjectSettingsApiFacadeInterface::UPDATE_CHECK === $key ? $this->enabled : $fallback;
             }
 
             public function overrideValue(string $key): string

@@ -6,6 +6,7 @@ namespace Packio\Admin\Infrastructure\Handler;
 
 use Common\Branding\BrandingConfig;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
+use Packio\Admin\Infrastructure\Release\UpdateStatus;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -22,6 +23,7 @@ final readonly class AdminSettingsHandler implements RequestHandlerInterface
     public function __construct(
         private ProjectSettingsApiFacadeInterface $projectSettingsApiFacade,
         private BrandingConfig $brandingConfig,
+        private UpdateStatus $updateStatus,
         /** @var array<string, mixed> $appConfig */
         private array $appConfig,
     ) {}
@@ -31,8 +33,9 @@ final readonly class AdminSettingsHandler implements RequestHandlerInterface
         $inertia = $request->getAttribute(InertiaMiddleware::INERTIA_ATTRIBUTE);
 
         return $inertia->render('Admin/Settings', [
-            'settings' => $this->projectSettingsApiFacade->settingsPayload(),
-            'system'   => [
+            'app_update' => $this->updateStatus->toArray(),
+            'settings'   => $this->projectSettingsApiFacade->settingsPayload(),
+            'system'     => [
                 'branding'                 => $this->brandingConfig->toArray(),
                 'app_debug'                => (bool) ($this->appConfig['debug'] ?? false),
                 'app_timezone'             => (string) ($this->appConfig['timezone'] ?? 'UTC'),

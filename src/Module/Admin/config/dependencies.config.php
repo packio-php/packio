@@ -276,6 +276,7 @@ return [
         AdminSettingsHandler::class                   => [
             ProjectSettingsApiFacadeInterface::class,
             BrandingConfig::class,
+            UpdateStatus::class,
             'config.packio',
         ],
         AdminSettingsUpdateHandler::class             => [

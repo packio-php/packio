@@ -9,6 +9,7 @@ use Common\Infrastructure\HttpClient\OutboundUrlPolicy;
 use Common\Infrastructure\HttpClient\SafeHttpHandler;
 use Common\Infrastructure\HttpClient\UpstreamHttpClient;
 use Common\Infrastructure\Resource\ResourceLimits;
+use Common\Provider\SourceProviderMetadataCatalog;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
@@ -17,9 +18,12 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
+use Packio\Admin\Application\Settings\RuntimeSettingCatalog;
+use Packio\Admin\Application\Settings\RuntimeSettingsService;
 use Packio\Admin\Domain\Entity\ProjectSetting;
 use Packio\Admin\Domain\Repository\ProjectSettingRepositoryInterface;
 use Packio\Admin\Infrastructure\Cli\UpdateCheckCommand;
+use Packio\Admin\Infrastructure\Facade\ProjectSettingsApiFacade;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -95,6 +99,22 @@ final class UpdateCheckCommandTest extends TestCase
         self::assertSame(0, $tester->execute([]));
         self::assertSame("Update check is disabled.\n", $tester->getDisplay());
         self::assertSame([], $this->history);
+    }
+
+    #[Test]
+    public function storedOnWinsOverDisabledEnvironment(): void
+    {
+        $repository = $this->repository();
+        $repository->save(ProjectSetting::put(ProjectSettingsApiFacadeInterface::UPDATE_CHECK, 'on'));
+        $facade = new ProjectSettingsApiFacade(
+            new RuntimeSettingsService($repository, new RuntimeSettingCatalog(new SourceProviderMetadataCatalog())),
+            [],
+        );
+        $tester = $this->tester($repository, [$this->release('v0.11.0')], configEnabled: false, settingsFacade: $facade);
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertCount(1, $this->history);
+        self::assertStringContainsString('latest=0.11.0', $tester->getDisplay());
     }
 
     #[Test]
@@ -226,6 +246,7 @@ final class UpdateCheckCommandTest extends TestCase
         ?bool $settingOverride = null,
         bool $configEnabled = true,
         ?UpstreamHttpClient $upstreamClient = null,
+        ?ProjectSettingsApiFacadeInterface $settingsFacade = null,
     ): CommandTester {
         $handlerStack = HandlerStack::create(new MockHandler($responses));
         $handlerStack->push(Middleware::mapRequest(function(RequestInterface $request): RequestInterface {
@@ -237,7 +258,7 @@ final class UpdateCheckCommandTest extends TestCase
             'handler' => $handlerStack,
         ]));
 
-        $settings = new readonly class($settingOverride) implements ProjectSettingsApiFacadeInterface {
+        $settings = $settingsFacade ?? new readonly class($settingOverride) implements ProjectSettingsApiFacadeInterface {
             public function __construct(private ?bool $override) {}
 
             public function registrationOpen(): bool

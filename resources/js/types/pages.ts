@@ -313,6 +313,7 @@ export interface AdminSystemPayload {
 }
 
 export interface AdminSettingsPageProps extends AppPageProps {
+  app_update?: AppUpdate;
   settings?: AdminSettingsPayload;
   system?: AdminSystemPayload;
 }

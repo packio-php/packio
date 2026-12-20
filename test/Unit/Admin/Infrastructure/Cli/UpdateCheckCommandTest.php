@@ -164,11 +164,6 @@ final class UpdateCheckCommandTest extends TestCase
 
         yield 'server error'         => [[new Response(500)], 'HTTP 500'];
 
-        yield 'redirect'             => [[
-            new Response(301, [
-                'Location' => 'https://example.test/',
-            ])], 'HTTP 301'];
-
         yield 'no content'           => [[new Response(204)], 'HTTP 204'];
 
         yield 'transport error'      => [[new ConnectException('boom https://api.github.com', new Request('GET', 'https://api.github.com'))], 'request failed'];

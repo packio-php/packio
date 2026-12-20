@@ -7,7 +7,6 @@ namespace Packio\Admin\Infrastructure\Cli;
 use const DATE_ATOM;
 
 use Cake\Chronos\Chronos;
-use Common\Infrastructure\HttpClient\Exception\UpstreamHttpException;
 use Common\Infrastructure\HttpClient\UpstreamHttpClient;
 use InvalidArgumentException;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
@@ -53,7 +52,7 @@ final class UpdateCheckCommand extends Command
                 'User-Agent' => 'Packio',
             ]);
             // The safe handler throws InvalidArgumentException (blocked or unresolvable host) and RuntimeException (redirect limit) outside Guzzle's hierarchy.
-        } catch (InvalidArgumentException|RuntimeException|UpstreamHttpException) {
+        } catch (InvalidArgumentException|RuntimeException) {
             return $this->fail($output, 'request failed');
         }
 

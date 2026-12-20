@@ -7,6 +7,8 @@ environment variables, clearing config cache, or restarting services.
 Environment/config values remain the fallback source. Runtime settings only take
 over when an admin explicitly forces a setting on or off.
 
+The `project_settings` table also holds the row `system.update_check.latest`, the result of the last update check. It is not a setting.
+
 ## Override values
 
 Runtime boolean settings use three stored values:

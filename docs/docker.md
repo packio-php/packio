@@ -316,7 +316,7 @@ In the development Compose, the `workers` container runs RoadRunner with `config
 | `WORKER_TIMEOUT` | `30` seconds | Job queue polling timeout |
 | `WORKER_MEMORY_LIMIT` | `512M` | Restart threshold for peak job-worker memory |
 | `WORKER_MAX_JOBS` | `100` | Jobs before a job worker exits; `0` is unlimited |
-| `MAINTENANCE_INTERVAL_SECONDS` | `3600` seconds | Interval of the `maintenance` loop: old job/log cleanup, audit log and sign-in history pruning, and the update check |
+| `MAINTENANCE_INTERVAL_SECONDS` | `3600` seconds | Interval of the `maintenance` loop: old job/log cleanup, audit log and sign-in history pruning, and the update check; anything but a positive integer falls back to 3600 |
 | `WORKER_CLEANUP_INTERVAL_SECONDS` | unset | Deprecated, use `MAINTENANCE_INTERVAL_SECONDS`; the process logs a warning when it is set |
 | `UPDATE_CHECK_ENABLED` | `true` | Hourly request for the latest release to `api.github.com`; see [ENV.md](../ENV.md#update-check) |
 | `WORKER_CLEANUP_RETENTION_DAYS` | `30` days | Retention for jobs and job logs |

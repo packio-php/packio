@@ -13,6 +13,12 @@ fi
 
 INTERVAL="${MAINTENANCE_INTERVAL_SECONDS:-${WORKER_CLEANUP_INTERVAL_SECONDS:-}}"
 INTERVAL="${INTERVAL:-3600}"
+case "$INTERVAL" in
+  ''|*[!0-9]*|0*)
+    echo "Maintenance interval must be a positive integer of seconds; using 3600." >&2
+    INTERVAL=3600
+    ;;
+esac
 RETENTION_DAYS="${WORKER_CLEANUP_RETENTION_DAYS:-30}"
 
 while true; do

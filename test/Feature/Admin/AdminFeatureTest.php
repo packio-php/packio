@@ -204,12 +204,18 @@ final class AdminFeatureTest extends FeatureTestCase
     #[Test]
     public function itKeepsUpdateStatusOffOrdinaryPages(): void
     {
+        /** @var ProjectSettingRepositoryInterface $settings */
+        $settings = $this->getService(ProjectSettingRepositoryInterface::class);
+        $settings->save(ProjectSetting::put(
+            UpdateCheckCommand::STORAGE_KEY,
+            '{"version":"0.11.0","checked_at":"2026-12-20T10:00:00+00:00"}',
+        ));
         $this->logIn($this->createUser('update-member')->email);
 
         $props = $this->get('/profile', [
             'Accept'    => 'application/json',
             'X-Inertia' => 'true',
-        ])->assertStatus(200)->json()['props'] ?? [];
+        ])->assertStatus(200)->json()['props'];
 
         self::assertArrayNotHasKey('app_update', $props);
     }

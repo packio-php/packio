@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
 ### Added
 
 - The admin Dashboard shows an alert when a newer Packio release is out, and the Settings page has a Version card with the installed and latest versions. Packio asks the GitHub API for the latest release once an hour. GitHub sees the server IP address and the User-Agent `Packio`, nothing else. Turn it off with `UPDATE_CHECK_ENABLED=false` or the `system.update_check` runtime setting; see [ENV.md](ENV.md#update-check).

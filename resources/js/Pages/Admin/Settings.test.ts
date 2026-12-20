@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetInertiaMocks, router } from "@/test/inertia";
+import { formatDate } from "@/lib/date";
 import AdminSettings from "./Settings.svelte";
 
 vi.mock("@/Layouts/AdminShell.svelte", async () => ({
@@ -154,6 +155,9 @@ describe("Admin settings page", () => {
       expect(within(card).getByText("Installed")).toBeInTheDocument();
       expect(within(card).getByText("0.10.3")).toBeInTheDocument();
       expect(within(card).getByText(label)).toBeInTheDocument();
+      expect(
+        within(card).getByText(formatDate(base.checked_at)),
+      ).toBeInTheDocument();
     });
 
     it("links the latest release in a new tab", () => {
@@ -182,7 +186,10 @@ describe("Admin settings page", () => {
         },
       });
 
-      expect(screen.queryByRole("link", { name: "0.11.0" })).toBeNull();
+      const card = screen
+        .getByRole("heading", { name: "Version" })
+        .closest("div")!.parentElement!;
+      expect(within(card).queryAllByRole("link")).toHaveLength(0);
       expect(screen.getAllByText("—")).toHaveLength(2);
     });
 

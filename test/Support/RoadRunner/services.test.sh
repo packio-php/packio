@@ -100,7 +100,8 @@ echo "PASS: seven queue processes and one of each maintenance service are health
 
 wait_until 60 "the failed update check" update_check_failed
 maintenance_before=$(rpc service.Statuses maintenance)
-sleep 4 # longer than restart_sec (2) in config/roadrunner/services.yaml
+[ -n "$maintenance_before" ] || fail "the maintenance process is not running"
+sleep 6 # longer than restart_sec (2) in config/roadrunner/services.yaml
 [ "$(rpc service.Statuses maintenance)" = "$maintenance_before" ] || fail "the maintenance process restarted after a failed update check"
 echo "PASS: a failed update check does not restart the maintenance process."
 
@@ -123,9 +124,9 @@ stop_gracefully "shutdown required a forced kill"
 docker rm "$worker" > /dev/null
 start_worker -e PACKIO_WORKER_NUM=3
 wait_until 60 "three queue consumers" has_three_workers
+echo "PASS: changing PACKIO_WORKER_NUM starts three queue consumers."
 ! docker logs "$worker" 2>&1 | grep -q "is deprecated" || fail "a deprecation warning appeared without the old interval variable"
 echo "PASS: no deprecation warning without the old interval variable."
-echo "PASS: changing PACKIO_WORKER_NUM starts three queue consumers."
 stop_gracefully "the full service set did not stop gracefully"
 
 if output=$(docker run --rm --pull=never --network none -e PACKIO_WORKER_NUM=0 "$image" 2>&1); then

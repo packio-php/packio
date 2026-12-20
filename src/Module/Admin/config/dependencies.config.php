@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Common\Branding\BrandingConfig;
+use Common\Infrastructure\HttpClient\UpstreamHttpClient;
 use Common\Provider\SourceProviderMetadataCatalog;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
@@ -10,6 +11,7 @@ use Packio\Admin\Api\RuntimeSettingKeysApiFacadeInterface;
 use Packio\Admin\Application\Settings\RuntimeSettingCatalog;
 use Packio\Admin\Application\Settings\RuntimeSettingsService;
 use Packio\Admin\Domain\Repository\ProjectSettingRepositoryInterface;
+use Packio\Admin\Infrastructure\Cli\UpdateCheckCommand;
 use Packio\Admin\Infrastructure\Facade\ProjectSettingsApiFacade;
 use Packio\Admin\Infrastructure\Facade\RuntimeSettingKeysApiFacade;
 use Packio\Admin\Infrastructure\Handler\AdminDashboardHandler;
@@ -79,6 +81,7 @@ return [
             RuntimeSettingsService::class                 => ConfigAbstractFactory::class,
             ProjectSettingsApiFacade::class               => ConfigAbstractFactory::class,
             RuntimeSettingKeysApiFacade::class            => ConfigAbstractFactory::class,
+            UpdateCheckCommand::class                     => ConfigAbstractFactory::class,
             UserModerationService::class                  => ConfigAbstractFactory::class,
             SourceDeletionRecoveryService::class          => ConfigAbstractFactory::class,
             AdminDashboardHandler::class                  => ConfigAbstractFactory::class,
@@ -127,6 +130,12 @@ return [
         ProjectSettingsApiFacade::class               => [
             RuntimeSettingsService::class,
             'config',
+        ],
+        UpdateCheckCommand::class                     => [
+            UpstreamHttpClient::class,
+            ProjectSettingRepositoryInterface::class,
+            ProjectSettingsApiFacadeInterface::class,
+            'config.update_check.enabled',
         ],
         UserModerationService::class                  => [
             IdentityApiFacadeInterface::class,

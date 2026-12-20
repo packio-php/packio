@@ -10,6 +10,7 @@ interface ProjectSettingsApiFacadeInterface
     public const string API_DOCS_PUBLIC     = 'api.docs.public';
     public const string HTTP_CORS_ENABLED   = 'http.cors.enabled';
     public const string SIGN_IN_GEOLOCATION = 'identity.sign_in_geolocation';
+    public const string UPDATE_CHECK        = 'system.update_check';
 
     public function registrationOpen(): bool;
 

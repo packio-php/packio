@@ -156,6 +156,10 @@ return [
         'registration_open' => \env('IDENTITY_REGISTRATION_OPEN', true, EnvType::Bool),
     ],
 
+    'update_check'    => [
+        'enabled' => \env('UPDATE_CHECK_ENABLED', true, EnvType::Bool),
+    ],
+
     'ip_geo'          => [
         'enabled'  => \env('IP_GEO_ENABLED', false, EnvType::Bool),
         'api_key'  => \env('IP_GEO_API_KEY', '', EnvType::String),

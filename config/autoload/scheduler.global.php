@@ -16,7 +16,11 @@ $seconds = static function(string $name, ?int $default) {
 };
 
 // Retention values reach the commands as given: replacing a bad one could delete more than the operator wanted.
-$text = static fn (string $name, string $default): string => \env($name, '', EnvType::String) ?: $default;
+$text = static function(string $name, string $default): string {
+    $value = \env($name, '', EnvType::String);
+
+    return '' === $value ? $default : $value;
+};
 
 $maintenance = [
     'every' => $seconds('MAINTENANCE_INTERVAL_SECONDS', 3600),
@@ -33,7 +37,8 @@ foreach ([
 ] as $name => $option) {
     $value = \env($name, '', EnvType::String);
     if ('' !== $value) {
-        \array_push($refreshArguments, $option, $value);
+        // One argument: an optional-value option would read a separate value starting with "-" as another option.
+        $refreshArguments[] = $option . '=' . $value;
     }
 }
 

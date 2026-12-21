@@ -128,7 +128,7 @@ final class SchedulerConfigurationTest extends TestCase
         putenv('SOURCE_OAUTH_REFRESH_MINIMUM_INTERVAL=5 minutes');
 
         self::assertSame(
-            ['--limit', '7', '--provider', 'github', '--organization', 'acme', '--refresh-before', '1 hour', '--minimum-refresh-interval', '5 minutes'],
+            ['--limit', '7', '--provider=github', '--organization=acme', '--refresh-before=1 hour', '--minimum-refresh-interval=5 minutes'],
             $this->load()['tasks']['source:oauth:refresh-maintenance']['arguments'],
         );
 
@@ -136,7 +136,7 @@ final class SchedulerConfigurationTest extends TestCase
         putenv('SOURCE_OAUTH_REFRESH_IDLE_BEFORE=2 days');
 
         self::assertSame(
-            ['--limit', '7', '--provider', 'github', '--provider-instance', 'gitea.example', '--organization', 'acme', '--refresh-before', '1 hour', '--idle-before', '2 days', '--minimum-refresh-interval', '5 minutes'],
+            ['--limit', '7', '--provider=github', '--provider-instance=gitea.example', '--organization=acme', '--refresh-before=1 hour', '--idle-before=2 days', '--minimum-refresh-interval=5 minutes'],
             $this->load()['tasks']['source:oauth:refresh-maintenance']['arguments'],
         );
     }
@@ -157,6 +157,30 @@ final class SchedulerConfigurationTest extends TestCase
 
         self::assertSame(['--days', '30'], $tasks['worker:cleanup']['arguments']);
         self::assertSame(['--older-than-days', '30'], $tasks['webhook:events:prune']['arguments']);
+    }
+
+    #[Test]
+    public function zeroValuesReachArgumentsUnchanged(): void
+    {
+        putenv('WORKER_CLEANUP_RETENTION_DAYS=0');
+        putenv('WEBHOOK_EVENTS_RETENTION_DAYS=0');
+        putenv('SOURCE_OAUTH_REFRESH_LIMIT=0');
+        $tasks = $this->load()['tasks'];
+
+        self::assertSame(['--days', '0'], $tasks['worker:cleanup']['arguments']);
+        self::assertSame(['--older-than-days', '0'], $tasks['webhook:events:prune']['arguments']);
+        self::assertSame(['--limit', '0'], $tasks['source:oauth:refresh-maintenance']['arguments']);
+    }
+
+    #[Test]
+    public function dashPrefixedFilterValueStaysWithItsOption(): void
+    {
+        putenv('SOURCE_OAUTH_REFRESH_IDLE_BEFORE=-30 days');
+
+        self::assertSame(
+            ['--limit', '100', '--idle-before=-30 days'],
+            $this->load()['tasks']['source:oauth:refresh-maintenance']['arguments'],
+        );
     }
 
     #[Test]

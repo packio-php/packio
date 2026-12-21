@@ -33,50 +33,46 @@ HTTP runtime selection, the mutually exclusive Compose command matrix, RoadRunne
 | `sign-in-history:prune`            | Deletes sign-in history older than `SIGN_IN_HISTORY_RETENTION_DAYS` (default 90). It takes no options.                                                                                                                                                     | `php vendor/bin/laminas sign-in-history:prune`                                              |
 | `release:orphans:cleanup`          | Schedules archive cleanup for and deletes releases whose package no longer exists. `--dry-run` only counts them.                                                                                                                                           | `php vendor/bin/laminas release:orphans:cleanup --dry-run`                                  |
 | `update:check`                     | Asks GitHub for the latest Packio release and stores its version for the admin Dashboard and Settings. Exits 1 if the request fails. See [ENV.md](../ENV.md#update-check). | `php vendor/bin/laminas update:check`                                                       |
+| `schedule:list`                    | Lists the scheduled tasks, their schedule and arguments. Starts nothing.                                                                                                                                                                                   | `php vendor/bin/laminas schedule:list`                                                      |
+| `schedule:run`                     | Runs the tasks that are due and waits for them. Exits 1 if a task failed. Call it from cron.                                                                                                                                                               | `php vendor/bin/laminas schedule:run`                                                       |
+| `schedule:work`                    | Runs until stopped and starts tasks when they are due. Docker uses it for the `scheduler` process.                                                                                                                                                         | `php vendor/bin/laminas schedule:work`                                                      |
 | `worker:run`                       | Starts a background job worker.                                                                                                                                                                                                                            | `php vendor/bin/laminas worker:run`                                                         |
 | `worker:cleanup`                   | Deletes old jobs and job logs.                                                                                                                                                                                                                             | `php vendor/bin/laminas worker:cleanup --days=30`                                           |
 | `object-mapper:warmup`             | Warms the generated object mapper cache. Required in deploys before HTTP/worker restart; see [ENV.md](../ENV.md).                                                                                                                                         | `APP_PRODUCTION=true OBJECT_MAPPER_GENERATE_ON_DEMAND=0 php vendor/bin/laminas object-mapper:warmup` |
 | `rate-limit:cleanup`               | Cleans expired limiter files with a stable lock and resumable bounded scan.                                                                                                                                                                                | `php vendor/bin/laminas rate-limit:cleanup --retention-seconds 3600 --limit 1000 --dry-run` |
 
-### `webhook:events:prune` cron
+### Scheduled tasks
 
-Run it daily, for example from cron:
+Docker runs the periodic commands in the `scheduler` process, see
+[scheduled tasks](docker.md#scheduled-tasks). Without Docker, one cron line runs all of them:
 
 ```cron
-17 3 * * * cd /path/to/packio && php vendor/bin/laminas webhook:events:prune --older-than-days=30
+* * * * * cd /path/to/packio && php vendor/bin/laminas schedule:run
 ```
 
-A delivery is recognized as a duplicate by its delivery id, and only while its event is still stored. Two cases are
-processed again: a provider resending an old delivery after its event was pruned, and the same payload arriving under
-a new delivery id. Both need a valid signature and only schedule one more synchronization of the source, which
-changes nothing when the repository has not changed.
+The first call only records the starting point, so an interval task first runs one interval later.
+The state is in `data/scheduler`; keep it between deployments and run cron as the application user.
+This line replaces separate cron lines for the individual commands. Each command still works on its own.
 
-### `audit:log:prune` cron
+### `webhook:events:prune`
+
+The schedule runs it daily. A delivery is recognized as a duplicate by its delivery id, and only while its event is
+still stored. Two cases are processed again: a provider resending an old delivery after its event was pruned, and the
+same payload arriving under a new delivery id. Both need a valid signature and only schedule one more synchronization
+of the source, which changes nothing when the repository has not changed.
+
+### `audit:log:prune`
 
 Audit log entries are kept for `AUDIT_LOG_RETENTION_DAYS` days (default 180). Nothing is archived: export the
-`audit_entries` table first if you need older entries. The `maintenance` process of the Docker `workers` service runs the command in its
-loop; without Docker, run it daily:
+`audit_entries` table first if you need older entries.
 
-```cron
-27 3 * * * cd /path/to/packio && php vendor/bin/laminas audit:log:prune
-```
+### `sign-in-history:prune`
 
-### `sign-in-history:prune` cron
+Sign-in history entries are kept for `SIGN_IN_HISTORY_RETENTION_DAYS` days (default 90).
 
-Sign-in history entries are kept for `SIGN_IN_HISTORY_RETENTION_DAYS` days (default 90). The `maintenance` process of the
-Docker `workers` service runs the command in its loop; without Docker, run it daily:
+### `update:check`
 
-```cron
-29 3 * * * cd /path/to/packio && php vendor/bin/laminas sign-in-history:prune
-```
-
-### `update:check` cron
-
-The command stores the latest release version that the admin Dashboard and Settings compare with the installed one. It does nothing when the update check is off (see [ENV.md](../ENV.md#update-check)). The `maintenance` process of the Docker `workers` service runs it every hour; without Docker, run it hourly:
-
-```cron
-7 * * * * cd /path/to/packio && php vendor/bin/laminas update:check
-```
+The command stores the latest release version that the admin Dashboard and Settings compare with the installed one. It does nothing when the update check is off (see [ENV.md](../ENV.md#update-check)).
 
 Exit codes: `0` when the check succeeded or is turned off, `1` when GitHub did not answer with a valid release (the message holds the HTTP status or a short reason).
 
@@ -330,11 +326,12 @@ php vendor/bin/laminas rate-limit:cleanup --retention-seconds 3600 --limit 1000 
 
 Output is `scanned=N deleted=N skipped=N`; dry-run `deleted` counts proposed
 deletions. Live runs resume using `.cleanup.cursor` and wrap at the end of sorted
-candidates. Invalid options return exit 2; storage errors return exit 1. No automatic
-cleanup schedule is installed. `3600` is an example, not a universal safe retention.
+candidates. Invalid options return exit 2; storage errors return exit 1. Docker
+runs it hourly and keeps files for 7 days, or for `RATE_LIMIT_RETENTION_SECONDS`
+when that is larger (see [scheduled tasks](docker.md#scheduled-tasks)). `3600` is
+an example, not a universal safe retention.
 
-Before a live run, follow the [lock-protocol migration and historical-window
-procedure](rate-limiting.md#storage-lifecycle-and-cleanup): stop all old writers,
-confirm retention, start all new writers, then dry-run. Do not lower retention
-without draining writers and waiting out the previous maximum. Unknown historical
-windows require an operator-chosen conservative waiting period before activation.
+Before a manual run with a shorter retention or a custom setup, read
+[storage lifecycle and cleanup](rate-limiting.md#storage-lifecycle-and-cleanup).
+Do not lower retention without draining writers and waiting out the previous
+maximum.

@@ -110,7 +110,8 @@ wait_until 60 "worker health" healthy
 echo "PASS: seven queue processes and one scheduler are healthy."
 
 wait_until 60 "the failed update check" update_check_failed
-docker logs "$worker" 2>&1 | grep -F 'failed with exit code {exit_code}' | grep -qE 'exit_code[\\"]+:1[,}]' \
+docker logs "$worker" 2>&1 | grep -F 'failed with exit code {exit_code}' | grep -E 'task[\\"]+:[\\"]+update:check[\\"]' \
+    | grep -qE 'exit_code[\\"]+:1[,}]' \
     || fail "the failed update check was logged without its exit code"
 wait_until 60 "a successful worker cleanup" cleanup_finished
 scheduler_before=$(rpc service.Statuses scheduler)
@@ -167,12 +168,12 @@ reset_cleanup_finished() {
 }
 
 docker volume create "$state" > /dev/null
-start_worker -e PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS=15 -v "$state:/app/data/scheduler"
-wait_until 40 "the first run of an interval task" reset_cleanup_finished
+start_worker -e PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS=30 -v "$state:/app/data/scheduler"
+wait_until 60 "the first run of an interval task" reset_cleanup_finished
 docker rm -f "$worker" > /dev/null
-sleep 32 # two missed runs
-start_worker -e PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS=15 -v "$state:/app/data/scheduler"
-wait_until 9 "the missed run right after the start" reset_cleanup_started
+sleep 62 # two missed runs; the next regular one is far from the check below
+start_worker -e PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS=30 -v "$state:/app/data/scheduler"
+wait_until 20 "the missed run right after the start" reset_cleanup_started
 sleep 2
 [ "$(reset_cleanups)" -eq 1 ] || fail "the missed runs were not caught up exactly once"
 echo "PASS: missed runs are caught up once after a restart."

@@ -365,6 +365,11 @@ docker compose exec workers php vendor/bin/laminas schedule:list
 An interval that is not a positive integer falls back to its default. Retention
 values are passed to the commands as given.
 
+Leave `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` empty (daily at 03:47 UTC) unless
+you need a shorter interval: without the `scheduler-state` volume an interval
+restarts on every recreated container, so a refresh may never run if you deploy
+more often than that.
+
 `rate-limit:cleanup` removes limiter files older than 7 days, or than
 `RATE_LIMIT_RETENTION_SECONDS` when that is larger. If a configured limiter window
 is longer than that, the command deletes nothing and fails; set

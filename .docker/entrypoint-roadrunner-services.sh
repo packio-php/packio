@@ -16,4 +16,5 @@ mkdir -p data/cache/proxies data/rate-limits
 php bin/generate-release-metadata.php
 /usr/local/bin/warmup-object-mapper.sh
 
-exec /usr/bin/rr serve -c /app/config/roadrunner/services.yaml
+# Without -w, RoadRunner runs services in the config directory.
+exec /usr/bin/rr serve -w /app -c /app/config/roadrunner/services.yaml

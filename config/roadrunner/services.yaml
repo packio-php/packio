@@ -15,29 +15,8 @@ service:
     restart_sec: 2
     timeout_stop_sec: 90
     service_name_in_log: true
-  maintenance:
-    command: "/usr/local/bin/entrypoint-maintenance.sh"
-    process_num: 1
-    remain_after_exit: true
-    restart_sec: 2
-    timeout_stop_sec: 90
-    service_name_in_log: true
-  email-verification-cleanup:
-    command: "/usr/local/bin/entrypoint-email-verification-cleanup.sh"
-    process_num: 1
-    remain_after_exit: true
-    restart_sec: 2
-    timeout_stop_sec: 90
-    service_name_in_log: true
-  password-reset-cleanup:
-    command: "/usr/local/bin/entrypoint-password-reset-cleanup.sh"
-    process_num: 1
-    remain_after_exit: true
-    restart_sec: 2
-    timeout_stop_sec: 90
-    service_name_in_log: true
-  source-oauth-refresh:
-    command: "/usr/local/bin/entrypoint-source-oauth-refresh.sh"
+  scheduler:
+    command: "php vendor/bin/laminas schedule:work"
     process_num: 1
     remain_after_exit: true
     restart_sec: 2

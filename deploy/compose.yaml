@@ -86,7 +86,9 @@ services:
       app:
         condition: service_healthy
     volumes:
+      - rate-limits:/app/data/rate-limits
       - package-archives:/app/data/package-archives
+      - scheduler-state:/app/data/scheduler
     healthcheck:
       test: ["CMD", "php", "/app/bin/healthcheck-roadrunner-services.php"]
       interval: 15s
@@ -99,3 +101,4 @@ volumes:
   sessions:
   rate-limits:
   package-archives:
+  scheduler-state:

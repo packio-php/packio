@@ -16,6 +16,7 @@ $cacheConfig = [
 ];
 
 $aggregator = new ConfigAggregator([
+    Sirix\Mezzio\Scheduler\ConfigProvider::class,
     Sirix\Mezzio\RoadRunner\ConfigProvider::class,
     Sirix\InertiaPsr15MezzioFlash\ConfigProvider::class,
     Mezzio\Flash\ConfigProvider::class,

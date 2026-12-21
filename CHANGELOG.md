@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Twig is updated to 3.32.1, which fixes four advisories: two sandbox bypasses (CVE-2026-156287, CVE-2026-156288) and two autoescaping issues in embeds and macros (CVE-2026-156285, CVE-2026-156286). Packio does not use the Twig sandbox, and its templates use neither embeds nor macros.
+
 ## [0.11.0] - 2026-12-20
 
 ### Added

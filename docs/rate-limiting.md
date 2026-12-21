@@ -233,24 +233,23 @@ attempt / reporting an exceeded limit. Configure retention to cover custom calle
 as well. Changing retention does not rewrite or attach expiry metadata to existing
 files; their historical window cannot be inferred from timestamp arrays.
 
-### Migrate the lock protocol before enabling maintenance
+### Scheduled cleanup
 
-1. Stop mutating traffic and **all old writers**, including old HTTP workers,
-   worker processes, cron/maintenance commands and overlapping deployments. Old
-   processes use a different lock protocol and must never overlap cleanup.
-2. Confirm the maximum historical window used by every writer, including prior
-   ENV/local/inline overrides and direct limiter callers. Set retention to at least
-   both that maximum and the current effective maximum. Keep a record of that
-   operator decision. If the historical maximum is unknown, **do not activate
-   cleanup** until a conservative window chosen by the operator has elapsed with
-   all old writers stopped. An unknown historical TTL is not a verified cleanup precondition.
-3. Start **all new writers** with consistent retention and the stable lock
-   protocol before running cleanup. Use a private directory accessible only by
-   the application/maintenance user; do not replace it, the stable lock or cursor
-   while processes are running. Clear application config cache using the normal
-   deployment procedure when changing ENV/local configuration.
-4. First run a dry run with the confirmed retention, then run live maintenance
-   explicitly. No schedule or automatic activation is installed by this change.
+Docker installations run the cleanup automatically, every hour by default, and
+keep files for 7 days or for `RATE_LIMIT_RETENTION_SECONDS` when that is larger
+(see [scheduled tasks](docker.md#scheduled-tasks)). Installations that run
+[`schedule:run` from cron](commands.md#scheduled-tasks) get the same.
+
+For custom setups:
+
+- Every public version of Packio already uses the stable lock. Keep all writers
+  and the cleanup on one storage directory, with consistent retention.
+- Set retention to cover the largest window used by every writer, including prior
+  ENV/local/inline overrides and direct limiter callers.
+- Use a private directory accessible only by the application/maintenance user; do
+  not replace it, the stable lock or cursor while processes are running.
+- Clear application config cache using the normal deployment procedure when
+  changing ENV/local configuration.
 
 Do not lower retention while timestamps from a larger historical window can
 still be active. Drain/stop all writers and wait out the previous maximum before

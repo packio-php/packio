@@ -158,6 +158,8 @@ Replace the address with the one you registered. Sign in, create an organization
    docker compose up -d
    ```
 
+When updating from 0.11.0 or earlier, use the new `deploy/compose.yaml`: it adds the `scheduler-state` volume and mounts `rate-limits` in `workers`. To keep webhook delivery events for more than 30 days, set `WEBHOOK_EVENTS_RETENTION_DAYS` in `.env` before updating.
+
 The admin Dashboard shows an alert when a newer release is out, and the Settings page shows the installed and latest versions. For this, Packio asks the GitHub API once an hour; to turn it off, see [Update check](../ENV.md#update-check).
 
 The app applies database migrations on start. Read [Upgrade and rollback](operations/upgrade.md) before updating a server that matters.

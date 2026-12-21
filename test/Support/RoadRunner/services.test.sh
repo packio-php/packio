@@ -10,12 +10,14 @@ echo "Resolved worker image: $image"
 network=packio-service-check-$$-$(date +%s)
 db=$network-db
 worker=$network-worker
+state=$network-state
 env="-e APP_PRODUCTION=true -e APP_DEBUG=false -e DEFAULT_DB_CONNECTION=postgres -e DATABASE_HOST=$db
     -e DATABASE_PORT=5432 -e DATABASE_NAME=packio -e DATABASE_USER=packio -e DATABASE_PASS=smoke-only
     -e APP_SECRET_ENCRYPTION_KEY=smoke-test-only-key -e LOG_CHANNEL=stderr -e WORKER_TIMEOUT=1"
 
 cleanup() {
     docker rm -f "$worker" "$db" > /dev/null 2>&1 || true
+    docker volume rm "$state" > /dev/null 2>&1 || true
     docker network rm "$network" > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -89,25 +91,48 @@ wait_until 30 PostgreSQL postgres_ready
 docker run --rm --pull=never --network "$network" $env --entrypoint php "$image" \
     vendor/bin/laminas cycle:migration:run -n > /dev/null
 
-update_check_failed() {
-    docker logs "$worker" 2>&1 | grep -q "Update check failed"
+# task_logged TASK MESSAGE: the worker log has this scheduler message for this task.
+task_logged() {
+    docker logs "$worker" 2>&1 | grep -F "$2" | grep -qE "task[\\\"]+:[\\\"]+$1[\\\"]"
 }
 
-# The network is internal, so update:check fails by design. A failed check must not restart the loop.
-start_worker -e PACKIO_WORKER_NUM=7 -e WORKER_CLEANUP_INTERVAL_SECONDS=3600
+update_check_failed() {
+    task_logged update:check 'Scheduled task {task} failed with exit code {exit_code} after {duration}s'
+}
+
+cleanup_finished() {
+    task_logged worker:cleanup 'Scheduled task {task} finished in {duration}s'
+}
+
+# The network is internal, so update:check fails by design. A failed task must not restart the scheduler.
+start_worker -e PACKIO_WORKER_NUM=7 -e MAINTENANCE_INTERVAL_SECONDS=5
 wait_until 60 "worker health" healthy
-echo "PASS: seven queue processes and one of each maintenance service are healthy."
+echo "PASS: seven queue processes and one scheduler are healthy."
 
 wait_until 60 "the failed update check" update_check_failed
-maintenance_before=$(rpc service.Statuses maintenance)
-[ -n "$maintenance_before" ] || fail "the maintenance process is not running"
+docker logs "$worker" 2>&1 | grep -F 'failed with exit code {exit_code}' | grep -E 'task[\\"]+:[\\"]+update:check[\\"]' \
+    | grep -qE 'exit_code[\\"]+:1[,}]' \
+    || fail "the failed update check was logged without its exit code"
+wait_until 60 "a successful worker cleanup" cleanup_finished
+scheduler_before=$(rpc service.Statuses scheduler)
+[ -n "$scheduler_before" ] || fail "the scheduler process is not running"
 sleep 6 # longer than restart_sec (2) in config/roadrunner/services.yaml
-[ "$(rpc service.Statuses maintenance)" = "$maintenance_before" ] || fail "the maintenance process restarted after a failed update check"
-echo "PASS: a failed update check does not restart the maintenance process."
+[ "$(rpc service.Statuses scheduler)" = "$scheduler_before" ] || fail "the scheduler restarted after a failed task"
+echo "PASS: a failed task is logged and does not restart the scheduler."
 
-docker logs "$worker" 2>&1 | grep -qF "WORKER_CLEANUP_INTERVAL_SECONDS is deprecated, use MAINTENANCE_INTERVAL_SECONDS instead." \
-    || fail "the old interval variable was not reported as deprecated"
-echo "PASS: the old interval variable is reported as deprecated."
+schedule=$(docker exec "$worker" php vendor/bin/laminas schedule:list)
+for command in worker:cleanup audit:log:prune sign-in-history:prune update:check rate-limit:cleanup \
+    email-verification:cleanup password-reset:cleanup source:oauth:refresh-maintenance webhook:events:prune; do
+    case "$schedule" in
+        *"$command"*) ;;
+        *) fail "schedule:list does not show $command: $schedule" ;;
+    esac
+done
+case "$schedule" in
+    *"every 5 s"*) ;;
+    *) fail "schedule:list does not show the configured interval: $schedule" ;;
+esac
+echo "PASS: schedule:list shows all nine tasks and the configured interval."
 
 for signal in TERM KILL; do
     before=$(pids)
@@ -116,18 +141,42 @@ for signal in TERM KILL; do
     echo "PASS: worker replaced after $signal"
 done
 
-rpc service.Terminate maintenance > /dev/null
-! healthy || fail "the healthcheck accepted a missing maintenance service"
-echo "PASS: healthcheck detects missing maintenance service."
+rpc service.Terminate scheduler > /dev/null
+! healthy || fail "the healthcheck accepted a missing scheduler service"
+echo "PASS: healthcheck detects missing scheduler service."
 
 stop_gracefully "shutdown required a forced kill"
 docker rm "$worker" > /dev/null
 start_worker -e PACKIO_WORKER_NUM=3
 wait_until 60 "three queue consumers" has_three_workers
 echo "PASS: changing PACKIO_WORKER_NUM starts three queue consumers."
-! docker logs "$worker" 2>&1 | grep -q "is deprecated" || fail "a deprecation warning appeared without the old interval variable"
-echo "PASS: no deprecation warning without the old interval variable."
 stop_gracefully "the full service set did not stop gracefully"
+docker rm "$worker" > /dev/null
+
+# A missed run is caught up once after a restart, which needs the state on the volume to be writable and kept.
+# Without the state the first run would come a full interval after the start.
+reset_cleanups() {
+    docker logs "$worker" 2>&1 | grep -F 'Scheduled task {task} started' | grep -c 'password-reset:cleanup' || true
+}
+
+reset_cleanup_started() {
+    [ "$(reset_cleanups)" -gt 0 ]
+}
+
+reset_cleanup_finished() {
+    task_logged password-reset:cleanup 'Scheduled task {task} finished in {duration}s'
+}
+
+docker volume create "$state" > /dev/null
+start_worker -e PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS=30 -v "$state:/app/data/scheduler"
+wait_until 60 "the first run of an interval task" reset_cleanup_finished
+docker rm -f "$worker" > /dev/null
+sleep 62 # two missed runs; the next regular one is far from the check below
+start_worker -e PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS=30 -v "$state:/app/data/scheduler"
+wait_until 20 "the missed run right after the start" reset_cleanup_started
+sleep 2
+[ "$(reset_cleanups)" -eq 1 ] || fail "the missed runs were not caught up exactly once"
+echo "PASS: missed runs are caught up once after a restart."
 
 if output=$(docker run --rm --pull=never --network none -e PACKIO_WORKER_NUM=0 "$image" 2>&1); then
     fail "an invalid worker count was accepted"

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- On screens narrower than 1280px, the admin settings page shows the version, runtime summary and registry identity cards above the settings form.
 - One `scheduler` process replaces the `maintenance`, `email-verification-cleanup`, `password-reset-cleanup` and `source-oauth-refresh` processes. Update any monitoring that refers to them by name.
 - Periodic tasks no longer run right after the start: an interval task first runs one interval (an hour by default) after the first start of this version, or after the scheduler state is lost.
 - `deploy/compose.yaml` adds the `scheduler-state` volume and mounts `rate-limits` in `workers`. Use the new file when updating.

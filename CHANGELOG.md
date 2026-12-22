@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Admin settings are saved as soon as you change them, and a toast shows the result. The `Save settings` button is gone.
 - On screens narrower than 1280px, the admin settings page shows the version, runtime summary and registry identity cards above the settings form.
 - One `scheduler` process replaces the `maintenance`, `email-verification-cleanup`, `password-reset-cleanup` and `source-oauth-refresh` processes. Update any monitoring that refers to them by name.
 - Periodic tasks no longer run right after the start: an interval task first runs one interval (an hour by default) after the first start of this version, or after the scheduler state is lost.

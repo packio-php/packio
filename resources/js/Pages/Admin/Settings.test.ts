@@ -1,7 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { VisitOptions } from "@inertiajs/core";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetInertiaMocks, router } from "@/test/inertia";
 import { formatDate } from "@/lib/date";
+import { toast } from "@/lib/toast";
+import type { RuntimeSettingOverride } from "@/types/pages";
 import AdminSettings from "./Settings.svelte";
 
 vi.mock("@/Layouts/AdminShell.svelte", async () => ({
@@ -13,7 +17,7 @@ describe("Admin settings page", () => {
     resetInertiaMocks();
   });
 
-  it("renders and submits API documentation public override", async () => {
+  it("renders and saves API documentation public override", async () => {
     render(AdminSettings, {
       props: {
         settings: {
@@ -52,9 +56,6 @@ describe("Admin settings page", () => {
         name: "Off",
       }),
     );
-    await fireEvent.submit(
-      screen.getByRole("button", { name: "Save settings" }),
-    );
 
     expect(router.post).toHaveBeenCalledWith(
       "/admin/settings",
@@ -63,13 +64,11 @@ describe("Admin settings page", () => {
           "api.docs.public": "off",
         },
       },
-      {
-        preserveScroll: true,
-      },
+      expect.objectContaining({ preserveScroll: true }),
     );
   });
 
-  it("renders and submits HTTP CORS override", async () => {
+  it("renders and saves HTTP CORS override", async () => {
     render(AdminSettings, {
       props: {
         settings: {
@@ -106,9 +105,6 @@ describe("Admin settings page", () => {
         name: "Off",
       }),
     );
-    await fireEvent.submit(
-      screen.getByRole("button", { name: "Save settings" }),
-    );
 
     expect(router.post).toHaveBeenCalledWith(
       "/admin/settings",
@@ -117,10 +113,106 @@ describe("Admin settings page", () => {
           "http.cors.enabled": "off",
         },
       },
-      {
-        preserveScroll: true,
-      },
+      expect.objectContaining({ preserveScroll: true }),
     );
+  });
+
+  describe("saving", () => {
+    const definition = (key: string, label: string) => ({
+      allowed_values: ["inherit", "on", "off"] as RuntimeSettingOverride[],
+      config_path: key,
+      group: "http",
+      help_text: "",
+      key,
+      label,
+      provider_key: null,
+    });
+    const value = (key: string) => ({
+      effective: true,
+      fallback: true,
+      fallback_source: key,
+      override: "inherit" as const,
+    });
+    const option = (label: string, name: string) =>
+      within(screen.getByLabelText(`${label} override`)).getByRole("button", {
+        name,
+      });
+
+    beforeEach(() => {
+      vi.spyOn(toast, "error").mockReturnValue("toast");
+      render(AdminSettings, {
+        props: {
+          settings: {
+            definitions: [definition("a", "First"), definition("b", "Second")],
+            values: { a: value("a"), b: value("b") },
+          },
+        },
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("has no save button and ignores the current value", async () => {
+      expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
+      await fireEvent.click(option("First", "Inherit"));
+
+      expect(router.post).not.toHaveBeenCalled();
+    });
+
+    it("sends only the changed setting and blocks others until it finishes", async () => {
+      await fireEvent.click(option("First", "Off"));
+      expect(option("First", "Off")).toHaveAttribute("aria-pressed", "true");
+      expect(option("Second", "Off")).toHaveAttribute("aria-disabled", "true");
+      await fireEvent.click(option("Second", "Off"));
+
+      expect(router.post).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(router.post).mock.calls[0][1]).toEqual({
+        settings: { a: "off" },
+      });
+
+      vi.mocked(router.post).mock.calls[0][2]?.onFinish?.({} as never);
+      await tick();
+      await fireEvent.click(option("Second", "Off"));
+
+      expect(router.post).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      [
+        "a server error",
+        (options: VisitOptions) =>
+          options.onHttpException?.({ status: 500 } as never),
+      ],
+      [
+        "a network error",
+        (options: VisitOptions) => options.onNetworkError?.(new Error("down")),
+      ],
+    ])("reports %s and restores the stored value", async (_name, fail) => {
+      await fireEvent.click(option("First", "Off"));
+      const options = vi.mocked(router.post).mock.calls[0][2] as VisitOptions;
+
+      expect(fail(options)).toBe(false);
+      options.onFinish?.({} as never);
+      await tick();
+
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(option("First", "Inherit")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+
+    it("leaves an expired session to the global handler", async () => {
+      await fireEvent.click(option("First", "Off"));
+      const options = vi.mocked(router.post).mock.calls[0][2] as VisitOptions;
+
+      expect(options.onHttpException?.({ status: 419 } as never)).not.toBe(
+        false,
+      );
+      expect(toast.error).not.toHaveBeenCalled();
+    });
   });
 
   it("side cards do not stretch", () => {
@@ -212,7 +304,7 @@ describe("Admin settings page", () => {
     });
   });
 
-  it("shows and submits the update check toggle in the System group", async () => {
+  it("shows and saves the update check toggle in the System group", async () => {
     render(AdminSettings, {
       props: {
         settings: {
@@ -248,14 +340,11 @@ describe("Admin settings page", () => {
         { name: "Off" },
       ),
     );
-    await fireEvent.submit(
-      screen.getByRole("button", { name: "Save settings" }),
-    );
 
     expect(router.post).toHaveBeenCalledWith(
       "/admin/settings",
       { settings: { "system.update_check": "off" } },
-      { preserveScroll: true },
+      expect.objectContaining({ preserveScroll: true }),
     );
   });
 });

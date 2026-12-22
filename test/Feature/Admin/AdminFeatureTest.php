@@ -2011,6 +2011,35 @@ final class AdminFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itReportsSettingUpdatesAsToasts(): void
+    {
+        $this->logIn($this->createUser('settings-toast-admin', ['admin'])->email);
+
+        foreach ([
+            [RuntimeSettingOverride::Off->value, 'success', 'Project settings updated.'],
+            ['maybe', 'error', 'Project settings contain an invalid value.'],
+        ] as [$override, $type, $message]) {
+            $this->withCsrf()->post('/admin/settings', [
+                'settings' => [
+                    ProjectSettingsApiFacadeInterface::API_DOCS_PUBLIC => $override,
+                ],
+            ])->assertRedirect('/admin/settings');
+
+            $page = $this->get('/admin/settings', [
+                'Accept'    => 'application/json',
+                'X-Inertia' => 'true',
+            ])->assertStatus(200)->json();
+
+            self::assertSame($type, $page['flash']['toasts'][0]['type'] ?? null);
+            self::assertSame($message, $page['flash']['toasts'][0]['message'] ?? null);
+            self::assertSame(
+                RuntimeSettingOverride::Off->value,
+                $page['props']['settings']['values'][ProjectSettingsApiFacadeInterface::API_DOCS_PUBLIC]['override'] ?? null,
+            );
+        }
+    }
+
+    #[Test]
     public function itRendersRuntimeSettingsPayload(): void
     {
         $userDto = $this->createUser('admin', ['admin']);

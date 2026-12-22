@@ -3,11 +3,11 @@
   import { router } from "@inertiajs/svelte";
 
   import AdminShell from "@/Layouts/AdminShell.svelte";
-  import Button from "@/Components/ui/Button.svelte";
   import Card from "@/Components/ui/Card.svelte";
   import SectionHeading from "@/Components/ui/SectionHeading.svelte";
   import { formatDate } from "@/lib/date";
   import { releaseUrl } from "@/lib/release";
+  import { toast } from "@/lib/toast";
   import type { AuthPayload } from "@/types/auth";
   import type {
     AdminSettingsPageProps,
@@ -75,22 +75,42 @@
     off: "Off",
   };
 
-  let overrides: Record<string, RuntimeSettingOverride> = $state({});
-  let settingsSignature = $state("");
+  // The setting being saved; once it clears, the control shows the stored value again.
+  let pending = $state<{
+    key: string;
+    override: RuntimeSettingOverride;
+  } | null>(null);
 
-  function selectOverride(key: string, override: RuntimeSettingOverride): void {
-    overrides = {
-      ...overrides,
-      [key]: override,
-    };
+  function currentOverride(key: string): RuntimeSettingOverride {
+    return pending?.key === key
+      ? pending.override
+      : (values[key]?.override ?? "inherit");
   }
 
-  function submit(): void {
+  function saveFailed(): false {
+    toast.error("Unable to save the setting. Please try again.");
+
+    return false;
+  }
+
+  function saveOverride(key: string, override: RuntimeSettingOverride): void {
+    if (pending || currentOverride(key) === override) {
+      return;
+    }
+
+    pending = { key, override };
     router.post(
       "/admin/settings",
-      { settings: overrides },
+      { settings: { [key]: override } },
       {
         preserveScroll: true,
+        preserveState: true,
+        onHttpException: (response) =>
+          response.status >= 500 ? saveFailed() : undefined,
+        onNetworkError: saveFailed,
+        onFinish: () => {
+          pending = null;
+        },
       },
     );
   }
@@ -183,24 +203,6 @@
       system?.registry_base_path || "/repo",
     ),
   );
-  $effect(() => {
-    const nextSignature = definitions
-      .map(
-        (definition) =>
-          `${definition.key}:${values[definition.key]?.override ?? "inherit"}`,
-      )
-      .join("|");
-
-    if (nextSignature !== settingsSignature) {
-      const nextOverrides: Record<string, RuntimeSettingOverride> = {};
-      for (const definition of definitions) {
-        nextOverrides[definition.key] =
-          values[definition.key]?.override ?? "inherit";
-      }
-      overrides = nextOverrides;
-      settingsSignature = nextSignature;
-    }
-  });
 </script>
 
 <svelte:head>
@@ -221,13 +223,7 @@
           description="Operational settings can inherit environment defaults or be forced on and off at runtime."
         />
 
-        <form
-          class="mt-6 grid gap-5"
-          onsubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
+        <div class="mt-6 grid gap-5">
           {#each groupKeys as group}
             <section class="grid gap-3">
               <div>
@@ -271,23 +267,24 @@
                       {#each definition.allowed_values as override}
                         <button
                           type="button"
-                          class="h-10 min-w-0 cursor-pointer px-2 text-sm font-medium transition sm:min-w-20 sm:px-3"
+                          class="h-10 min-w-0 cursor-pointer aria-disabled:cursor-wait px-2 text-sm font-medium transition sm:min-w-20 sm:px-3"
                           class:border-l={override !==
                             definition.allowed_values[0]}
                           class:theme-border={override !==
                             definition.allowed_values[0]}
                           style={`background-color: ${
-                            overrides[definition.key] === override
+                            currentOverride(definition.key) === override
                               ? "var(--button-primary-bg)"
                               : "var(--button-secondary-bg)"
                           }; color: ${
-                            overrides[definition.key] === override
+                            currentOverride(definition.key) === override
                               ? "var(--button-primary-text)"
                               : "var(--button-secondary-text)"
                           };`}
-                          aria-pressed={overrides[definition.key] === override}
-                          onclick={() =>
-                            selectOverride(definition.key, override)}
+                          aria-disabled={pending !== null}
+                          aria-pressed={currentOverride(definition.key) ===
+                            override}
+                          onclick={() => saveOverride(definition.key, override)}
                         >
                           {overrideLabels[override]}
                         </button>
@@ -298,15 +295,7 @@
               </div>
             </section>
           {/each}
-
-          <Button
-            className="w-full px-5 sm:w-fit"
-            type="submit"
-            variant="primary"
-          >
-            Save settings
-          </Button>
-        </form>
+        </div>
       </Card>
 
       <div class="order-first grid content-start gap-6 xl:order-none">

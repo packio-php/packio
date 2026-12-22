@@ -309,7 +309,7 @@
         </form>
       </Card>
 
-      <div class="grid content-start gap-6">
+      <div class="order-first grid content-start gap-6 xl:order-none">
         {#if app_update}
           <Card className="rounded-[1.25rem] p-4 sm:p-6">
             <SectionHeading eyebrow="Release" title="Version" />

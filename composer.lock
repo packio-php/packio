@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "20eea6ec7dd13047ffc1a30a51b06d87",
+    "content-hash": "ce6e352dc613680d9f4c5202babb153c",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8003,22 +8003,23 @@
         },
         {
             "name": "sirix/mezzio-scheduler",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/mezzio-scheduler.git",
-                "reference": "4c284874caf3bd06cf29d6cf67a4f14f9baa1c15"
+                "reference": "04b48676ac7065dcdfffdfa6ee9ccd376dd0c7fb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/mezzio-scheduler/zipball/4c284874caf3bd06cf29d6cf67a4f14f9baa1c15",
-                "reference": "4c284874caf3bd06cf29d6cf67a4f14f9baa1c15",
+                "url": "https://api.github.com/repos/sirix777/mezzio-scheduler/zipball/04b48676ac7065dcdfffdfa6ee9ccd376dd0c7fb",
+                "reference": "04b48676ac7065dcdfffdfa6ee9ccd376dd0c7fb",
                 "shasum": ""
             },
             "require": {
                 "dragonmantank/cron-expression": "^3.6",
                 "laminas/laminas-cli": "^1.16",
                 "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
+                "psr/cache": "^3.0",
                 "psr/container": "^2.0",
                 "psr/log": "^3.0",
                 "sirix/container-resolver": "^1.1",
@@ -8035,10 +8036,13 @@
                 "ext-pcntl": "*",
                 "ext-posix": "*",
                 "laminas/laminas-servicemanager": "^4.6",
-                "phpunit/phpunit": "^12.5"
+                "phpunit/phpunit": "^12.5",
+                "predis/predis": "^2.3 || ^3.0"
             },
             "suggest": {
-                "ext-pcntl": "Lets schedule:work stop gracefully on signals"
+                "ext-pcntl": "Lets schedule:work stop gracefully on signals",
+                "ext-redis": "A Redis client for RedisStorage",
+                "predis/predis": "A Redis client for RedisStorage"
             },
             "type": "library",
             "extra": {
@@ -8076,7 +8080,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/mezzio-scheduler/issues",
-                "source": "https://github.com/sirix777/mezzio-scheduler/tree/0.1.0"
+                "source": "https://github.com/sirix777/mezzio-scheduler/tree/0.2.0"
             },
             "funding": [
                 {
@@ -8088,8 +8092,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-21T18:26:33+00:00",
-            "published-time": "2026-12-21T18:29:57+00:00"
+            "time": "2026-12-22T19:42:04+00:00",
+            "published-time": "2026-12-22T19:44:32+00:00"
         },
         {
             "name": "sirix/mezzio-valinor-request-mapper",

@@ -81,7 +81,7 @@
         "sirix/mezzio-roadrunner": "^0.1",
         "sirix/mezzio-routing-attributes": "^2.0",
         "sirix/mezzio-routing-contracts": "^1.3",
-        "sirix/mezzio-scheduler": "^0.2",
+        "sirix/mezzio-scheduler": "^0.3",
         "sirix/mezzio-valinor-request-mapper": "^4.1",
         "sirix/monolog": "^2.1.1",
         "sirix/object-mapper": "^0.11.1",

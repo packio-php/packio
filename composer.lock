@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ce6e352dc613680d9f4c5202babb153c",
+    "content-hash": "714d40cfc0e55468b045f210232947c5",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -8003,16 +8003,16 @@
         },
         {
             "name": "sirix/mezzio-scheduler",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sirix777/mezzio-scheduler.git",
-                "reference": "04b48676ac7065dcdfffdfa6ee9ccd376dd0c7fb"
+                "reference": "70d7460958a87bd2924546d65c6d521dd2911f5d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sirix777/mezzio-scheduler/zipball/04b48676ac7065dcdfffdfa6ee9ccd376dd0c7fb",
-                "reference": "04b48676ac7065dcdfffdfa6ee9ccd376dd0c7fb",
+                "url": "https://api.github.com/repos/sirix777/mezzio-scheduler/zipball/70d7460958a87bd2924546d65c6d521dd2911f5d",
+                "reference": "70d7460958a87bd2924546d65c6d521dd2911f5d",
                 "shasum": ""
             },
             "require": {
@@ -8080,7 +8080,7 @@
             ],
             "support": {
                 "issues": "https://github.com/sirix777/mezzio-scheduler/issues",
-                "source": "https://github.com/sirix777/mezzio-scheduler/tree/0.2.0"
+                "source": "https://github.com/sirix777/mezzio-scheduler/tree/0.3.0"
             },
             "funding": [
                 {
@@ -8092,8 +8092,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T19:42:04+00:00",
-            "published-time": "2026-12-22T19:44:32+00:00"
+            "time": "2026-12-23T06:07:15+00:00",
+            "published-time": "2026-12-23T06:07:49+00:00"
         },
         {
             "name": "sirix/mezzio-valinor-request-mapper",

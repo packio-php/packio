@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-23
+
 ### Added
 
 - Old webhook delivery events and rate limit files are now cleaned up automatically. `WEBHOOK_EVENTS_RETENTION_DAYS` (default 30) sets how long events are kept.

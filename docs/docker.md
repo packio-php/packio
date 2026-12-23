@@ -1,6 +1,6 @@
 # Docker and the HTTP runtime
 
-Packio runs on RoadRunner, in development and in production. The HTTP entrypoint is `public/index-roadrunner.php`; a second RoadRunner process supervises the queue workers and maintenance loops.
+Packio runs on RoadRunner, in development and in production. The HTTP entrypoint is `public/index-roadrunner.php`; a second RoadRunner process supervises the queue workers and the scheduler.
 
 | Compose file | Use |
 | --- | --- |
@@ -142,7 +142,7 @@ In `deploy/compose.yaml`, the app service sets `RUN_MIGRATIONS=true`, so pending
 migrations and then `RuntimeSettingsCatalogSeed` run on app startup. Workers and
 SSR keep migrations disabled, and workers start after application readiness. Do not
 run migrations or the seed manually while this app service is starting. Before RoadRunner starts any worker or
-maintenance process, the worker container compiles all registered object mappings
+the scheduler, the worker container compiles all registered object mappings
 into its own owner-only cache. A failed warmup exits the container with an error
 before any queue consumer starts. HTTP warms its own cache separately. Restarting
 the worker container repeats warmup; recycling an individual queue consumer does not.
@@ -151,15 +151,11 @@ RoadRunner's `service` plugin supervises these independent CLI processes:
 | Service | Processes |
 | --- | --- |
 | `worker` (`worker:run`, PostgreSQL queue) | `PACKIO_WORKER_NUM`, default **7** |
-| `maintenance` | 1 |
-| `email-verification-cleanup` | 1 |
-| `password-reset-cleanup` | 1 |
-| `source-oauth-refresh` | 1 |
+| `scheduler` (`schedule:work`, periodic tasks) | 1 |
 
 Every process is restarted after exit, including normal `WORKER_MAX_JOBS` recycling.
 Queue worker IDs are generated from hostname and PID; `WORKER_ID` is deliberately
-cleared so the seven processes cannot share an explicit ID. Maintenance intervals
-and queue settings retain their existing environment variables. HTTP worker count
+cleared so the seven processes cannot share an explicit ID. HTTP worker count
 is controlled separately by `RR_NUM_WORKERS`.
 
 Change `PACKIO_WORKER_NUM` in `.env`, then apply it with:
@@ -168,14 +164,17 @@ Change `PACKIO_WORKER_NUM` in `.env`, then apply it with:
 docker compose up -d --no-deps --force-recreate workers
 ```
 
-The healthcheck queries RoadRunner's loopback RPC and verifies all expected service
-processes. It checks process presence, not job progress. RPC is not published.
+The healthcheck queries RoadRunner's loopback RPC and expects the `worker` and
+`scheduler` services. It checks process presence, not job progress. RPC is not published.
 RoadRunner allows up to 90 seconds for a service process to stop; Docker allows
-120 seconds for the container. Keep one `workers` container so maintenance loops
+120 seconds for the container. Keep one `workers` container so scheduled tasks
 are not duplicated; increase `PACKIO_WORKER_NUM` to add queue consumers.
 
 This example assumes one application instance. Sessions, rate limits, package
-archives and PostgreSQL data use named volumes; caches stay within each container.
+archives, scheduler state and PostgreSQL data use named volumes; caches stay within
+each container. The `workers` service also mounts the rate limit volume, so that
+the scheduled cleanup sees the limiter files; with an older Compose file the
+cleanup finds nothing.
 Back up the database, package archives and encryption key. `down` preserves volumes;
 `down -v` deletes them.
 
@@ -193,7 +192,7 @@ version. `--remove-orphans` removes those obsolete containers.
 
 For subsequent updates, follow the [backup/restore procedure](operations/backup-restore.md)
 and [upgrade/rollback runbook](operations/upgrade.md). Close traffic and stop all
-writers, including worker maintenance loops, before the consistent database and
+writers, including the scheduler in `workers`, before the consistent database and
 archive snapshot or schema changes. Keep the original key in separate protected
 storage. Failed migration/startup leaves traffic and consumers closed; binary
 rollback requires verified schema/job compatibility, otherwise restore the backup.
@@ -208,8 +207,9 @@ sh test/Support/RoadRunner/services.test.sh "$worker_image"
 ```
 
 The smoke test uses a temporary PostgreSQL container and internal network. It
-checks process counts, replacement after exit/crash, missing-service health,
-graceful shutdown and configurable worker count, then removes its containers/network.
+checks process counts, a failed scheduled task, `schedule:list`, replacement after
+exit/crash, missing-service health, graceful shutdown, configurable worker count and
+catching up a missed task, then removes its containers/network/volume.
 
 To verify a real job after cold startup and after worker recreation (Docker and `jq` required):
 
@@ -286,7 +286,7 @@ The complete stack is `app`, `workers`, `ssr`, `postgres`, `mailpit`, and `vite`
 
 The application is available at `http://localhost:8080/`; Mailpit is at `http://localhost:8025/`; SSR health is at `http://localhost:13714/health`.
 
-Use `docker compose ... ps` to verify that every service is healthy. `docker compose ... logs` writes application, job-worker, maintenance, SSR, and RoadRunner supervisor output to the terminal; do not expect a container-local log file.
+Use `docker compose ... ps` to verify that every service is healthy. `docker compose ... logs` writes application, job-worker, scheduler, SSR, and RoadRunner supervisor output to the terminal; do not expect a container-local log file.
 
 ## Vite and SSR development
 
@@ -309,22 +309,23 @@ curl -fsS http://localhost:13714/health
 
 ## Packio worker services
 
-In the development Compose, the `workers` container runs RoadRunner with `config/roadrunner/services.yaml`, as in production: `PACKIO_WORKER_NUM` queue workers (`worker:run`, default 2 in development) and one process for each cleanup or Source OAuth refresh loop. Authentication emails are delivered by the queue workers, so this service must be running even when no package synchronization is needed. The web and worker processes must share the same `APP_SECRET_ENCRYPTION_KEY` and mail configuration.
+In the development Compose, the `workers` container runs RoadRunner with `config/roadrunner/services.yaml`, as in production: `PACKIO_WORKER_NUM` queue workers (`worker:run`, default 2 in development) and one `scheduler` process for the [scheduled tasks](#scheduled-tasks). Authentication emails are delivered by the queue workers, so this service must be running even when no package synchronization is needed. The web and worker processes must share the same `APP_SECRET_ENCRYPTION_KEY` and mail configuration.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `WORKER_TIMEOUT` | `30` seconds | Job queue polling timeout |
 | `WORKER_MEMORY_LIMIT` | `512M` | Restart threshold for peak job-worker memory |
 | `WORKER_MAX_JOBS` | `100` | Jobs before a job worker exits; `0` is unlimited |
-| `MAINTENANCE_INTERVAL_SECONDS` | `3600` seconds | Interval of the `maintenance` loop: old job/log cleanup, audit log and sign-in history pruning, and the update check; anything but a positive integer falls back to 3600 |
-| `WORKER_CLEANUP_INTERVAL_SECONDS` | unset | Deprecated, use `MAINTENANCE_INTERVAL_SECONDS`; the process logs a warning when it is set |
+| `MAINTENANCE_INTERVAL_SECONDS` | `3600` seconds | Interval of the hourly [scheduled tasks](#scheduled-tasks) |
 | `UPDATE_CHECK_ENABLED` | `true` | Hourly request for the latest release to `api.github.com`; see [ENV.md](../ENV.md#update-check) |
 | `WORKER_CLEANUP_RETENTION_DAYS` | `30` days | Retention for jobs and job logs |
-| `AUDIT_LOG_RETENTION_DAYS` | `180` days | Retention for audit log entries; `maintenance` prunes them in the same loop |
-| `SIGN_IN_HISTORY_RETENTION_DAYS` | `90` days | Retention for sign-in history; `maintenance` prunes it in the same loop |
+| `AUDIT_LOG_RETENTION_DAYS` | `180` days | Retention for audit log entries |
+| `SIGN_IN_HISTORY_RETENTION_DAYS` | `90` days | Retention for sign-in history |
+| `WEBHOOK_EVENTS_RETENTION_DAYS` | `30` days | Retention for webhook delivery events |
+| `RATE_LIMIT_RETENTION_SECONDS` | empty | The scheduled limiter cleanup keeps files for 7 days, or this long when larger |
 | `EMAIL_VERIFICATION_CLEANUP_INTERVAL_SECONDS` | `3600` seconds | Expired verification-code cleanup interval |
 | `PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS` | `3600` seconds | Password-reset cleanup interval |
-| `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` | `86400` seconds | Source OAuth maintenance interval |
+| `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` | empty | Source OAuth maintenance interval; empty runs it daily at 03:47 UTC |
 | `IP_GEO_ENABLED` | `false` | Look up sign-in IP locations in the background; see [ENV.md](../ENV.md#ip-geolocation) |
 | `IP_GEO_API_KEY` | empty | Optional ip-geo.info API key; empty uses the guest limit of 10 requests per minute |
 | `IP_GEO_BASE_URL` | `https://ip-geo.info` | ip-geo.info API base URL |
@@ -343,6 +344,52 @@ Run a one-off migration or application CLI command with the `app` service; migra
 docker compose -f compose.yaml run --rm app php vendor/bin/laminas cycle:migration:run -n
 docker compose -f compose.yaml run --rm app php vendor/bin/laminas list
 ```
+
+## Scheduled tasks
+
+The `scheduler` process runs the periodic commands. The schedule is in
+`config/autoload/scheduler.global.php`; this lists it with the values in use:
+
+```bash
+docker compose exec workers php vendor/bin/laminas schedule:list
+```
+
+| Command | Default schedule |
+| --- | --- |
+| `worker:cleanup`, `audit:log:prune`, `sign-in-history:prune`, `update:check`, `rate-limit:cleanup` | every `MAINTENANCE_INTERVAL_SECONDS` (3600) |
+| `email-verification:cleanup` | every `EMAIL_VERIFICATION_CLEANUP_INTERVAL_SECONDS` (3600) |
+| `password-reset:cleanup` | every `PASSWORD_RESET_CLEANUP_INTERVAL_SECONDS` (3600) |
+| `webhook:events:prune` | daily at 03:17 UTC |
+| `source:oauth:refresh-maintenance` | daily at 03:47 UTC, or every `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` when set |
+
+An interval that is not a positive integer falls back to its default. Retention
+values are passed to the commands as given.
+
+Leave `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` empty (daily at 03:47 UTC) unless
+you need a shorter interval: without the `scheduler-state` volume an interval
+restarts on every recreated container, so a refresh may never run if you deploy
+more often than that.
+
+`rate-limit:cleanup` removes limiter files older than 7 days, or than
+`RATE_LIMIT_RETENTION_SECONDS` when that is larger. If a configured limiter window
+is longer than that, the command deletes nothing and fails; set
+`RATE_LIMIT_RETENTION_SECONDS` to cover the window.
+
+Each task runs in its own process. A failed task does not stop the others and runs
+again at its next time, and a task never overlaps itself. Tasks do not run right
+after the container starts: an interval task first runs one interval after the
+scheduler state is created, a daily task at its time. On a new installation the
+first update check therefore happens after about an hour.
+
+The state is in `/app/data/scheduler`, the `scheduler-state` volume in
+`deploy/compose.yaml`. With it, a task that missed runs during downtime runs once
+on start. Without the volume (an older Compose file) the state survives a restart
+but not a recreated container. It needs no backup: if it is lost, intervals start
+over.
+
+The log has started and finished tasks at info level, failed tasks at error level
+with the task name and exit code in the log context, and runs skipped because the
+task was still running at warning level.
 
 ## RoadRunner configuration and tuning
 

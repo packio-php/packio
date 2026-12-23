@@ -22,11 +22,12 @@ restrict access and retention according to the installation's policy.
    webhooks and administrative writes. Stop scheduled scripts and other API/CLI
    writers. Merely removing a healthcheck or stopping the browser UI is
    insufficient. Verify the maintenance gate from outside the host.
-3. Stop the `workers` service, including all its maintenance loops. Allow active
+3. Stop the `workers` service, including its scheduler. Allow active
    jobs to finish within the configured shutdown grace period, or use the
    existing graceful shutdown and job lease/retry contract. Confirm no active
    consumers remain and inspect running jobs before snapshotting. Do not edit
    serialized jobs, reset attempts or replay external side effects blindly.
+   The `scheduler-state` volume needs no backup.
 4. Stop `app` and any remaining process that can change the database or archive
    volume. Keep PostgreSQL running for the dump. Confirm the installation is
    quiescent; preserve pending/retrying jobs and deletion lifecycle state.

@@ -53,9 +53,9 @@ final readonly class AdminSettingsUpdateHandler implements RequestHandlerInterfa
                 subjectType: 'project_settings',
                 subjectId: 'runtime',
             );
-            $this->inertiaNotificationMessenger->flash($request, 'success', 'Project settings updated.');
+            $this->inertiaNotificationMessenger->toast($request, 'success', 'Project settings updated.');
         } catch (InvalidArgumentException) {
-            $this->inertiaNotificationMessenger->flash($request, 'error', 'Project settings contain an invalid value.');
+            $this->inertiaNotificationMessenger->toast($request, 'error', 'Project settings contain an invalid value.');
         }
 
         return new RedirectResponse('/admin/settings');

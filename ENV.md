@@ -114,13 +114,12 @@ Enabling IP geolocation sends sign-in IP addresses to ip-geo.info; the admin Set
 
 ### Update check
 
-Once an hour the maintenance process asks `api.github.com` for the latest release of `packio-php/packio`, so the admin Dashboard and Settings page can tell when a newer version is out. GitHub sees the server IP address and the fixed User-Agent `Packio`. The installed version, your address and user data are not sent. The admin Settings page can override the variable with the `system.update_check` runtime setting.
+Once an hour the scheduler asks `api.github.com` for the latest release of `packio-php/packio`, so the admin Dashboard and Settings page can tell when a newer version is out. GitHub sees the server IP address and the fixed User-Agent `Packio`. The installed version, your address and user data are not sent. The admin Settings page can override the variable with the `system.update_check` runtime setting. On a new installation the first check happens one interval after the scheduler starts.
 
 | Variable | Default | Description |
 |---|---|---|
 | `UPDATE_CHECK_ENABLED` | `true` | Check GitHub for the latest release; `false` stops the hourly request |
-| `MAINTENANCE_INTERVAL_SECONDS` | `3600` | Seconds between runs of the Docker `maintenance` process, which also runs the cleanup and prune commands |
-| `WORKER_CLEANUP_INTERVAL_SECONDS` | unset | Deprecated, use `MAINTENANCE_INTERVAL_SECONDS`; still read when the new variable is not set |
+| `MAINTENANCE_INTERVAL_SECONDS` | `3600` | Interval of the hourly [scheduled tasks](docs/docker.md#scheduled-tasks): the update check and the cleanup and prune commands |
 
 ## Logging
 
@@ -245,6 +244,7 @@ bucket/prefix:
 | `SOURCE_WEBHOOKS_GITLAB_EVENTS` | `"Push Hook,Tag Push Hook"` | Comma-separated GitLab webhook events that trigger source sync |
 | `SOURCE_WEBHOOKS_BITBUCKET_EVENTS` | `"repo:push"` | Comma-separated Bitbucket webhook events that trigger source sync |
 | `SOURCE_WEBHOOKS_CODEBERG_EVENTS` | `"push,create,delete"` | Comma-separated Codeberg/Forgejo/Gitea webhook events that trigger source sync |
+| `WEBHOOK_EVENTS_RETENTION_DAYS` | `30` | Webhook delivery events older than this are deleted daily |
 
 ### OAuth
 

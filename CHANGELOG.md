@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-23
+
+### Added
+
+- Old webhook delivery events and rate limit files are now cleaned up automatically. `WEBHOOK_EVENTS_RETENTION_DAYS` (default 30) sets how long events are kept.
+- The `schedule:list`, `schedule:run` and `schedule:work` commands. Installations without Docker can run all periodic tasks from one cron line, see `docs/commands.md`.
+
+### Changed
+
+- Admin settings are saved as soon as you change them, and a toast shows the result. The `Save settings` button is gone.
+- On screens narrower than 1280px, the admin settings page shows the version, runtime summary and registry identity cards above the settings form.
+- One `scheduler` process replaces the `maintenance`, `email-verification-cleanup`, `password-reset-cleanup` and `source-oauth-refresh` processes. Update any monitoring that refers to them by name.
+- Periodic tasks no longer run right after the start: an interval task first runs one interval (an hour by default) after the first start of this version, or after the scheduler state is lost.
+- `deploy/compose.yaml` adds the `scheduler-state` volume and mounts `rate-limits` in `workers`. Use the new file when updating.
+- Webhook delivery events older than 30 days are deleted within a day after updating. To keep more, set `WEBHOOK_EVENTS_RETENTION_DAYS` before updating.
+- Source OAuth refresh runs daily at 03:47 UTC unless `SOURCE_OAUTH_REFRESH_INTERVAL_SECONDS` is set.
+
+### Removed
+
+- `WORKER_CLEANUP_INTERVAL_SECONDS`. Use `MAINTENANCE_INTERVAL_SECONDS`.
+
+### Security
+
+- `league/commonmark` is updated to 2.11.1, which fixes GHSA-3jp3-hwvj-8g9p: a small Markdown document could exhaust the PHP memory limit.
+- Twig is updated to 3.32.1, which fixes four advisories: two sandbox bypasses (CVE-2026-156287, CVE-2026-156288) and two autoescaping issues in embeds and macros (CVE-2026-156285, CVE-2026-156286). Packio does not use the Twig sandbox, and its templates use neither embeds nor macros.
+
 ## [0.11.0] - 2026-12-20
 
 ### Added

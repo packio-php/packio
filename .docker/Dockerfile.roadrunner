@@ -125,7 +125,7 @@ COPY --from=composer:2.8 /usr/bin/composer /usr/local/bin/composer
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git openssh-client unzip \
     && rm -rf /var/lib/apt/lists/*
-COPY --chmod=755 .docker/entrypoint-*.sh .docker/maintenance-process.sh .docker/run-worker.sh .docker/warmup-object-mapper.sh /usr/local/bin/
+COPY --chmod=755 .docker/entrypoint-*.sh .docker/run-worker.sh .docker/warmup-object-mapper.sh /usr/local/bin/
 USER ${APP_USER}
 
 FROM app-runtime AS prod-dependencies
@@ -194,7 +194,7 @@ COPY --from=frontend-build --chown=${APP_USER}:${APP_USER} /app/public/api-doc/a
 
 RUN set -eux; \
     sed -i 's/opcache.validate_timestamps = 1/opcache.validate_timestamps = 0/' /usr/local/etc/php/conf.d/zz-roadrunner.ini; \
-    mkdir -p /app/data/package-archives; \
+    mkdir -p /app/data/package-archives /app/data/scheduler; \
     chown -R "${APP_USER}:${APP_USER}" /app/data
 
 USER ${APP_USER}
@@ -206,7 +206,7 @@ USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git openssh-client \
     && rm -rf /var/lib/apt/lists/*
-COPY --chmod=755 .docker/entrypoint-*.sh .docker/healthcheck-*.sh .docker/maintenance-process.sh .docker/run-worker.sh .docker/warmup-object-mapper.sh /usr/local/bin/
+COPY --chmod=755 .docker/entrypoint-*.sh .docker/healthcheck-*.sh .docker/run-worker.sh .docker/warmup-object-mapper.sh /usr/local/bin/
 USER ${APP_USER}
 ENTRYPOINT ["/usr/local/bin/entrypoint-roadrunner-services.sh"]
 

@@ -8,6 +8,7 @@ use Common\Logging\SafeExceptionContext;
 use Common\Provider\SourceProviderMetadataCatalog;
 use Common\Security\SecretEncryptorInterface;
 use Common\Security\SodiumSecretEncryptor;
+use Packio\Source\Api\Exception\SourceUnavailableException;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceMaintenanceService;
 use Packio\Source\Application\Dto\SourceSyncResult;
@@ -344,13 +345,36 @@ final class SourceSyncExecutionServiceTest extends TestCase
     }
 
     #[Test]
-    public function missingSourceDoesNotSynchronizeOrScheduleArchives(): void
+    #[DataProvider('unavailableSources')]
+    public function unavailableSourceIsSkippedWithoutCallingTheProvider(?Source $source): void
     {
         $this->sourceRepository = $this->createMock(SourceRepositoryInterface::class);
-        $this->sourceRepository->expects(self::once())->method('findByIdInOrganization')->with('source-1', 'org-1')->willReturn(null);
+        $this->sourceRepository->expects(self::once())->method('findByIdInOrganization')->with('source-1', 'org-1')->willReturn($source);
+        $this->sourceRepository->expects(self::never())->method('save');
         $this->publicationSyncPort->expects(self::never())->method('synchronizeSource');
         $this->jobApiFacade->expects(self::never())->method('enqueue');
-        self::assertSame(SourceSyncOutcome::NotFound, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
+        $this->expectSkipLog();
+
+        self::assertSame(SourceSyncOutcome::Skipped, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
+    }
+
+    /** @return iterable<string, array{null|Source}> */
+    public static function unavailableSources(): iterable
+    {
+        yield 'deleting' => [new Source(organizationId: 'org-1', provider: 'github', status: Source::STATUS_DELETING)];
+
+        yield 'gone' => [null];
+    }
+
+    #[Test]
+    public function syncStoppedByADeletionIsSkippedAndKeepsTheSourceState(): void
+    {
+        $this->publicationSyncPort->method('synchronizeSource')->willThrowException(new SourceUnavailableException());
+        $this->sourceRepository->expects(self::never())->method('save');
+        $this->jobApiFacade->expects(self::never())->method('enqueue');
+        $this->expectSkipLog();
+
+        self::assertSame(SourceSyncOutcome::Skipped, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
     }
 
     #[Test]
@@ -510,6 +534,14 @@ final class SourceSyncExecutionServiceTest extends TestCase
             'reason'      => 'reference_deleted',
             'storage_key' => 'k' . $i,
         ];
+    }
+
+    private function expectSkipLog(): void
+    {
+        $this->jobLogger->expects(self::never())->method('error');
+        $this->jobLogger->expects(self::once())->method('info')->with('Source is being deleted, sync skipped', [
+            'source_id' => 'source-1',
+        ]);
     }
 
     private function handler(): SourceSyncExecutionService

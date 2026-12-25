@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Packio\Source\Application\Service;
 
 use Common\Logging\SafeExceptionContext;
+use Packio\Source\Api\Exception\SourceUnavailableException;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Dto\ArchiveSchedulingResult;
 use Packio\Source\Application\Dto\SourceSyncExecutionResult;
@@ -38,8 +39,9 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
     public function execute(string $sourceId, string $organizationId, LoggerInterface $jobLogger): SourceSyncExecutionResult
     {
         try {
-            if (! $this->sourceRepository->findByIdInOrganization($sourceId, $organizationId) instanceof Source) {
-                return new SourceSyncExecutionResult(SourceSyncOutcome::NotFound, error: 'Source not found.');
+            $source = $this->sourceRepository->findByIdInOrganization($sourceId, $organizationId);
+            if (! $source instanceof Source || $source->isDeleting()) {
+                throw new SourceUnavailableException();
             }
 
             $result = $this->publicationSyncPort->synchronizeSource($sourceId);
@@ -81,6 +83,12 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
                 'removed_count'                   => count($removedVersions),
                 'prune_archive_job_failed_count'  => $pruneJobsFailed,
             ]);
+        } catch (SourceUnavailableException) {
+            $jobLogger->info('Source is being deleted, sync skipped', [
+                'source_id' => $sourceId,
+            ]);
+
+            return new SourceSyncExecutionResult(SourceSyncOutcome::Skipped);
         } catch (SourceTokenRefreshUnavailableException $e) {
             $jobLogger->warning('Source sync failed due to auth requiring reauthorization', [
                 'source_id'         => $sourceId,

@@ -69,7 +69,7 @@ final class OrganizationMembersViewQueryTest extends IntegrationTestCase
                 return true;
             }))->willReturn(new Response());
             $logger = $this->createMock(LoggerInterface::class);
-            $logger->expects(self::exactly(0 === $total ? 2 : 3))->method('info');
+            $logger->expects(self::exactly(0 === $total ? 3 : 4))->method('info');
             $database->setLogger($logger);
             $handler->handle(new ServerRequest()->withAttribute(RequestContextAttributes::CURRENT_ORGANIZATION, new OrganizationDto($id, 'read-model', 'Read model'))->withAttribute(RequestContextAttributes::CURRENT_MEMBERSHIP, new OrganizationMemberDto('owner-member', $id, 'owner-user', 'owner'))->withAttribute(InertiaMiddleware::INERTIA_ATTRIBUTE, $inertia));
             $database->setLogger(new NullLogger());

@@ -10,6 +10,7 @@ use Packio\Admin\Application\Settings\RuntimeSettingOverride;
 use Packio\Admin\Application\Settings\RuntimeSettingsService;
 use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
+use Packio\Identity\Application\Command\IdentityCommandService;
 use Packio\Organization\Api\Dto\OrganizationInvitationDto;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Organization\Application\Command\OrganizationDeletionService;
@@ -27,6 +28,7 @@ use Packio\Worker\Domain\Entity\Job;
 use Packio\Worker\Domain\Repository\JobRepositoryInterface;
 use PackioTest\Support\Base\FeatureTestCase;
 use PackioTest\Support\Builder\ReleaseBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 
@@ -641,6 +643,43 @@ final class OrganizationFeatureTest extends FeatureTestCase
         /** @var OrganizationApiFacadeInterface $organizations */
         $organizations = $this->getService(OrganizationApiFacadeInterface::class);
         self::assertNull($organizations->findMembership($organization->id, $member->id));
+    }
+
+    /** @param array<string, string> $body */
+    #[Test]
+    #[DataProvider('memberForms')]
+    public function itRevokesTheMembersRegistryTokensOnlyWhenAsked(string $path, array $body, bool $revoke): void
+    {
+        [$owner, $member, $organization] = $this->createOrganizationWithOwnerAndMember();
+        $this->getService(OrganizationApiFacadeInterface::class)->addMember($organization->id, $member->id, 'owner');
+        $this->getService(IdentityCommandService::class)->issueRegistryTokenForUser($organization->id, $member->id, 'Deploy');
+
+        $this->logIn($owner->email);
+
+        $this->withCsrf()->post(
+            '/organization/' . $organization->slug . '/members/' . $this->findMemberIdByUser($organization, $member->id) . $path,
+            $revoke ? $body + [
+                'revoke_tokens' => true,
+            ] : $body,
+        )->assertRedirect('/organization/' . $organization->slug . '/members');
+
+        self::assertCount(
+            $revoke ? 0 : 1,
+            $this->getService(IdentityApiFacadeInterface::class)->registryAccessTokensForOrganization($organization->id),
+        );
+        self::assertNotSame('owner', $this->getService(OrganizationApiFacadeInterface::class)->findMembership($organization->id, $member->id)?->role);
+    }
+
+    /** @return iterable<string, array{string, array<string, string>, bool}> */
+    public static function memberForms(): iterable
+    {
+        foreach ([true, false] as $revoke) {
+            yield 'remove ' . ($revoke ? 'and revoke' : 'and keep') => ['/remove', [], $revoke];
+
+            yield 'demote ' . ($revoke ? 'and revoke' : 'and keep') => ['/role', [
+                'role' => 'member',
+            ], $revoke];
+        }
     }
 
     #[Test]

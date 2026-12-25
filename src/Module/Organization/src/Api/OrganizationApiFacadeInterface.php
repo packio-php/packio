@@ -57,9 +57,16 @@ interface OrganizationApiFacadeInterface
 
     public function addMember(string $organizationId, string $userId, string $role = 'member'): OrganizationMemberDto;
 
-    public function removeMemberInContext(ActorContext $actorContext, string $memberId): bool;
+    /** With $revokeTokens the member's registry tokens of this organization are revoked in the same transaction. */
+    public function removeMemberInContext(ActorContext $actorContext, string $memberId, bool $revokeTokens = false): bool;
 
-    public function updateMemberRoleInContext(ActorContext $actorContext, string $memberId, string $role): ?OrganizationMemberDto;
+    /** $revokeTokens applies to a demotion only, in the same transaction. */
+    public function updateMemberRoleInContext(
+        ActorContext $actorContext,
+        string $memberId,
+        string $role,
+        bool $revokeTokens = false,
+    ): ?OrganizationMemberDto;
 
     public function updateOrganization(string $organizationId, string $name, string $slug, bool $anonymousAccess): OrganizationDto;
 

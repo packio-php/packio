@@ -144,17 +144,22 @@ final readonly class OrganizationApiFacade implements OrganizationApiFacadeInter
         );
     }
 
-    public function removeMemberInContext(ActorContext $actorContext, string $memberId): bool
+    public function removeMemberInContext(ActorContext $actorContext, string $memberId, bool $revokeTokens = false): bool
     {
-        return $this->organizationCommandService->removeMemberInContext($actorContext, $memberId);
+        return $this->organizationCommandService->removeMemberInContext($actorContext, $memberId, $revokeTokens);
     }
 
-    public function updateMemberRoleInContext(ActorContext $actorContext, string $memberId, string $role): ?OrganizationMemberDto
-    {
+    public function updateMemberRoleInContext(
+        ActorContext $actorContext,
+        string $memberId,
+        string $role,
+        bool $revokeTokens = false,
+    ): ?OrganizationMemberDto {
         $membership = $this->organizationCommandService->updateMemberRoleInContext(
             $actorContext,
             $memberId,
             $role,
+            $revokeTokens,
         );
 
         return $membership instanceof OrganizationMember

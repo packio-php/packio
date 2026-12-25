@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Packio\Organization\Application\Query;
 
 use Packio\Organization\Application\Dto\OrganizationMembersView;
+use Packio\Organization\Application\Port\IdentityServicePort;
 use Packio\Organization\Application\Port\UserDirectoryPort;
 use Packio\Organization\Application\Security\OrganizationInvitationTokens;
 use Packio\Organization\Domain\Entity\OrganizationMember;
@@ -23,6 +24,7 @@ final readonly class OrganizationMembersViewQuery
         private OrganizationInvitationRepositoryInterface $organizationInvitationRepository,
         private UserDirectoryPort $userDirectoryPort,
         private OrganizationInvitationTokens $organizationInvitationTokens,
+        private IdentityServicePort $identityServicePort,
     ) {}
 
     public function fetch(string $organizationId, ?string $currentUserId, bool $canManageMembers): OrganizationMembersView
@@ -46,6 +48,8 @@ final readonly class OrganizationMembersViewQuery
         }
         $users = $this->userDirectoryPort->findByIds(array_values(array_unique($userIds)));
 
+        $registryTokens = $canManageMembers ? $this->identityServicePort->registryTokensByUser($organizationId) : [];
+
         $memberItems = [];
         foreach ($memberships as $membership) {
             $user          = $users[$membership->userId()] ?? null;
@@ -67,6 +71,7 @@ final readonly class OrganizationMembersViewQuery
                 'can_promote'     => $canPromote,
                 'can_demote'      => $canDemote,
                 'created_at'      => $membership->getCreatedAt()->format(DATE_ATOM),
+                'registry_tokens' => $registryTokens[$membership->userId()] ?? [],
             ];
         }
 

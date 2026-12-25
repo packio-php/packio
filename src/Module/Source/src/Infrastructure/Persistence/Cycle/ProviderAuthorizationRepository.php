@@ -123,6 +123,16 @@ final class ProviderAuthorizationRepository extends AbstractWriteRepository impl
         );
     }
 
+    public function countBySourceOAuthAccountId(string $sourceOAuthAccountId): int
+    {
+        return $this->select()
+            ->where([
+                'sourceOAuthAccountId' => $sourceOAuthAccountId,
+            ])
+            ->count()
+        ;
+    }
+
     public function findByProviderInstance(string $providerInstanceId, string $organizationId): array
     {
         return iterator_to_array(

@@ -1201,16 +1201,16 @@
         },
         {
             "name": "cycle/database",
-            "version": "2.24.0",
+            "version": "2.24.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/cycle/database.git",
-                "reference": "45fb043a3237d9452f282fc8b1d692a0fdb308ba"
+                "reference": "2e4ba7cd0488aa97fd4268f28bbe413ee875c382"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cycle/database/zipball/45fb043a3237d9452f282fc8b1d692a0fdb308ba",
-                "reference": "45fb043a3237d9452f282fc8b1d692a0fdb308ba",
+                "url": "https://api.github.com/repos/cycle/database/zipball/2e4ba7cd0488aa97fd4268f28bbe413ee875c382",
+                "reference": "2e4ba7cd0488aa97fd4268f28bbe413ee875c382",
                 "shasum": ""
             },
             "require": {
@@ -1226,14 +1226,14 @@
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.9",
-                "buggregator/trap": "^1.20",
+                "buggregator/trap": "^1.29",
                 "cycle/testing": "^0.1.2",
-                "ergebnis/composer-normalize": "^2.58",
-                "llm/skills": "^1.20",
+                "internal/dload": "^1.20",
+                "llm/skills": "^1.23",
                 "mockery/mockery": "^1.6",
                 "roxblnfk/unpoly": "^1.8",
                 "testo/bridge-mockery": "^0.1.2",
-                "testo/testo": "^0.10.60"
+                "testo/testo": "^0.10.62"
             },
             "type": "library",
             "extra": {
@@ -1261,34 +1261,33 @@
             ],
             "authors": [
                 {
-                    "name": "Anton Titov (wolfy-j)",
-                    "email": "wolfy-j@spiralscout.com"
+                    "name": "Anton Titov",
+                    "homepage": "https://github.com/wolfy-j"
                 },
                 {
-                    "name": "Aleksei Gagarin (roxblnfk)",
-                    "email": "alexey.gagarin@spiralscout.com"
+                    "name": "Aleksei Gagarin",
+                    "homepage": "https://github.com/roxblnfk"
                 },
                 {
-                    "name": "Maksim Smakouz (msmakouz)",
-                    "email": "maksim.smakouz@spiralscout.com"
+                    "name": "Maksim Smakouz",
+                    "homepage": "https://github.com/msmakouz"
                 },
                 {
-                    "name": "Pavel Butchnev (butschster)",
-                    "email": "pavel.buchnev@spiralscout.com"
+                    "name": "Pavel Butchnev",
+                    "homepage": "https://github.com/butschster"
                 }
             ],
             "description": "DBAL, schema introspection, migration and pagination",
             "homepage": "https://cycle-orm.dev",
             "keywords": [
+                "cycle-orm",
                 "database",
                 "dbal",
-                "mssql",
                 "mysql",
-                "orm",
                 "postgresql",
                 "query-builder",
-                "sql",
-                "sqlite"
+                "sqlite",
+                "sqlserver"
             ],
             "support": {
                 "chat": "https://discord.gg/spiralphp",
@@ -1302,8 +1301,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T11:29:43+00:00",
-            "published-time": "2026-11-21T11:29:58+00:00"
+            "time": "2026-12-24T21:24:47+00:00",
+            "published-time": "2026-12-24T21:25:08+00:00"
         },
         {
             "name": "cycle/entity-behavior",

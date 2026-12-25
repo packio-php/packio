@@ -537,7 +537,12 @@
         </strong>
         Packio deleted the sources but could not remove their webhooks. They no longer
         do anything in Packio, but the provider keeps sending requests.
-        <ul class="mt-2 grid gap-1">
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex (keyboard scrolling) -->
+        <ul
+          class="mt-2 grid max-h-40 gap-1 overflow-y-auto"
+          aria-label="Webhooks left at providers"
+          tabindex="0"
+        >
           {#each leftover_webhooks as webhook (webhook)}
             <li class="break-all">
               {providers.find((provider) => provider.key === webhook.provider)

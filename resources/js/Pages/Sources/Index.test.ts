@@ -132,6 +132,10 @@ describe("Sources index page", () => {
         name: "https://github.com/acme/gone",
       }),
     ).toHaveAttribute("rel", "noopener noreferrer");
+    // A long list scrolls, so it must be reachable by keyboard.
+    expect(
+      within(notice).getByRole("list", { name: "Webhooks left at providers" }),
+    ).toHaveAttribute("tabindex", "0");
   });
 
   it("shows no webhook notice when nothing was left", () => {

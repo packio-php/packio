@@ -232,7 +232,7 @@ final readonly class SourcesPageDataBuilder
                 $organizationId,
                 SourceCommandService::WEBHOOK_LEFT_EVENT,
                 new Chronos('-30 days'),
-                20,
+                100,
             ),
         );
     }

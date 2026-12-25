@@ -514,6 +514,35 @@ final class SourceSyncExecutionServiceTest extends TestCase
         self::assertSame('synchronized', $result->data['outcome']);
     }
 
+    #[Test]
+    #[DataProvider('failuresDuringDeletion')]
+    public function aFailureWhileTheSourceIsBeingDeletedIsSkipped(RuntimeException $runtimeException, bool $gone): void
+    {
+        $this->sourceRepository = $this->createMock(SourceRepositoryInterface::class);
+        // The ORM keeps returning the copy loaded before the deletion started.
+        $this->sourceRepository->method('findByIdInOrganization')->willReturnOnConsecutiveCalls($this->source(), $gone ? null : $this->source());
+        $this->sourceRepository->method('deletionRunId')->willReturn($gone ? null : 'run-1');
+        $this->sourceRepository->expects(self::never())->method('save');
+        $this->providerAuthorizationRepository->expects(self::never())->method('save');
+        $this->publicationSyncPort->method('synchronizeSource')->willThrowException($runtimeException);
+        $this->jobLogger->expects(self::never())->method('warning');
+        $this->expectSkipLog();
+
+        self::assertSame(SourceSyncOutcome::Skipped, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
+    }
+
+    /** @return iterable<string, array{RuntimeException, bool}> */
+    public static function failuresDuringDeletion(): iterable
+    {
+        yield 'source gone before the sync read it' => [new RuntimeException('Source not found.'), true];
+
+        yield 'provider error' => [new RuntimeException('Provider unavailable'), false];
+
+        foreach (self::authorizationFailures() as $name => $failure) {
+            yield 'authorization failure ' . $name => [$failure[0], false];
+        }
+    }
+
     /** @param list<array{version: string, reference: string, reason: string, storage_key: string}> $pruned */
     private function syncWithPruned(array $pruned): void
     {

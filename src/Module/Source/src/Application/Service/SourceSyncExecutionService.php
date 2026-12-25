@@ -44,7 +44,7 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
                 throw new SourceUnavailableException();
             }
 
-            $result = $this->publicationSyncPort->synchronizeSource($sourceId);
+            $result = $this->synchronize($sourceId, $organizationId);
 
             $this->logReadmeSync($result, $jobLogger);
 
@@ -143,6 +143,24 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
             $this->sourceCommandService->markSyncFailed($sourceId, SafeExceptionContext::redact($e->getMessage()));
 
             return new SourceSyncExecutionResult(SourceSyncOutcome::RetryableFailure, error: SafeExceptionContext::redact($e->getMessage()));
+        }
+    }
+
+    /** A failure caused by, or arriving during, a deletion of the source only stops the sync. */
+    private function synchronize(string $sourceId, string $organizationId): SourceSyncResult
+    {
+        try {
+            return $this->publicationSyncPort->synchronizeSource($sourceId);
+        } catch (RuntimeException $exception) {
+            // deletionRunId() reads past the ORM, whose copy of the source predates the deletion.
+            if (
+                null !== $this->sourceRepository->deletionRunId($sourceId, $organizationId)
+                || ! $this->sourceRepository->findByIdInOrganization($sourceId, $organizationId) instanceof Source
+            ) {
+                throw new SourceUnavailableException();
+            }
+
+            throw $exception;
         }
     }
 

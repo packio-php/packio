@@ -355,6 +355,11 @@ final readonly class SourceProviderInstanceService
         return $result;
     }
 
+    public function deleteForOrganization(string $organizationId): void
+    {
+        $this->sourceProviderInstanceCleanupRepository->deleteForOrganization($organizationId);
+    }
+
     public function requireInOrganization(string $id, string $organizationId): SourceProviderInstance
     {
         $instance = $this->sourceProviderInstanceRepository->findByIdInOrganization($id, $organizationId);

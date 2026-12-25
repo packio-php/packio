@@ -9,24 +9,26 @@ use Packio\Source\Api\Exception\SourceProviderInstanceException;
 use Packio\Source\Domain\Dto\SourceProviderInstanceCleanupResult;
 use Packio\Source\Domain\Entity\ProviderAuthorization;
 use Packio\Source\Domain\Entity\Source;
+use Packio\Source\Domain\Entity\SourceOAuthAccount;
 use Packio\Source\Domain\Entity\SourceProviderInstance;
-use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
-use Packio\Source\Domain\Repository\SourceOAuthAccountRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use RuntimeException;
 
+use function array_filter;
 use function array_map;
+use function array_unique;
 use function array_values;
 use function count;
+use function sort;
 
 final readonly class SourceProviderInstanceCleanupRepository implements SourceProviderInstanceCleanupRepositoryInterface
 {
     public function __construct(
         private SourceProviderInstanceRepository $sourceProviderInstanceRepository,
         private SourceRepositoryInterface $sourceRepository,
-        private ProviderAuthorizationRepositoryInterface $providerAuthorizationRepository,
-        private SourceOAuthAccountRepositoryInterface $sourceOAuthAccountRepository,
+        private ProviderAuthorizationRepository $providerAuthorizationRepository,
+        private SourceOAuthAccountRepository $sourceOAuthAccountRepository,
     ) {}
 
     public function deleteStrict(string $organizationId, string $providerInstanceId): void
@@ -94,6 +96,41 @@ final readonly class SourceProviderInstanceCleanupRepository implements SourcePr
         }
 
         return $result;
+    }
+
+    public function deleteForOrganization(string $organizationId): void
+    {
+        $this->sourceProviderInstanceRepository->transactionally(function(DatabaseInterface $database) use ($organizationId): void {
+            $instances  = $this->sourceProviderInstanceRepository->findByOrganization($organizationId);
+            $accountIds = [];
+            foreach ($instances as $instance) {
+                $instanceId = $instance->getIdentifier()->toString();
+                $this->lockProviderInstanceDependencies($database, $organizationId, $instanceId);
+                foreach ($this->sourceOAuthAccountRepository->findByProviderInstance($instanceId) as $sourceOAuthAccount) {
+                    $accountIds[] = $sourceOAuthAccount->getIdentifier()->toString();
+                }
+            }
+
+            foreach ($this->providerAuthorizationRepository->findByOrganization($organizationId) as $authorization) {
+                $accountIds[] = (string) $authorization->sourceOAuthAccountId();
+                $this->providerAuthorizationRepository->deleteAndFlush($authorization);
+            }
+
+            // Fixed lock order: another organization sharing these accounts may be deleted at the same time.
+            $accountIds = array_unique(array_filter($accountIds));
+            sort($accountIds);
+            foreach ($accountIds as $accountId) {
+                $this->sourceOAuthAccountRepository->withLockedById($accountId, function(SourceOAuthAccount $sourceOAuthAccount) use ($accountId): void {
+                    if (0 === $this->providerAuthorizationRepository->countBySourceOAuthAccountId($accountId)) {
+                        $this->sourceOAuthAccountRepository->deleteAndFlush($sourceOAuthAccount);
+                    }
+                });
+            }
+
+            foreach ($instances as $instance) {
+                $this->sourceProviderInstanceRepository->deleteAndFlush($instance);
+            }
+        });
     }
 
     private function requireLockedInstance(string $organizationId, string $providerInstanceId): SourceProviderInstance

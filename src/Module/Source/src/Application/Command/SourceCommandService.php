@@ -216,6 +216,10 @@ final readonly class SourceCommandService
             $organizationId,
         );
         if ($existing instanceof Source) {
+            if ($existing->isDeleting()) {
+                throw new SourceInputException('This repository is still being deleted. Try again in a few minutes.');
+            }
+
             $existing->updateDefaultRef($source->defaultRef());
             $existing->updateVisibility($registerSourceCommand->visibility);
             $existing->updateKeepLastReleases($registerSourceCommand->keepLastReleases);

@@ -657,6 +657,18 @@ final readonly class SourceCommandService
         );
     }
 
+    /**
+     * @template T
+     *
+     * @param callable(): T $write
+     *
+     * @return T
+     */
+    public function publishForSource(string $id, string $organizationId, callable $write): mixed
+    {
+        return $this->sourceRepository->publishForSource($id, $organizationId, $write);
+    }
+
     public function markSyncSucceeded(string $id, string $defaultRef = ''): ?Source
     {
         return $this->sourceMaintenanceService->markSyncSucceeded($id, $defaultRef);

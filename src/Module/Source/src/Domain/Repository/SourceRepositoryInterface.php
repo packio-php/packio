@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Packio\Source\Domain\Repository;
 
+use Packio\Source\Api\Exception\SourceUnavailableException;
 use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Value\SourceDeletionInitiation;
 use Sirix\Cycle\Extension\Domain\Contract\EntityInterface;
@@ -38,6 +39,20 @@ interface SourceRepositoryInterface
         bool $previousActive,
         string $deletionRunId,
     ): void;
+
+    /**
+     * Runs one short publication write in a transaction that keeps a deletion
+     * of the source waiting. Writes of the same source do not block each other.
+     *
+     * @template T
+     *
+     * @param callable(): T $write
+     *
+     * @return T
+     *
+     * @throws SourceUnavailableException when the source is being deleted or gone
+     */
+    public function publishForSource(string $id, string $organizationId, callable $write): mixed;
 
     /** Ensures organization-driven deletion uses its exact lifecycle run. */
     public function ensureDeletionRun(string $id, string $organizationId, string $deletionRunId): bool;

@@ -89,7 +89,7 @@ final class PublicationApiFacadeTest extends TestCase
                     return null;
                 }
 
-                public function publishRelease(array $releaseData): array
+                public function publishRelease(array $releaseData, string $sourceId): array
                 {
                     return $releaseData;
                 }

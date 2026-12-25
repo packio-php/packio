@@ -8,6 +8,7 @@ use Common\Persistence\Cycle\HasDatabaseAccessTrait;
 use Cycle\Database\DatabaseInterface;
 use Cycle\Database\Injection\Fragment;
 use Override;
+use Packio\Source\Api\Exception\SourceUnavailableException;
 use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Exception\SourceProviderInstanceUnavailableException;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
@@ -16,7 +17,10 @@ use Packio\Source\Domain\Value\SourceDeletionInitiation;
 use Packio\Source\Domain\Value\SourceDeletionInitiationOutcome;
 use Ramsey\Uuid\Uuid;
 use Sirix\Cycle\Extension\Repository\AbstractWriteRepository;
+use Throwable;
+use Traversable;
 
+use function in_array;
 use function is_array;
 use function is_string;
 use function iterator_to_array;
@@ -174,6 +178,28 @@ final class SourceRepository extends AbstractWriteRepository implements SourceRe
         ;
 
         $this->detachFromHeap($id);
+    }
+
+    public function publishForSource(string $id, string $organizationId, callable $write): mixed
+    {
+        try {
+            return $this->database()->transaction(static function(DatabaseInterface $database) use ($id, $organizationId, $write): mixed {
+                // The query builder only knows FOR UPDATE, which would make writes of one source wait for each other.
+                $status = $database->getDriver(DatabaseInterface::WRITE)->query(
+                    'SELECT status FROM ' . $database->getPrefix() . 'sources WHERE uuid = ? AND organization_id = ? FOR SHARE',
+                    [$id, $organizationId],
+                )->fetchColumn();
+                if (! is_string($status) || Source::STATUS_DELETING === $status) {
+                    throw new SourceUnavailableException();
+                }
+
+                return $write();
+            });
+        } catch (Throwable $throwable) {
+            $this->detachPublicationsFromHeap();
+
+            throw $throwable;
+        }
     }
 
     public function ensureDeletionRun(string $id, string $organizationId, string $deletionRunId): bool
@@ -465,6 +491,20 @@ final class SourceRepository extends AbstractWriteRepository implements SourceRe
         $source = $this->findById($id);
         if ($source instanceof Source) {
             $this->orm->getHeap()->detach($source);
+        }
+    }
+
+    /**
+     * Forgets entities whose flushed values were rolled back. Cleaning the whole
+     * heap would make the worker insert its current job again when saving it.
+     */
+    private function detachPublicationsFromHeap(): void
+    {
+        $heap = $this->orm->getHeap();
+        foreach ($heap instanceof Traversable ? iterator_to_array($heap, false) : [] as $entity) {
+            if (in_array($heap->get($entity)?->getRole(), ['package', 'release'], true)) {
+                $heap->detach($entity);
+            }
         }
     }
 

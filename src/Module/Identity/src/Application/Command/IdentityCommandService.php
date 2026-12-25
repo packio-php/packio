@@ -247,7 +247,7 @@ final readonly class IdentityCommandService
     {
         $this->assertOwnerContext($registryActorContext);
 
-        return $this->registryTokenCommandService->revokeForOrganizationUser(
+        return $this->registryTokenCommandService->revokeInOrganization(
             $id,
             $registryActorContext->organizationId,
             $registryActorContext->actorId,

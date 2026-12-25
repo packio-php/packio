@@ -18,6 +18,7 @@ use Packio\Application\Security\Http\ClientIpResolverInterface;
 use Packio\Application\Security\Session\PendingEmailVerificationSession;
 use Packio\Application\Security\Turnstile\TurnstileRequestGuard;
 use Packio\Application\Service\SafeRedirectTarget;
+use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
 use Packio\Identity\Api\OAuthApiFacadeInterface;
 use Packio\Identity\Application\Command\ApiAccessTokenCommandService;
@@ -39,6 +40,7 @@ use Packio\Identity\Application\Command\VerificationDispatch;
 use Packio\Identity\Application\Listener\SendEmailVerificationCodeListener;
 use Packio\Identity\Application\Listener\SendPasswordResetLinkListener;
 use Packio\Identity\Application\Mail\AuthEmailTemplateRendererInterface;
+use Packio\Identity\Application\Port\AuditRecorderPort;
 use Packio\Identity\Application\Port\AuthMailQueuePort;
 use Packio\Identity\Application\Port\RegistrationPolicyPort;
 use Packio\Identity\Application\Query\ApiAccessTokenQueryService;
@@ -53,6 +55,7 @@ use Packio\Identity\Domain\Repository\RegistryAccessTokenRepositoryInterface;
 use Packio\Identity\Domain\Repository\UserOAuthAccountRepositoryInterface;
 use Packio\Identity\Domain\Repository\UserRepositoryInterface;
 use Packio\Identity\Domain\Repository\UserSignInRepositoryInterface;
+use Packio\Identity\Infrastructure\Adapter\AuditRecorderAdapter;
 use Packio\Identity\Infrastructure\Adapter\RegistrationPolicyAdapter;
 use Packio\Identity\Infrastructure\Adapter\Worker\AuthMailJobHandler;
 use Packio\Identity\Infrastructure\Adapter\Worker\AuthMailQueueAdapter;
@@ -142,6 +145,7 @@ use Sirix\ObjectMapper\Contract\ObjectMapperInterface;
 return [
     'dependencies'               => [
         'aliases'    => [
+            AuditRecorderPort::class                             => AuditRecorderAdapter::class,
             AuthMailQueuePort::class                             => AuthMailQueueAdapter::class,
             AuthEmailTemplateRendererInterface::class            => AuthEmailTemplateRenderer::class,
             RegistrationPolicyPort::class                        => RegistrationPolicyAdapter::class,
@@ -170,6 +174,7 @@ return [
             OAuthTokenResponseMapper::class         => OAuthTokenResponseMapper::class,
         ],
         'factories'  => [
+            AuditRecorderAdapter::class                             => ConfigAbstractFactory::class,
             AuthMailQueueAdapter::class                             => ConfigAbstractFactory::class,
             AuthEmailTemplateRenderer::class                        => ConfigAbstractFactory::class,
             AuthMailJobHandler::class                               => ConfigAbstractFactory::class,
@@ -287,6 +292,7 @@ return [
         ],
     ],
     ConfigAbstractFactory::class => [
+        AuditRecorderAdapter::class                             => [AuditApiFacadeInterface::class],
         AuthMailQueueAdapter::class                             => [JobApiFacadeInterface::class, SecretEncryptorInterface::class],
         AuthEmailTemplateRenderer::class                        => [BrandingConfig::class],
         AuthMailJobHandler::class                               => [SecretEncryptorInterface::class, EmailVerificationService::class, PasswordResetService::class],
@@ -346,6 +352,7 @@ return [
             RegistryAccessTokenRepositoryInterface::class,
             BrandingConfig::class,
             RegistryAccessTokenSecrets::class,
+            AuditRecorderPort::class,
         ],
         EmailVerificationService::class                         => [
             EmailVerificationCodeRepositoryInterface::class,

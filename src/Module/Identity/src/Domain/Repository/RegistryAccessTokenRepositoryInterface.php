@@ -24,6 +24,8 @@ interface RegistryAccessTokenRepositoryInterface
 
     public function findByIdForOwnerInOrganization(string $id, string $ownerUserId, string $organizationId): ?RegistryAccessToken;
 
+    public function findByIdInOrganization(string $id, string $organizationId): ?RegistryAccessToken;
+
     public function findByTokenHash(string $tokenHash): ?RegistryAccessToken;
 
     /**

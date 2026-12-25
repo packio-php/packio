@@ -18,7 +18,7 @@ interface WebhookRegistrarInterface
      * Best-effort deletion of a previously registered webhook.
      * Returns true if the webhook was deleted or did not exist.
      */
-    public function deregister(Source $source): bool;
+    public function deregister(Source $source): WebhookDeregistrationOutcome;
 
     /**
      * Provider key this registrar supports (e.g. "github", "gitlab").

@@ -432,6 +432,7 @@ return [
             SourceWebhookSecrets::class,
             SourceProviderMetadataCatalog::class,
             SourceProviderInstanceCleanupRepositoryInterface::class,
+            AuditRecorderPort::class,
         ],
         SourceQueryService::class                                        => [
             SourceRepositoryInterface::class,

@@ -13,6 +13,7 @@ use Packio\Source\Application\Command\SourceMaintenanceService;
 use Packio\Source\Application\Dto\MembershipData;
 use Packio\Source\Application\Dto\SourceCreationExecutionResult;
 use Packio\Source\Application\Dto\WebhookRegistrationResult;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Port\JobSchedulerPort;
 use Packio\Source\Application\Port\OAuthProviderPort;
 use Packio\Source\Application\Port\OrganizationMembershipPort;
@@ -196,6 +197,7 @@ final class SourceCreationExecutionServiceTest extends TestCase
             sourceWebhookSecrets: new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             sourceProviderMetadataCatalog: new SourceProviderMetadataCatalog(),
             sourceProviderInstanceCleanupRepository: $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            auditRecorderPort: $this->createStub(AuditRecorderPort::class),
         );
     }
 }

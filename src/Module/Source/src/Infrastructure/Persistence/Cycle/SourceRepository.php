@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Packio\Source\Infrastructure\Persistence\Cycle;
 
+use const JSON_THROW_ON_ERROR;
+
 use Common\Persistence\Cycle\HasDatabaseAccessTrait;
 use Cycle\Database\DatabaseInterface;
 use Cycle\Database\Injection\Fragment;
@@ -24,6 +26,7 @@ use function in_array;
 use function is_array;
 use function is_string;
 use function iterator_to_array;
+use function json_encode;
 
 /**
  * @extends AbstractWriteRepository<Source>
@@ -51,6 +54,31 @@ final class SourceRepository extends AbstractWriteRepository implements SourceRe
         });
 
         return $source;
+    }
+
+    public function updateProviderConfig(Source $source, array $providerConfig): void
+    {
+        $this->database()->update('sources')->values([
+            'provider_config' => json_encode($providerConfig, JSON_THROW_ON_ERROR),
+            'updated_at'      => new Fragment('CURRENT_TIMESTAMP'),
+        ])->where('uuid', $source->getIdentifier()->toString())
+            ->run()
+        ;
+
+        $source->replaceProviderConfig($providerConfig);
+        $this->orm->getHeap()->detach($source);
+    }
+
+    public function transactionally(callable $callback): mixed
+    {
+        try {
+            return $this->database()->transaction(static fn (): mixed => $callback());
+        } catch (Throwable $throwable) {
+            // The ORM already marked nested writes as done; forget every entity the rollback undid.
+            $this->orm->getHeap()->clean();
+
+            throw $throwable;
+        }
     }
 
     public function findById(string $id): ?Source

@@ -45,6 +45,25 @@ final class SourceDtoMapperTest extends TestCase
     }
 
     #[Test]
+    public function hidesTheWebhookRemovalCounter(): void
+    {
+        $source = $this->source('1', '');
+        $source->replaceProviderConfig([
+            'owner'                        => 'acme',
+            Source::WEBHOOK_DEREGISTRATION => [
+                'deletion_run_id' => 'run-1',
+                'attempts'        => 2,
+            ],
+        ]);
+
+        $sourceDto = new SourceDtoMapper($this->createStub(ProviderAuthorizationRepositoryInterface::class), new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')))->map($source);
+
+        self::assertSame([
+            'owner' => 'acme',
+        ], $sourceDto->providerConfig);
+    }
+
+    #[Test]
     public function mapsOrganizationSourcesWithOneAuthorizationQuery(): void
     {
         $providerAuthorization = ProviderAuthorization::authorize('org-1', 'github', 'oauth', []);

@@ -56,6 +56,21 @@ final class SourceDeleteJobHandlerTest extends TestCase
     }
 
     #[Test]
+    public function postponesTheJobByTheDelayOfADeferredDeletion(): void
+    {
+        $execution = $this->createStub(SourceDeletionExecutionInterface::class);
+        $execution->method('execute')->willReturn(new SourceDeletionExecutionResult(SourceDeletionOutcome::Deferred, deferSeconds: 125));
+
+        $jobResult = new SourceDeleteJobHandler($execution)->handle([
+            'source_id'       => 'source-1',
+            'organization_id' => 'org-1',
+            'deletion_run_id' => 'run-1',
+        ], $this->createStub(JobLoggerInterface::class));
+
+        self::assertSame(125, $jobResult->deferSeconds());
+    }
+
+    #[Test]
     public function rejectsInvalidPayloadWithoutCallingExecution(): void
     {
         $execution = $this->createMock(SourceDeletionExecutionInterface::class);

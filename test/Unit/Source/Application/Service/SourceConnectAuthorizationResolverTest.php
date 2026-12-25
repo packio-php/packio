@@ -11,6 +11,7 @@ use Common\Security\StoredSecretResolver;
 use Packio\Shared\Domain\Organization\ActorContext;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceMaintenanceService;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Provider\SourceProviderRegistryInterface;
 use Packio\Source\Application\Security\ProviderAuthorizationFactory;
 use Packio\Source\Application\Security\ProviderAuthorizationSecrets;
@@ -201,6 +202,7 @@ final class SourceConnectAuthorizationResolverTest extends TestCase
                 new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
                 new SourceProviderMetadataCatalog(),
                 $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+                $this->createStub(AuditRecorderPort::class),
             ),
             new SourceAuthorizationStrategyResolver(),
             $providerAuthorizationRepository,

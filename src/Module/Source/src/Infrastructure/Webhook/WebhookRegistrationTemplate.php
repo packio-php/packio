@@ -8,6 +8,7 @@ use Common\Branding\BrandingConfig;
 use Packio\Source\Application\Dto\WebhookRegistrationResult;
 use Packio\Source\Application\Security\SourceWebhookSecrets;
 use Packio\Source\Application\Service\SecretResolverInterface;
+use Packio\Source\Application\Service\WebhookDeregistrationOutcome;
 use Packio\Source\Application\Service\WebhookRegistrarInterface;
 use Packio\Source\Domain\Entity\Source;
 
@@ -82,7 +83,7 @@ final readonly class WebhookRegistrationTemplate implements WebhookRegistrarInte
         return new WebhookRegistrationResult(true, $hookId, 'Webhook registered successfully.', false);
     }
 
-    public function deregister(Source $source): bool
+    public function deregister(Source $source): WebhookDeregistrationOutcome
     {
         $token = $this->secretResolver->resolveSourceAuthorizationSecret(
             $source->getIdentifier()->toString(),
@@ -90,7 +91,7 @@ final readonly class WebhookRegistrationTemplate implements WebhookRegistrarInte
 
         $externalId = (string) ($source->providerConfig()['webhook_external_id'] ?? '');
         if (null === $token || '' === trim($token) || '' === $externalId || ! $this->webhookProviderAdapter->canDeregister($source)) {
-            return false;
+            return WebhookDeregistrationOutcome::Rejected;
         }
 
         $response = $this->requestWithAuthRetry(
@@ -100,7 +101,11 @@ final readonly class WebhookRegistrationTemplate implements WebhookRegistrarInte
             null,
         );
 
-        return 204 === $response['status'] || 404 === $response['status'];
+        return match (true) {
+            204 === $response['status'], 404 === $response['status']                                                        => WebhookDeregistrationOutcome::Removed,
+            0 === $response['status'], 408 === $response['status'], 429 === $response['status'], 500 <= $response['status'] => WebhookDeregistrationOutcome::Temporary,
+            default                                                                                                         => WebhookDeregistrationOutcome::Rejected,
+        };
     }
 
     /**

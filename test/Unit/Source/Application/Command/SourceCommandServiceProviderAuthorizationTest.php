@@ -9,6 +9,7 @@ use Common\Security\SecretEncryptorInterface;
 use Common\Security\SodiumSecretEncryptor;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceMaintenanceService;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Provider\SourceProviderRegistryInterface;
 use Packio\Source\Application\Security\ProviderAuthorizationFactory;
 use Packio\Source\Application\Security\ProviderAuthorizationSecrets;
@@ -79,6 +80,7 @@ final class SourceCommandServiceProviderAuthorizationTest extends TestCase
             new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             new SourceProviderMetadataCatalog(),
             $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            $this->createStub(AuditRecorderPort::class),
         );
 
         self::assertSame(

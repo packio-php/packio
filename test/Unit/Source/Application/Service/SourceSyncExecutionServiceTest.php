@@ -12,6 +12,7 @@ use Packio\Source\Api\Exception\SourceUnavailableException;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceMaintenanceService;
 use Packio\Source\Application\Dto\SourceSyncResult;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Port\JobSchedulerPort;
 use Packio\Source\Application\Port\OAuthProviderPort;
 use Packio\Source\Application\Port\OrganizationQueryPort;
@@ -615,6 +616,7 @@ final class SourceSyncExecutionServiceTest extends TestCase
             sourceWebhookSecrets: new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             sourceProviderMetadataCatalog: new SourceProviderMetadataCatalog(),
             sourceProviderInstanceCleanupRepository: $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            auditRecorderPort: $this->createStub(AuditRecorderPort::class),
         );
     }
 

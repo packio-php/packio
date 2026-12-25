@@ -10,13 +10,16 @@ use Common\Branding\BrandingConfig;
 use Common\Infrastructure\HttpClient\UpstreamHttpClient;
 use Common\Security\SodiumSecretEncryptor;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use Packio\Source\Application\Security\SourceWebhookSecrets;
 use Packio\Source\Application\Service\SecretResolverInterface;
+use Packio\Source\Application\Service\WebhookDeregistrationOutcome;
 use Packio\Source\Domain\Entity\ProviderAuthorization;
 use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Entity\SourceOAuthAccount;
@@ -27,6 +30,7 @@ use Packio\Source\Infrastructure\Webhook\GitlabSelfHostedWebhookProviderAdapter;
 use Packio\Source\Infrastructure\Webhook\GitlabWebhookProviderAdapter;
 use Packio\Source\Infrastructure\Webhook\WebhookHttpRequestor;
 use Packio\Source\Infrastructure\Webhook\WebhookRegistrationTemplate;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
@@ -718,6 +722,65 @@ final class HttpWebhookRegistrarContractTest extends TestCase
         self::assertStringNotContainsString('Codeberg', $webhookRegistrationResult->message);
     }
 
+    #[Test]
+    #[DataProvider('deletionResponses')]
+    public function deregisterClassifiesTheProviderAnswer(int $status, WebhookDeregistrationOutcome $webhookDeregistrationOutcome): void
+    {
+        $history  = [];
+        $source   = $this->buildSource('github', 'org-one', 'repo-one', 'hook-1');
+        $template = $this->webhookTemplate('github', [[
+            'status' => $status,
+            'body'   => null,
+        ]], $history, 'github-token');
+
+        self::assertSame($webhookDeregistrationOutcome, $template->deregister($source));
+        self::assertSame('DELETE', $this->request($history, 0)->getMethod());
+        self::assertSame('https://api.github.com/repos/org-one/repo-one/hooks/hook-1', (string) $this->request($history, 0)->getUri());
+    }
+
+    /** @return iterable<string, array{int, WebhookDeregistrationOutcome}> */
+    public static function deletionResponses(): iterable
+    {
+        yield 'deleted' => [204, WebhookDeregistrationOutcome::Removed];
+
+        yield 'already gone' => [404, WebhookDeregistrationOutcome::Removed];
+
+        yield 'request timeout' => [408, WebhookDeregistrationOutcome::Temporary];
+
+        yield 'rate limit' => [429, WebhookDeregistrationOutcome::Temporary];
+
+        yield 'provider error' => [500, WebhookDeregistrationOutcome::Temporary];
+
+        yield 'provider unavailable' => [503, WebhookDeregistrationOutcome::Temporary];
+
+        yield 'token rejected' => [401, WebhookDeregistrationOutcome::Rejected];
+
+        yield 'no permission' => [403, WebhookDeregistrationOutcome::Rejected];
+
+        yield 'other client error' => [422, WebhookDeregistrationOutcome::Rejected];
+    }
+
+    #[Test]
+    public function deregisterTreatsAMissingAnswerAsTemporary(): void
+    {
+        $history  = [];
+        $template = $this->webhookTemplate('github', [
+            new ConnectException('Connection refused', new Request('DELETE', 'https://api.github.com')),
+        ], $history, 'github-token');
+
+        self::assertSame(WebhookDeregistrationOutcome::Temporary, $template->deregister($this->buildSource('github', 'org-one', 'repo-one', 'hook-1')));
+    }
+
+    #[Test]
+    public function deregisterWithoutATokenIsRejectedWithoutCallingTheProvider(): void
+    {
+        $history  = [];
+        $template = $this->webhookTemplate('github', [], $history, '');
+
+        self::assertSame(WebhookDeregistrationOutcome::Rejected, $template->deregister($this->buildSource('github', 'org-one', 'repo-one', 'hook-1')));
+        self::assertCount(0, $history);
+    }
+
     private function brandingConfig(): BrandingConfig
     {
         return new BrandingConfig([
@@ -727,13 +790,13 @@ final class HttpWebhookRegistrarContractTest extends TestCase
     }
 
     /**
-     * @param list<array{status: int, body: mixed}> $responses
-     * @param list<array<string, mixed>>            $history
+     * @param list<array{status: int, body: mixed}|ConnectException> $responses
+     * @param list<array<string, mixed>>                             $history
      */
     private function httpClient(array $responses, array &$history = []): UpstreamHttpClient
     {
         $mockHandler = new MockHandler(array_map(
-            fn (array $response): Response => new Response(
+            fn (array|ConnectException $response): ConnectException|Response => $response instanceof ConnectException ? $response : new Response(
                 $response['status'],
                 [],
                 null === $response['body'] ? '' : (is_string($response['body']) ? $response['body'] : json_encode($response['body'], JSON_THROW_ON_ERROR)),
@@ -776,7 +839,7 @@ final class HttpWebhookRegistrarContractTest extends TestCase
         return $payload;
     }
 
-    private function buildSource(string $provider, string $owner, string $repo): Source
+    private function buildSource(string $provider, string $owner, string $repo, string $webhookId = ''): Source
     {
         $host = match ($provider) {
             'github'    => 'github.com',
@@ -808,6 +871,9 @@ final class HttpWebhookRegistrarContractTest extends TestCase
                     'base_url' => 'https://forge.company.test/git',
                 ] : []),
                 'webhook_secret' => self::SECRET,
+                ...('' !== $webhookId ? [
+                    'webhook_external_id' => $webhookId,
+                ] : []),
             ],
         );
         $source->setIdentifier(Uuid::uuid7());
@@ -827,8 +893,8 @@ final class HttpWebhookRegistrarContractTest extends TestCase
     }
 
     /**
-     * @param list<array{status: int, body: mixed}> $responses
-     * @param list<array<string, mixed>>            $history
+     * @param list<array{status: int, body: mixed}|ConnectException> $responses
+     * @param list<array<string, mixed>>                             $history
      */
     private function webhookTemplate(
         string $provider,

@@ -112,7 +112,7 @@ final readonly class WebhookAutoRegistrationService
 
         // register() has just stored the hook id that deregister() needs.
         $source = $this->sourceRepository->findById($source->getIdentifier()->toString()) ?? $source;
-        if (! $this->deregister($source)) {
+        if (WebhookDeregistrationOutcome::Removed !== $this->deregister($source)) {
             return WebhookRegistrationResult::failure('Could not delete the previous webhook at the upstream provider.');
         }
 
@@ -128,10 +128,9 @@ final readonly class WebhookAutoRegistrationService
     /**
      * Attempts to delete a previously registered webhook at the upstream provider.
      *
-     * Returns true if deleted, already absent, or provider not supported.
-     * Never throws.
+     * Provider errors never throw. The provider not being supported counts as removed.
      */
-    public function deregister(Source $source, ?string $deletionRunId = null): bool
+    public function deregister(Source $source, ?string $deletionRunId = null): WebhookDeregistrationOutcome
     {
         if (null !== $deletionRunId) {
             $this->logger?->info('Starting idempotent upstream webhook deletion.', [
@@ -143,17 +142,26 @@ final readonly class WebhookAutoRegistrationService
 
         $registrar = $this->webhookRegistrarRegistry->forProvider($source->provider());
         if (! $registrar instanceof WebhookRegistrarInterface) {
-            return true;
+            return WebhookDeregistrationOutcome::Removed;
         }
+
+        $error = null;
 
         try {
-            $deleted = $registrar->deregister($source);
-        } catch (Throwable) {
-            return false;
+            $outcome = $registrar->deregister($source);
+        } catch (Throwable $throwable) {
+            $error   = $throwable::class;
+            $outcome = $throwable instanceof SourceTokenMissingException
+                || $throwable instanceof SourceTokenRefreshUnavailableException
+                || ($throwable instanceof SourceTokenRefreshFailedException && $throwable->requiresReauthorization)
+                    ? WebhookDeregistrationOutcome::Rejected
+                    : WebhookDeregistrationOutcome::Temporary;
         }
 
-        if ($deleted) {
-            $this->clearExternalId($source->getIdentifier()->toString());
+        if (WebhookDeregistrationOutcome::Removed === $outcome) {
+            $config = $source->providerConfig();
+            unset($config['webhook_external_id']);
+            $this->sourceRepository->updateProviderConfig($source, $config);
         }
 
         if (null !== $deletionRunId) {
@@ -161,11 +169,12 @@ final readonly class WebhookAutoRegistrationService
                 'source_id'       => $source->getIdentifier()->toString(),
                 'organization_id' => $source->organizationId(),
                 'deletion_run_id' => $deletionRunId,
-                'deleted'         => $deleted,
+                'outcome'         => $outcome->value,
+                'error'           => $error,
             ]);
         }
 
-        return $deleted;
+        return $outcome;
     }
 
     /**
@@ -193,19 +202,6 @@ final readonly class WebhookAutoRegistrationService
         }
 
         $config['webhook_external_id'] = $externalId;
-        $entity->replaceProviderConfig($config);
-        $this->sourceRepository->save($entity);
-    }
-
-    private function clearExternalId(string $sourceId): void
-    {
-        $entity = $this->sourceRepository->findById($sourceId);
-        if (! $entity instanceof Source) {
-            return;
-        }
-
-        $config = $entity->providerConfig();
-        unset($config['webhook_external_id']);
         $entity->replaceProviderConfig($config);
         $this->sourceRepository->save($entity);
     }

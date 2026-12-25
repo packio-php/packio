@@ -15,6 +15,25 @@ interface SourceRepositoryInterface
 
     public function save(Source $source): Source;
 
+    /**
+     * Writes only the provider configuration and detaches the entity.
+     *
+     * save() locks the provider instance before the source row. A deletion job already holds
+     * the source row, so taking the instance locks there could deadlock with another save.
+     *
+     * @param array<string, mixed> $providerConfig
+     */
+    public function updateProviderConfig(Source $source, array $providerConfig): void;
+
+    /**
+     * @template T
+     *
+     * @param callable(): T $callback
+     *
+     * @return T
+     */
+    public function transactionally(callable $callback): mixed;
+
     public function deleteAndFlush(EntityInterface $entity, bool $cascade = true): void;
 
     public function findById(string $id): ?Source;

@@ -71,6 +71,7 @@ final class SourceJobSchedulerTest extends TestCase
             new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             new SourceProviderMetadataCatalog(),
             $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            $this->createStub(AuditRecorderPort::class),
         );
 
         $this->sourceJobScheduler = new SourceJobScheduler(

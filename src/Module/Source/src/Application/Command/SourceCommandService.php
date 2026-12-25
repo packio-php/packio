@@ -11,6 +11,7 @@ use Packio\Source\Api\Exception\SourceInputException;
 use Packio\Source\Application\Dto\SourceOAuthAuthorizationData;
 use Packio\Source\Application\Dto\WebhookRegistrationResult;
 use Packio\Source\Application\Exception\SourceOAuthAuthorizationException;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Provider\SourceProviderRegistryInterface;
 use Packio\Source\Application\Security\ProviderAuthorizationFactory;
 use Packio\Source\Application\Security\ProviderAuthorizationSecrets;
@@ -19,6 +20,7 @@ use Packio\Source\Application\Service\SourceAuthorizationInvalidationService;
 use Packio\Source\Application\Service\SourceOAuthAccountOwnershipStatus;
 use Packio\Source\Application\Service\SourceOAuthAccountOwnershipVerifierInterface;
 use Packio\Source\Application\Service\WebhookAutoRegistrationService;
+use Packio\Source\Application\Service\WebhookDeregistrationOutcome;
 use Packio\Source\Domain\Dto\SourceRegistrationData;
 use Packio\Source\Domain\Entity\ProviderAuthorization;
 use Packio\Source\Domain\Entity\Source;
@@ -39,6 +41,8 @@ use function trim;
 
 final readonly class SourceCommandService
 {
+    public const string WEBHOOK_LEFT_EVENT = 'source.webhook.left_at_provider';
+
     public function __construct(
         private SourceRepositoryInterface $sourceRepository,
         private ProviderAuthorizationRepositoryInterface $providerAuthorizationRepository,
@@ -54,6 +58,7 @@ final readonly class SourceCommandService
         private SourceWebhookSecrets $sourceWebhookSecrets,
         private SourceProviderMetadataCatalog $sourceProviderMetadataCatalog,
         private SourceProviderInstanceCleanupRepositoryInterface $sourceProviderInstanceCleanupRepository,
+        private AuditRecorderPort $auditRecorderPort,
     ) {}
 
     public function authorizeProvider(AuthorizeProviderCommand $authorizeProviderCommand): ProviderAuthorization
@@ -500,66 +505,78 @@ final readonly class SourceCommandService
     }
 
     /**
+     * Null when Packio has no registered webhook to remove.
+     */
+    public function deregisterWebhookBeforeDeletion(Source $source, ?string $deletionRunId = null): ?WebhookDeregistrationOutcome
+    {
+        if (
+            '' === (string) ($source->providerConfig()['webhook_external_id'] ?? '')
+            || ! $this->webhookAutoRegistrationService->supports($source->provider())
+        ) {
+            return null;
+        }
+
+        return $this->webhookAutoRegistrationService->deregister($source, $deletionRunId);
+    }
+
+    /**
+     * Has to run in the transaction of the deletion job.
+     *
      * @return array{
      *     source_found: bool,
      *     deregistration_required: bool,
      *     deregistered: bool,
-     *     deleted: bool
+     *     deleted: bool,
+     *     leftover_webhook: null|array{provider: string, repository_url: string, webhook_id: string, reason: string}
      * }
      */
     public function deleteSourceAfterWebhookCleanup(
         string $id,
-        ?string $organizationId = null,
-        ?string $deletionRunId = null,
+        string $organizationId,
+        string $deletionRunId,
+        ?WebhookDeregistrationOutcome $webhookDeregistrationOutcome,
     ): array {
-        $source = null !== $organizationId
-            ? $this->sourceRepository->findByIdInOrganization($id, $organizationId)
-            : $this->sourceRepository->findById($id);
+        $source   = $this->sourceRepository->findByIdInOrganization($id, $organizationId);
+        $found    = $source instanceof Source;
+        $deleted  = ! $found;
+        $leftover = null;
 
-        if (! $source instanceof Source) {
-            return [
-                'source_found'            => false,
-                'deregistration_required' => false,
-                'deregistered'            => false,
-                'deleted'                 => true,
-            ];
-        }
-
-        if (
-            null !== $deletionRunId
-            && ! $this->sourceRepository->isDeletionRunCurrent($id, (string) $organizationId, $deletionRunId)
-        ) {
-            return [
-                'source_found'            => true,
-                'deregistration_required' => false,
-                'deregistered'            => false,
-                'deleted'                 => false,
-            ];
-        }
-
-        $deregistrationRequired = $this->webhookAutoRegistrationService->supports($source->provider())
-            && '' !== (string) ($source->providerConfig()['webhook_external_id'] ?? '');
-        $deregistered = false;
-
-        if ($deregistrationRequired) {
-            $deregistered = $this->webhookAutoRegistrationService->deregister($source, $deletionRunId);
+        if ($found && $this->sourceRepository->isDeletionRunCurrent($id, $organizationId, $deletionRunId)) {
+            $deleted = $this->sourceMaintenanceService->deleteSource($id);
+            if ($deleted) {
+                $leftover = $this->recordLeftoverWebhook($source, $webhookDeregistrationOutcome, $deletionRunId);
+            }
         }
 
         return [
-            'source_found'            => true,
-            'deregistration_required' => $deregistrationRequired,
-            'deregistered'            => $deregistered,
-            'deleted'                 => $this->sourceMaintenanceService->deleteSource($id),
+            'source_found'            => $found,
+            'deregistration_required' => $webhookDeregistrationOutcome instanceof WebhookDeregistrationOutcome,
+            'deregistered'            => WebhookDeregistrationOutcome::Removed === $webhookDeregistrationOutcome,
+            'deleted'                 => $deleted,
+            'leftover_webhook'        => $leftover,
         ];
     }
 
+    /**
+     * Deletes at once: a webhook that cannot be removed in one attempt stays at the provider.
+     */
     public function deleteSource(string $id): bool
     {
-        if (! $this->sourceRepository->findById($id) instanceof Source) {
+        $source = $this->sourceRepository->findById($id);
+        if (! $source instanceof Source) {
             return false;
         }
 
-        return $this->deleteSourceAfterWebhookCleanup($id)['deleted'];
+        $outcome = $this->deregisterWebhookBeforeDeletion($source);
+
+        return $this->sourceRepository->transactionally(function() use ($id, $source, $outcome): bool {
+            $deleted = $this->sourceMaintenanceService->deleteSource($id);
+            if ($deleted) {
+                $this->recordLeftoverWebhook($source, $outcome, $source->deletionRunId() ?? '');
+            }
+
+            return $deleted;
+        });
     }
 
     /**
@@ -682,6 +699,45 @@ final readonly class SourceCommandService
     public function markSourceAuthorizationInvalidForSource(string $sourceId): void
     {
         $this->sourceAuthorizationInvalidationService->markInvalidForSource($sourceId);
+    }
+
+    /**
+     * @return null|array{provider: string, repository_url: string, webhook_id: string, reason: string}
+     */
+    private function recordLeftoverWebhook(
+        Source $source,
+        ?WebhookDeregistrationOutcome $webhookDeregistrationOutcome,
+        string $deletionRunId,
+    ): ?array {
+        if (
+            ! $webhookDeregistrationOutcome instanceof WebhookDeregistrationOutcome
+            || WebhookDeregistrationOutcome::Removed === $webhookDeregistrationOutcome
+        ) {
+            return null;
+        }
+
+        $sourceId = $source->getIdentifier()->toString();
+        $webhook  = [
+            'provider'       => $source->provider(),
+            'repository_url' => $source->canonicalUrl(),
+            'webhook_id'     => (string) ($source->providerConfig()['webhook_external_id'] ?? ''),
+            'reason'         => $webhookDeregistrationOutcome->value,
+        ];
+        $this->auditRecorderPort->recordOnce(
+            operationKey: 'source-webhook-left:' . $sourceId . ('' !== $deletionRunId ? ':' . $deletionRunId : ''),
+            event: self::WEBHOOK_LEFT_EVENT,
+            context: [
+                ...$webhook,
+                'deletion_run_id' => $deletionRunId,
+            ],
+            organizationId: $source->organizationId(),
+            sourceId: $sourceId,
+            actorId: '',
+            subjectType: 'source',
+            subjectId: $sourceId,
+        );
+
+        return $webhook;
     }
 
     private function authorizeProviderWithOAuthAccountData(

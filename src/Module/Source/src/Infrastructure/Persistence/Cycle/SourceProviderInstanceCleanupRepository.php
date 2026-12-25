@@ -96,6 +96,40 @@ final readonly class SourceProviderInstanceCleanupRepository implements SourcePr
         return $result;
     }
 
+    public function deleteForOrganization(string $organizationId): void
+    {
+        $this->sourceProviderInstanceRepository->transactionally(static function(DatabaseInterface $database) use ($organizationId): void {
+            // Blocks concurrent saves of authorizations and accounts for these instances.
+            $database->query('SELECT uuid FROM source_provider_instances WHERE organization_id = ? ORDER BY uuid FOR UPDATE', [$organizationId]);
+
+            // The lock makes parallel deletions of two organizations sharing an account see each other's result.
+            $accounts = $database->query(
+                <<<'SQL'
+                    SELECT uuid
+                    FROM source_oauth_accounts
+                    WHERE uuid::text IN (SELECT source_oauth_account_id FROM provider_authorizations WHERE organization_id = ?)
+                       OR provider_instance_id IN (SELECT uuid::text FROM source_provider_instances WHERE organization_id = ?)
+                    ORDER BY uuid
+                    FOR UPDATE
+                    SQL,
+                [$organizationId, $organizationId],
+            )->fetchAll();
+
+            $database->execute('DELETE FROM provider_authorizations WHERE organization_id = ?', [$organizationId]);
+            foreach ($accounts as $account) {
+                $database->execute(
+                    <<<'SQL'
+                        DELETE FROM source_oauth_accounts
+                        WHERE uuid = ?
+                          AND NOT EXISTS (SELECT 1 FROM provider_authorizations WHERE source_oauth_account_id = ?)
+                        SQL,
+                    [$account['uuid'], $account['uuid']],
+                );
+            }
+            $database->execute('DELETE FROM source_provider_instances WHERE organization_id = ?', [$organizationId]);
+        });
+    }
+
     private function requireLockedInstance(string $organizationId, string $providerInstanceId): SourceProviderInstance
     {
         $instance = $this->sourceProviderInstanceRepository->findLockedByIdInOrganization($providerInstanceId, $organizationId);

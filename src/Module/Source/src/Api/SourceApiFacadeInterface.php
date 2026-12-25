@@ -102,6 +102,12 @@ interface SourceApiFacadeInterface
      */
     public function deleteSourceProviderInstanceWithInactiveAuthorizationsInContext(ActorContext $actorContext, string $id): array;
 
+    /**
+     * Final step of organization deletion: removes its provider authorizations, provider instances
+     * and the OAuth accounts that no other organization uses.
+     */
+    public function deleteSourceAccessForOrganization(string $organizationId): void;
+
     public function sourceProviderInstanceAuthorizationUrl(
         string $organizationSlug,
         string $provider,

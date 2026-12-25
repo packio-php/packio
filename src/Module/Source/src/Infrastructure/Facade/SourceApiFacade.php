@@ -247,6 +247,11 @@ final readonly class SourceApiFacade implements SourceApiFacadeInterface
         ];
     }
 
+    public function deleteSourceAccessForOrganization(string $organizationId): void
+    {
+        $this->sourceProviderInstanceService->deleteForOrganization($organizationId);
+    }
+
     public function sourceProviderInstanceAuthorizationUrl(
         string $organizationSlug,
         string $provider,

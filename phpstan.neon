@@ -10,4 +10,5 @@ parameters:
 		- data/db/cycle/migrations/20260823.232001_0_0_default_backfill_organization_deletion_run_ids.php
 		- data/db/cycle/migrations/20261024.223059_0_0_default_change_organization_invitations_add_index_organization_invitations_token_unique_add_index_organization_invitations_org.php
 		- data/db/cycle/migrations/20261110.204555_0_0_default_change_organization_invitations_add_token_hash_add_index_organization_invitations_token_hash_unique.php
+		- data/db/cycle/migrations/20261225.120000_0_0_default_delete_source_access_of_deleted_organizations.php
 	ignoreErrors:

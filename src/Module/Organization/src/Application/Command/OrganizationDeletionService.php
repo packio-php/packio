@@ -205,6 +205,8 @@ final readonly class OrganizationDeletionService
         $invitationsDeleted = $this->deleteInvitations($organizationId);
         $membersDeleted     = $this->deleteMembers($organizationId);
 
+        $this->sourceDeletionSchedulerPort->deleteSourceAccessForOrganization($organizationId);
+
         $this->organizationRepository->deleteAndFlush($organization);
 
         return [

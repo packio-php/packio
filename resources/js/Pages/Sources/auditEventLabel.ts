@@ -13,6 +13,7 @@ const labels: Record<string, string> = {
     "Source deletion finalization interrupted by admin",
   "source.delete.force_finalized_by_admin":
     "Source deletion force-finalized by admin",
+  "source.webhook.left_at_provider": "Webhook left at the provider",
   "source.oauth.refresh": "Source access token refreshed",
 };
 

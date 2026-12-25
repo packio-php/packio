@@ -647,6 +647,7 @@ return [
             BrandingConfig::class,
             SourceProviderLabelResolver::class,
             OAuthApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
             SourceProviderMetadataCatalog::class,
         ],
         SourceDetailsPageDataBuilder::class                              => [

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Packio\Source\Infrastructure\Page;
 
+use Cake\Chronos\Chronos;
 use Common\Branding\BrandingConfig;
 use Common\Provider\SourceProviderMetadataCatalog;
+use Packio\Audit\Api\AuditApiFacadeInterface;
+use Packio\Audit\Api\Dto\AuditEntryDto;
 use Packio\Identity\Api\OAuthApiFacadeInterface;
 use Packio\Organization\Api\Policy\OrganizationPolicy;
 use Packio\Shared\Api\Dto\OrganizationDto;
@@ -18,6 +21,7 @@ use Packio\Source\Api\Dto\SourceProviderDto;
 use Packio\Source\Api\Dto\SourceProviderInstanceDto;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Packio\Source\Api\SourceSecretResolverInterface;
+use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Provider\SourceProviderLabelResolver;
 use Packio\Webhook\Api\WebhookApiFacadeInterface;
 
@@ -47,6 +51,7 @@ final readonly class SourcesPageDataBuilder
         private BrandingConfig $brandingConfig,
         private SourceProviderLabelResolver $sourceProviderLabelResolver,
         private OAuthApiFacadeInterface $oauthApiFacade,
+        private AuditApiFacadeInterface $auditApiFacade,
         private SourceProviderMetadataCatalog $sourceProviderMetadataCatalog = new SourceProviderMetadataCatalog(),
     ) {}
 
@@ -58,6 +63,7 @@ final readonly class SourcesPageDataBuilder
      *     provider_authorizations: list<array<string, mixed>>,
      *     provider_resources: array<string, list<array<string, mixed>>>,
      *     sources: list<array<string, mixed>>,
+     *     leftover_webhooks: list<array{provider: string, repository_url: string, webhook_id: string, occurred_at: string}>,
      *     source_stats: array{total: int, active: int, archived: int},
      *     source_filter_options: array{providers: list<array{value: string, label: string}>, sync_statuses: list<array{value: string, label: string}>},
      *     filters: array<string, mixed>,
@@ -188,6 +194,7 @@ final readonly class SourcesPageDataBuilder
                 $baseUrl,
                 $canManageSources,
             ),
+            'leftover_webhooks'         => $canManageSources ? $this->leftoverWebhooks($organizationDto->id) : [],
             'source_stats'              => [
                 'total'    => count($sources),
                 'active'   => count($activeSources),
@@ -205,6 +212,29 @@ final readonly class SourcesPageDataBuilder
             ],
             'pagination'                => $pagination,
         ];
+    }
+
+    /**
+     * Webhooks of deleted sources that Packio could not remove, newest first.
+     *
+     * @return list<array{provider: string, repository_url: string, webhook_id: string, occurred_at: string}>
+     */
+    private function leftoverWebhooks(string $organizationId): array
+    {
+        return array_map(
+            static fn (AuditEntryDto $auditEntryDto): array => [
+                'provider'       => (string) ($auditEntryDto->context['provider'] ?? ''),
+                'repository_url' => (string) ($auditEntryDto->context['repository_url'] ?? ''),
+                'webhook_id'     => (string) ($auditEntryDto->context['webhook_id'] ?? ''),
+                'occurred_at'    => $auditEntryDto->occurredAt,
+            ],
+            $this->auditApiFacade->recentByOrganizationAndEvent(
+                $organizationId,
+                SourceCommandService::WEBHOOK_LEFT_EVENT,
+                new Chronos('-30 days'),
+                20,
+            ),
+        );
     }
 
     /**

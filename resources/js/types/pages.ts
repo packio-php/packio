@@ -714,11 +714,19 @@ export interface UserOAuthAccountPayload {
   provider_username: string | null;
 }
 
+export interface LeftoverWebhookPayload {
+  occurred_at: string;
+  provider: string;
+  repository_url: string;
+  webhook_id: string;
+}
+
 export interface SourcesIndexPageProps extends AppPageProps {
   audit?: AuditEntryPayload[];
   branding?: Partial<Branding>;
   can_manage_sources?: boolean;
   filters?: SourceIndexFilters;
+  leftover_webhooks?: LeftoverWebhookPayload[];
   organization?: import("@/types/organization").OrganizationSummary | null;
   pagination?: PaginationPayload<SourceListItem>;
   provider_authorizations?: ProviderAuthorizationPayload[];

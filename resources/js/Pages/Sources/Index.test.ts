@@ -106,6 +106,44 @@ const activeFilters: SourceIndexFilters = {
 };
 
 describe("Sources index page", () => {
+  it("asks to delete webhooks that were left at the provider", () => {
+    render(SourcesIndex, {
+      props: {
+        organization,
+        providers: [githubProvider],
+        can_manage_sources: true,
+        leftover_webhooks: [
+          {
+            provider: "github",
+            repository_url: "https://github.com/acme/gone",
+            webhook_id: "42",
+            occurred_at: "2026-12-25T10:00:00+00:00",
+          },
+        ],
+      },
+    });
+
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveTextContent("Delete these webhooks at the provider");
+    expect(notice).toHaveTextContent("GitHub");
+    expect(notice).toHaveTextContent("webhook 42");
+    expect(
+      within(notice).getByRole("link", {
+        name: "https://github.com/acme/gone",
+      }),
+    ).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("shows no webhook notice when nothing was left", () => {
+    render(SourcesIndex, {
+      props: { organization, can_manage_sources: true, leftover_webhooks: [] },
+    });
+
+    expect(
+      screen.queryByText(/Delete these webhooks at the provider/),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders authorization deletion above the provider access modal", async () => {
     const inactiveAuthorization: ProviderAuthorizationPayload = {
       id: "authorization-inactive",

@@ -25,7 +25,9 @@
   import type { AppPageProps } from "@/types/app";
   import type { AuthPayload } from "@/types/auth";
   import type { OrganizationSummary } from "@/types/organization";
+  import { formatDate } from "@/lib/date";
   import type {
+    LeftoverWebhookPayload,
     PaginationPayload,
     ProviderAuthorizationPayload,
     SourceFilterOptions,
@@ -95,6 +97,7 @@
     initial_list_view_mode?: ListViewMode;
     can_manage_sources?: boolean;
     user_oauth_accounts?: UserOAuthAccountPayload[];
+    leftover_webhooks?: LeftoverWebhookPayload[];
   }
 
   let {
@@ -113,6 +116,7 @@
     initial_list_view_mode = "grid",
     can_manage_sources = false,
     user_oauth_accounts = [],
+    leftover_webhooks = [],
   }: Props = $props();
 
   // Local state can change in modal callbacks before the next page payload arrives.
@@ -522,6 +526,36 @@
         </div>
       {/if}
     </div>
+
+    {#if leftover_webhooks.length > 0}
+      <div
+        class="ui-inset rounded-xl border p-4 text-sm leading-6 theme-border"
+        role="status"
+      >
+        <strong class="font-semibold ui-title">
+          Delete these webhooks at the provider.
+        </strong>
+        Packio deleted the sources but could not remove their webhooks. They no longer
+        do anything in Packio, but the provider keeps sending requests.
+        <ul class="mt-2 grid gap-1">
+          {#each leftover_webhooks as webhook (webhook)}
+            <li class="break-all">
+              {providers.find((provider) => provider.key === webhook.provider)
+                ?.name ?? webhook.provider}, webhook {webhook.webhook_id} in
+              <a
+                class="ui-link-accent"
+                href={webhook.repository_url}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                {webhook.repository_url}
+              </a>
+              <span class="ui-muted">({formatDate(webhook.occurred_at)})</span>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
 
     {#if showSourceToolbar}
       <SourcesFilterToolbar

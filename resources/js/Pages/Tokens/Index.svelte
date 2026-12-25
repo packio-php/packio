@@ -240,6 +240,11 @@
                       ? `Last used ${formatDate(token.last_used_at)}`
                       : "Never used"}
                   </p>
+                  {#if token.issued_by}
+                    <p class="break-words text-xs ui-muted">
+                      Issued by {token.issued_by}
+                    </p>
+                  {/if}
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   {#if token.plain_token}

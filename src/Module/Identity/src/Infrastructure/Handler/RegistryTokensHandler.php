@@ -18,6 +18,7 @@ use Sirix\Mezzio\Authentication\Attribute\Authenticated;
 use Sirix\Mezzio\Rbac\Attribute\Can;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
+use function array_column;
 use function array_map;
 
 #[Authenticated]
@@ -41,11 +42,14 @@ final readonly class RegistryTokensHandler implements RequestHandlerInterface
         $organizationDto = RequestContextAttributes::requireCurrentOrganization($request);
         $membership      = RequestContextAttributes::currentMembership($request);
         $canManageTokens = $this->organizationPolicy->canManage($organizationDto, $membership);
-        $currentUserId   = RequestContextAttributes::currentUserId($request);
+
+        $registryTokens = $this->identityApiFacade->registryAccessTokensForOrganization($organizationDto->id);
+        $issuers        = $this->identityApiFacade->findAllUsersByIds(array_column($registryTokens, 'ownerUserId'));
+        $issuerNames    = array_column($issuers, 'displayName', 'id');
 
         $tokens = array_map(
-            fn (RegistryAccessTokenDto $registryAccessTokenDto): array => $this->tokenPayload($registryAccessTokenDto, $canManageTokens, $currentUserId),
-            $this->identityApiFacade->registryAccessTokensForOrganization($organizationDto->id),
+            fn (RegistryAccessTokenDto $registryAccessTokenDto): array => $this->tokenPayload($registryAccessTokenDto, $canManageTokens, $issuerNames[$registryAccessTokenDto->ownerUserId] ?? ''),
+            $registryTokens,
         );
 
         return $inertia->render('Tokens/Index', [
@@ -68,10 +72,11 @@ final readonly class RegistryTokensHandler implements RequestHandlerInterface
      *     last_used_at: string,
      *     masked_token: string,
      *     plain_token: null|string,
+     *     issued_by: string,
      *     can_revoke: bool
      * }
      */
-    private function tokenPayload(RegistryAccessTokenDto $registryAccessTokenDto, bool $canManageTokens, ?string $currentUserId): array
+    private function tokenPayload(RegistryAccessTokenDto $registryAccessTokenDto, bool $canManageTokens, string $issuedBy): array
     {
         return [
             'id'           => $registryAccessTokenDto->id,
@@ -82,8 +87,8 @@ final readonly class RegistryTokensHandler implements RequestHandlerInterface
             'masked_token' => $registryAccessTokenDto->maskedToken,
             // Only owners may copy a stored token; members see the masked value.
             'plain_token'  => $canManageTokens ? $registryAccessTokenDto->plainToken : null,
-            // Backend revokes only the issuer's own tokens.
-            'can_revoke'   => $canManageTokens && null !== $currentUserId && $registryAccessTokenDto->ownerUserId === $currentUserId,
+            'issued_by'    => $issuedBy,
+            'can_revoke'   => $canManageTokens,
         ];
     }
 }

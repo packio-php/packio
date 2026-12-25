@@ -548,6 +548,7 @@ export interface RegistryTokenPayload {
   can_revoke?: boolean;
   created_at: string;
   id: string;
+  issued_by?: string;
   last_used_at?: string | null;
   masked_token: string;
   name: string;

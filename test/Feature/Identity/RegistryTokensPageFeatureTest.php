@@ -12,6 +12,7 @@ use Packio\Shared\Api\Dto\OrganizationDto;
 use Packio\Shared\Api\Dto\UserDto;
 use PackioTest\Support\Base\FeatureTestCase;
 use PHPUnit\Framework\Attributes\Test;
+use Ramsey\Uuid\Uuid;
 
 use function bin2hex;
 use function count;
@@ -154,13 +155,12 @@ final class RegistryTokensPageFeatureTest extends FeatureTestCase
     }
 
     #[Test]
-    public function itMarksOtherOwnersTokenAsNotRevocableForOwner(): void
+    public function itLetsAnOwnerRevokeATokenOfAnIssuerWhoLeftTheOrganization(): void
     {
         $userDto         = $this->createUser();
         $other           = $this->createUser();
         $organizationDto = $this->createOrganization($userDto);
-        $this->addMember($organizationDto, $other);
-        $this->getService(IdentityCommandService::class)->issueRegistryTokenForUser(
+        $token           = $this->getService(IdentityCommandService::class)->issueRegistryTokenForUser(
             $organizationDto->id,
             $other->id,
             'Other token',
@@ -171,7 +171,34 @@ final class RegistryTokensPageFeatureTest extends FeatureTestCase
         $this->get('/organization/' . $organizationDto->slug . '/tokens', [
             'Accept'    => 'application/json',
             'X-Inertia' => 'true',
-        ])->assertJsonPath('props.tokens.0.can_revoke', false);
+        ])
+            ->assertJsonPath('props.tokens.0.can_revoke', true)
+            ->assertJsonPath('props.tokens.0.issued_by', 'Registry User')
+        ;
+
+        $this->withCsrf()->post('/organization/' . $organizationDto->slug . '/tokens/' . $token->id . '/revoke')
+            ->assertRedirect('/organization/' . $organizationDto->slug . '/tokens')
+        ;
+        self::assertSame(0, $this->countTokensInOrganization($organizationDto->id));
+    }
+
+    #[Test]
+    public function itLeavesTheIssuerNameEmptyWhenTheUserDoesNotExist(): void
+    {
+        $userDto         = $this->createUser();
+        $organizationDto = $this->createOrganization($userDto);
+        $this->getService(IdentityCommandService::class)->issueRegistryTokenForUser(
+            $organizationDto->id,
+            Uuid::uuid7()->toString(),
+            'Orphan token',
+        );
+
+        $this->logIn($userDto->email, self::PASSWORD);
+
+        $this->get('/organization/' . $organizationDto->slug . '/tokens', [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ])->assertJsonPath('props.tokens.0.issued_by', '');
     }
 
     #[Test]

@@ -431,6 +431,7 @@ return [
             WebhookAutoRegistrationService::class,
             SourceWebhookSecrets::class,
             SourceProviderMetadataCatalog::class,
+            SourceProviderInstanceCleanupRepositoryInterface::class,
         ],
         SourceQueryService::class                                        => [
             SourceRepositoryInterface::class,

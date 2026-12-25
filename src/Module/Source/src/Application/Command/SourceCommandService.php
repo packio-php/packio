@@ -24,6 +24,7 @@ use Packio\Source\Domain\Entity\ProviderAuthorization;
 use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Entity\SourceProviderInstance;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
+use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Source\Domain\Service\SourceAuthorizationStrategyResolver;
@@ -52,6 +53,7 @@ final readonly class SourceCommandService
         private WebhookAutoRegistrationService $webhookAutoRegistrationService,
         private SourceWebhookSecrets $sourceWebhookSecrets,
         private SourceProviderMetadataCatalog $sourceProviderMetadataCatalog,
+        private SourceProviderInstanceCleanupRepositoryInterface $sourceProviderInstanceCleanupRepository,
     ) {}
 
     public function authorizeProvider(AuthorizeProviderCommand $authorizeProviderCommand): ProviderAuthorization
@@ -591,7 +593,7 @@ final readonly class SourceCommandService
         );
 
         if (0 === count($sources)) {
-            $this->providerAuthorizationRepository->deleteAndFlush($authorization);
+            $this->sourceProviderInstanceCleanupRepository->deleteAuthorization($authorization);
 
             return [
                 'success'    => true,
@@ -625,12 +627,12 @@ final readonly class SourceCommandService
             ];
         }
 
-        foreach ($sources as $source) {
-            $source->assignProviderAuthorization($newAuth->getIdentifier()->toString());
-            $this->sourceRepository->save($source);
-        }
-
-        $this->providerAuthorizationRepository->deleteAndFlush($authorization);
+        $this->sourceProviderInstanceCleanupRepository->deleteAuthorization($authorization, function() use ($sources, $newAuth): void {
+            foreach ($sources as $source) {
+                $source->assignProviderAuthorization($newAuth->getIdentifier()->toString());
+                $this->sourceRepository->save($source);
+            }
+        });
 
         return [
             'success'    => true,

@@ -32,6 +32,7 @@ use Packio\Source\Application\Service\WebhookRegistrarRegistryInterface;
 use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceOAuthAccountRepositoryInterface;
+use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Source\Domain\Service\SourceAuthorizationStrategyResolver;
@@ -285,6 +286,7 @@ final class SourceDeletionExecutionServiceTest extends TestCase
             webhookAutoRegistrationService: new WebhookAutoRegistrationService($this->webhooks, $this->sourceRepository, $this->inertSourceAuthorizationInvalidationService()),
             sourceWebhookSecrets: new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             sourceProviderMetadataCatalog: new SourceProviderMetadataCatalog(),
+            sourceProviderInstanceCleanupRepository: $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
         );
     }
 }

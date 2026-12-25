@@ -33,6 +33,7 @@ use Packio\Source\Domain\Exception\SourceTokenRefreshFailedException;
 use Packio\Source\Domain\Exception\SourceTokenRefreshUnavailableException;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceOAuthAccountRepositoryInterface;
+use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Source\Domain\Service\SourceAuthorizationStrategyResolver;
@@ -552,6 +553,7 @@ final class SourceSyncExecutionServiceTest extends TestCase
             webhookAutoRegistrationService: $this->inertWebhookAutoRegistrationService(),
             sourceWebhookSecrets: new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             sourceProviderMetadataCatalog: new SourceProviderMetadataCatalog(),
+            sourceProviderInstanceCleanupRepository: $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
         );
     }
 

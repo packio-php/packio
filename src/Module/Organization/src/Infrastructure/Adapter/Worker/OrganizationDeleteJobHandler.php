@@ -108,7 +108,8 @@ final readonly class OrganizationDeleteJobHandler implements JobHandlerInterface
         if (($result['waiting_cleanup'] ?? false) === true) {
             $jobLogger->info('Organization deletion is waiting for cleanup jobs', $result);
 
-            return JobResult::failure('Cleanup jobs are still running.', $result);
+            // Waiting is not a failure: it must not use up attempts or back off exponentially.
+            return JobResult::deferred(30);
         }
 
         if (($result['blocked'] ?? false) === true) {

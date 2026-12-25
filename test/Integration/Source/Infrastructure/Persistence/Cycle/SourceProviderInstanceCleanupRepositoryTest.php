@@ -26,6 +26,7 @@ use PackioTest\Support\Base\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Ramsey\Uuid\Uuid;
+use RuntimeException;
 use Throwable;
 
 use function array_map;
@@ -407,6 +408,118 @@ final class SourceProviderInstanceCleanupRepositoryTest extends IntegrationTestC
         yield 'strict delete and source writer' => ['source', 'blocked', true];
     }
 
+    #[Test]
+    public function deletingTheLastAuthorizationDeletesOnlyItsOAuthAccount(): void
+    {
+        $organizationId      = Uuid::uuid7()->toString();
+        $otherOrganizationId = Uuid::uuid7()->toString();
+        $instanceId          = Uuid::uuid7()->toString();
+        $shared              = $this->oauthAccount($instanceId);
+        $unfinished          = $this->oauthAccount($instanceId);
+        $this->oauthAccounts()->save($shared);
+        $this->oauthAccounts()->save($unfinished);
+
+        $first  = $this->oauthAuthorization($organizationId, $shared);
+        $second = $this->oauthAuthorization($otherOrganizationId, $shared);
+        $token  = ProviderAuthorization::authorize($organizationId, 'github', 'token', []);
+        $token->setIdentifier(Uuid::uuid7());
+        $this->authorizations()->save($first);
+        $this->authorizations()->save($second);
+        $this->authorizations()->save($token);
+
+        $this->cleanup()->deleteAuthorization($token);
+        $this->cleanup()->deleteAuthorization($first);
+
+        self::assertSame([], $this->authorizations()->findByOrganization($organizationId));
+        self::assertCount(2, $this->oauthAccounts()->findByProviderInstance($instanceId));
+
+        $this->cleanup()->deleteAuthorization($second);
+
+        self::assertSame([], $this->authorizations()->findByOrganization($otherOrganizationId));
+        self::assertNull($this->oauthAccounts()->findById($shared->getIdentifier()->toString()));
+        self::assertInstanceOf(SourceOAuthAccount::class, $this->oauthAccounts()->findById($unfinished->getIdentifier()->toString()));
+    }
+
+    #[Test]
+    public function aFailureBeforeDeletionKeepsTheAuthorizationAndItsAccount(): void
+    {
+        $organizationId     = Uuid::uuid7()->toString();
+        $sourceOAuthAccount = $this->oauthAccount(Uuid::uuid7()->toString());
+        $this->oauthAccounts()->save($sourceOAuthAccount);
+        $authorization = $this->oauthAuthorization($organizationId, $sourceOAuthAccount);
+        $this->authorizations()->save($authorization);
+        $source = Source::register($organizationId, 'gitlab_self_hosted', 'https://gitlab.example.test/group/project', 'Moved source', 'main');
+        $source->setIdentifier(Uuid::uuid7());
+
+        try {
+            $this->cleanup()->deleteAuthorization($authorization, function() use ($source): void {
+                $this->sources()->save($source);
+
+                throw new RuntimeException('Moving sources failed.');
+            });
+            self::fail('The failure must reach the caller.');
+        } catch (RuntimeException) {
+        }
+
+        self::assertNull($this->sources()->findByIdInOrganization($source->getIdentifier()->toString(), $organizationId));
+        self::assertCount(1, $this->authorizations()->findByOrganization($organizationId));
+        self::assertInstanceOf(SourceOAuthAccount::class, $this->oauthAccounts()->findById($sourceOAuthAccount->getIdentifier()->toString()));
+    }
+
+    #[Test]
+    public function concurrentDeletionOfBothAuthorizationsDeletesTheAccountOnce(): void
+    {
+        if (! function_exists('pcntl_fork')) {
+            self::markTestSkipped('This test requires the pcntl extension.');
+        }
+
+        $sourceOAuthAccount = $this->oauthAccount(Uuid::uuid7()->toString());
+        $this->oauthAccounts()->save($sourceOAuthAccount);
+        $accountId = $sourceOAuthAccount->getIdentifier()->toString();
+        $first     = $this->oauthAuthorization(Uuid::uuid7()->toString(), $sourceOAuthAccount);
+        $second    = $this->oauthAuthorization(Uuid::uuid7()->toString(), $sourceOAuthAccount);
+        $this->authorizations()->save($first);
+        $this->authorizations()->save($second);
+
+        $this->disconnectDatabaseBeforeFork();
+        $errorPath = tempnam(sys_get_temp_dir(), 'packio-source-account-concurrency-');
+        self::assertIsString($errorPath);
+        $startSockets  = $this->socketPair();
+        $resultSockets = $this->socketPair();
+        $pid           = pcntl_fork();
+        self::assertNotFalse($pid);
+
+        if (0 === $pid) {
+            try {
+                @fread($startSockets[1], 1);
+                $this->cleanup()->deleteAuthorization($second);
+                fwrite($resultSockets[1], '1');
+
+                exit(0);
+            } catch (Throwable $throwable) {
+                $this->recordChildError($errorPath, $throwable);
+
+                exit(1);
+            }
+        }
+
+        fclose($startSockets[1]);
+        fclose($resultSockets[1]);
+
+        $this->instances()->transactionally(function() use ($first, $startSockets, $resultSockets): void {
+            $this->cleanup()->deleteAuthorization($first);
+            fwrite($startSockets[0], '1');
+            $read   = [$resultSockets[0]];
+            $write  = null;
+            $except = null;
+            self::assertSame(0, stream_select($read, $write, $except, 0, 300_000), 'The second deletion did not wait for the account lock.');
+        });
+
+        $this->assertChildExitedSuccessfully($pid, $errorPath);
+        self::assertNull($this->oauthAccounts()->findById($accountId));
+        @unlink($errorPath);
+    }
+
     /**
      * @return array{0: resource, 1: resource}
      */
@@ -567,6 +680,20 @@ final class SourceProviderInstanceCleanupRepositoryTest extends IntegrationTestC
         );
         $providerAuthorization->assignProviderInstance($instanceId);
         $providerAuthorization->updateStatus('inactive');
+        $providerAuthorization->setIdentifier(Uuid::uuid7());
+
+        return $providerAuthorization;
+    }
+
+    private function oauthAuthorization(string $organizationId, SourceOAuthAccount $sourceOAuthAccount): ProviderAuthorization
+    {
+        $providerAuthorization = ProviderAuthorization::authorizeFromOAuth(
+            $organizationId,
+            SourceProviderInstance::PROVIDER_GITLAB_SELF_HOSTED,
+            $sourceOAuthAccount->getIdentifier()->toString(),
+            'oauth2',
+            [],
+        );
         $providerAuthorization->setIdentifier(Uuid::uuid7());
 
         return $providerAuthorization;

@@ -10,6 +10,7 @@ use const STREAM_SOCK_STREAM;
 
 use Cycle\Database\DatabaseInterface;
 use Packio\Source\Api\Exception\SourceProviderInstanceException;
+use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceProviderInstanceService;
 use Packio\Source\Domain\Entity\ProviderAuthorization;
 use Packio\Source\Domain\Entity\Source;
@@ -26,7 +27,6 @@ use PackioTest\Support\Base\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Ramsey\Uuid\Uuid;
-use RuntimeException;
 use Throwable;
 
 use function array_map;
@@ -427,6 +427,9 @@ final class SourceProviderInstanceCleanupRepositoryTest extends IntegrationTestC
         $this->authorizations()->save($second);
         $this->authorizations()->save($token);
 
+        $second->updateStatus('inactive');
+        $this->authorizations()->save($second);
+
         $this->cleanup()->deleteAuthorization($token);
         $this->cleanup()->deleteAuthorization($first);
 
@@ -441,29 +444,57 @@ final class SourceProviderInstanceCleanupRepositoryTest extends IntegrationTestC
     }
 
     #[Test]
-    public function aFailureBeforeDeletionKeepsTheAuthorizationAndItsAccount(): void
+    #[DataProvider('reassignmentAccounts')]
+    public function reassigningSourcesDeletesTheOldAccountOnlyWhenItIsNoLongerUsed(bool $sharedAccount): void
     {
-        $organizationId     = Uuid::uuid7()->toString();
-        $sourceOAuthAccount = $this->oauthAccount(Uuid::uuid7()->toString());
-        $this->oauthAccounts()->save($sourceOAuthAccount);
-        $authorization = $this->oauthAuthorization($organizationId, $sourceOAuthAccount);
-        $this->authorizations()->save($authorization);
-        $source = Source::register($organizationId, 'gitlab_self_hosted', 'https://gitlab.example.test/group/project', 'Moved source', 'main');
+        $organizationId = Uuid::uuid7()->toString();
+        $instanceId     = Uuid::uuid7()->toString();
+        $oldAccount     = $this->oauthAccount($instanceId);
+        $newAccount     = $sharedAccount ? $oldAccount : $this->oauthAccount($instanceId);
+        $this->oauthAccounts()->save($oldAccount);
+        $this->oauthAccounts()->save($newAccount);
+        $old = $this->oauthAuthorization($organizationId, $oldAccount);
+        $new = $this->oauthAuthorization($organizationId, $newAccount);
+        $this->authorizations()->save($old);
+        $this->authorizations()->save($new);
+        $source = Source::register(
+            $organizationId,
+            SourceProviderInstance::PROVIDER_GITLAB_SELF_HOSTED,
+            'https://gitlab.example.test/group/project',
+            'Reassigned source',
+            'main',
+            'public',
+            $old->getIdentifier()->toString(),
+        );
         $source->setIdentifier(Uuid::uuid7());
+        $this->sources()->save($source);
 
-        try {
-            $this->cleanup()->deleteAuthorization($authorization, function() use ($source): void {
-                $this->sources()->save($source);
+        $service = $this->getService(SourceCommandService::class);
+        self::assertInstanceOf(SourceCommandService::class, $service);
+        $result = $service->reassignAndDeleteProviderAuthorization(
+            $old->getIdentifier()->toString(),
+            $organizationId,
+            $new->getIdentifier()->toString(),
+        );
 
-                throw new RuntimeException('Moving sources failed.');
-            });
-            self::fail('The failure must reach the caller.');
-        } catch (RuntimeException) {
-        }
+        self::assertSame([
+            'success'    => true,
+            'reassigned' => 1,
+        ], $result);
+        self::assertSame(
+            $new->getIdentifier()->toString(),
+            $this->sources()->findByIdInOrganization($source->getIdentifier()->toString(), $organizationId)?->providerAuthorizationId(),
+        );
+        self::assertNull($this->authorizations()->findByIdInOrganization($old->getIdentifier()->toString(), $organizationId));
+        self::assertSame($sharedAccount, $this->oauthAccounts()->findById($oldAccount->getIdentifier()->toString()) instanceof SourceOAuthAccount);
+    }
 
-        self::assertNull($this->sources()->findByIdInOrganization($source->getIdentifier()->toString(), $organizationId));
-        self::assertCount(1, $this->authorizations()->findByOrganization($organizationId));
-        self::assertInstanceOf(SourceOAuthAccount::class, $this->oauthAccounts()->findById($sourceOAuthAccount->getIdentifier()->toString()));
+    /** @return iterable<string, array{bool}> */
+    public static function reassignmentAccounts(): iterable
+    {
+        yield 'own account' => [false];
+
+        yield 'account shared with the new authorization' => [true];
     }
 
     #[Test]

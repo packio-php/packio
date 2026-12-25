@@ -627,12 +627,12 @@ final readonly class SourceCommandService
             ];
         }
 
-        $this->sourceProviderInstanceCleanupRepository->deleteAuthorization($authorization, function() use ($sources, $newAuth): void {
-            foreach ($sources as $source) {
-                $source->assignProviderAuthorization($newAuth->getIdentifier()->toString());
-                $this->sourceRepository->save($source);
-            }
-        });
+        foreach ($sources as $source) {
+            $source->assignProviderAuthorization($newAuth->getIdentifier()->toString());
+            $this->sourceRepository->save($source);
+        }
+
+        $this->sourceProviderInstanceCleanupRepository->deleteAuthorization($authorization);
 
         return [
             'success'    => true,

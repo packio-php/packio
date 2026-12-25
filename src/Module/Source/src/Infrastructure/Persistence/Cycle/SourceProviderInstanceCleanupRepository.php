@@ -98,13 +98,9 @@ final readonly class SourceProviderInstanceCleanupRepository implements SourcePr
         return $result;
     }
 
-    public function deleteAuthorization(ProviderAuthorization $providerAuthorization, ?callable $beforeDelete = null): void
+    public function deleteAuthorization(ProviderAuthorization $providerAuthorization): void
     {
-        $this->sourceProviderInstanceRepository->transactionally(function() use ($providerAuthorization, $beforeDelete): void {
-            if (null !== $beforeDelete) {
-                $beforeDelete();
-            }
-
+        $this->sourceProviderInstanceRepository->transactionally(function() use ($providerAuthorization): void {
             $this->providerAuthorizationRepository->deleteAndFlush($providerAuthorization);
             $this->deleteAccountIfUnused((string) $providerAuthorization->sourceOAuthAccountId());
         });

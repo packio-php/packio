@@ -18,10 +18,8 @@ interface SourceProviderInstanceCleanupRepositoryInterface
 
     /**
      * Deletes the authorization and, when no other one uses it, its OAuth account.
-     *
-     * @param null|callable(): void $beforeDelete runs first in the same transaction
      */
-    public function deleteAuthorization(ProviderAuthorization $providerAuthorization, ?callable $beforeDelete = null): void;
+    public function deleteAuthorization(ProviderAuthorization $providerAuthorization): void;
 
     /**
      * Deletes every provider authorization and provider instance of the organization,

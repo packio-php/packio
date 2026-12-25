@@ -59,8 +59,6 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
     /** @var MockObject&SecretEncryptorInterface */
     private MockObject $secretEncryptor;
 
-    private bool $deletingAuthorization = false;
-
     protected function setUp(): void
     {
         $this->sourceRepository                    = $this->createMock(SourceRepositoryInterface::class);
@@ -425,7 +423,7 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
     }
 
     #[Test]
-    public function reassigningSourcesHappensInsideTheAuthorizationDeletion(): void
+    public function reassigningMovesTheSourcesBeforeDeletingTheAuthorization(): void
     {
         $providerAuthorization = $this->oauthAuthorization('00000000-0000-0000-0000-000000000101');
         $newAuthorization      = $this->oauthAuthorization('00000000-0000-0000-0000-000000000102');
@@ -437,19 +435,15 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
 
         $this->sourceRepository->expects(self::once())
             ->method('save')
-            ->willReturnCallback(function(Source $source): Source {
-                self::assertTrue($this->deletingAuthorization);
-
-                return $source;
-            })
+            ->with($source)
+            ->willReturnArgument(0)
         ;
         $cleanup = $this->createMock(SourceProviderInstanceCleanupRepositoryInterface::class);
         $cleanup->expects(self::once())
             ->method('deleteAuthorization')
-            ->willReturnCallback(function(ProviderAuthorization $authorization, callable $beforeDelete) use ($providerAuthorization): void {
+            ->willReturnCallback(static function(ProviderAuthorization $authorization) use ($providerAuthorization, $source): void {
                 self::assertSame($providerAuthorization, $authorization);
-                $this->deletingAuthorization = true;
-                $beforeDelete();
+                self::assertSame('00000000-0000-0000-0000-000000000102', $source->providerAuthorizationId());
             })
         ;
 

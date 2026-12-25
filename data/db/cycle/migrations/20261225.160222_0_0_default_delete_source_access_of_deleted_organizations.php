@@ -9,7 +9,7 @@ use Cycle\Migrations\Migration;
 /**
  * Organization deletion used to leave provider authorizations, provider instances and OAuth accounts behind.
  */
-final class DeleteSourceAccessOfDeletedOrganizations extends Migration
+class Orm7579f39372f0cc2feee4d6fdb361ee99609e extends Migration
 {
     protected const DATABASE = 'default';
 

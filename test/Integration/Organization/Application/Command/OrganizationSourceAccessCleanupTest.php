@@ -7,7 +7,7 @@ namespace PackioTest\Integration\Organization\Application\Command;
 use Cycle\Database\DatabaseInterface;
 use Cycle\Database\DatabaseProviderInterface;
 use Cycle\Migrations\Capsule;
-use Migration\DeleteSourceAccessOfDeletedOrganizations;
+use Migration\Orm7579f39372f0cc2feee4d6fdb361ee99609e;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Organization\Application\Command\OrganizationDeletionService;
 use Packio\Source\Domain\Entity\ProviderAuthorization;
@@ -25,7 +25,7 @@ use function bin2hex;
 use function random_bytes;
 use function sort;
 
-require_once __DIR__ . '/../../../../../data/db/cycle/migrations/20261225.120000_0_0_default_delete_source_access_of_deleted_organizations.php';
+require_once __DIR__ . '/../../../../../data/db/cycle/migrations/20261225.160222_0_0_default_delete_source_access_of_deleted_organizations.php';
 
 final class OrganizationSourceAccessCleanupTest extends IntegrationTestCase
 {
@@ -84,7 +84,7 @@ final class OrganizationSourceAccessCleanupTest extends IntegrationTestCase
     {
         $this->database()->delete('organizations')->where('uuid', $this->deletedOrganizationId)->run();
 
-        new DeleteSourceAccessOfDeletedOrganizations()
+        new Orm7579f39372f0cc2feee4d6fdb361ee99609e()
             ->withCapsule(new Capsule($this->database()))
             ->up()
         ;

@@ -254,6 +254,21 @@ final readonly class IdentityCommandService
         );
     }
 
+    public function revokeRegistryAccessTokensOfUserInContext(
+        RegistryActorContext $registryActorContext,
+        string $userId,
+        string $reason
+    ): int {
+        $this->assertOwnerContext($registryActorContext);
+
+        return $this->registryTokenCommandService->revokeAllForOrganizationUser(
+            $registryActorContext->organizationId,
+            $userId,
+            $registryActorContext->actorId,
+            $reason,
+        );
+    }
+
     /**
      * @param list<string> $permissions
      */

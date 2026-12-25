@@ -141,6 +141,31 @@ final readonly class RegistryTokenCommandService
             return false;
         }
 
+        $this->revoke($entity, $actorId, 'manual');
+
+        return true;
+    }
+
+    public function revokeAllForOrganizationUser(string $organizationId, string $ownerUserId, string $actorId, string $reason): int
+    {
+        if ('' === trim($organizationId) || '' === trim($ownerUserId) || '' === trim($actorId)) {
+            return 0;
+        }
+
+        $revoked = 0;
+
+        foreach ($this->registryAccessTokenRepository->latestForOrganization($organizationId) as $registryAccessToken) {
+            if ($registryAccessToken->ownerUserId() === $ownerUserId) {
+                $this->revoke($registryAccessToken, $actorId, $reason);
+                ++$revoked;
+            }
+        }
+
+        return $revoked;
+    }
+
+    private function revoke(RegistryAccessToken $entity, string $actorId, string $reason): void
+    {
         $tokenId = $entity->getIdentifier()->toString();
         $this->registryAccessTokenRepository->deleteAndFlush($entity);
         $this->auditRecorderPort->record(
@@ -149,15 +174,13 @@ final readonly class RegistryTokenCommandService
                 'token_id'      => $tokenId,
                 'token_name'    => $entity->name(),
                 'owner_user_id' => $entity->ownerUserId(),
-                'reason'        => 'manual',
+                'reason'        => $reason,
             ],
-            $organizationId,
+            $entity->organizationId(),
             $actorId,
             'registry_token',
             $tokenId,
         );
-
-        return true;
     }
 
     /**

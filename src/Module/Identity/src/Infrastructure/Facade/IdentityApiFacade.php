@@ -307,6 +307,19 @@ final readonly class IdentityApiFacade implements IdentityApiFacadeInterface
         );
     }
 
+    public function revokeRegistryAccessTokensOfUserInContext(ActorContext $actorContext, string $userId, string $reason): int
+    {
+        return $this->identityCommandService->revokeRegistryAccessTokensOfUserInContext(
+            new RegistryActorContext(
+                organizationId: $actorContext->organizationId,
+                actorId: $actorContext->actorId,
+                actorRole: $actorContext->actorRole,
+            ),
+            $userId,
+            $reason,
+        );
+    }
+
     public function revokeRegistryTokensForOrganization(string $organizationId): int
     {
         return $this->identityCommandService->revokeRegistryTokensForOrganization($organizationId);

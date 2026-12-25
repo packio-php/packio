@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-25
+
 ### Fixed
 
 - Deleting an organization now also deletes its provider authorizations, self-hosted provider instances and stored OAuth tokens. Before, they stayed in the database and the tokens were still refreshed. OAuth accounts used by another organization are kept. A migration removes what earlier deletions left behind.
+
+### Security
+
+- Updated `cycle/database` to 2.24.2, which fixes [GHSA-pp9g-prmg-x6c5](https://github.com/cycle/database/security/advisories/GHSA-pp9g-prmg-x6c5) and [GHSA-j4xr-cvcj-3vcf](https://github.com/cycle/database/security/advisories/GHSA-j4xr-cvcj-3vcf).
 
 ## [0.12.0] - 2026-12-23
 

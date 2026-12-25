@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Packio\Audit\Infrastructure\Facade;
 
+use Cake\Chronos\Chronos;
 use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Audit\Api\Dto\AuditEntryDto;
 use Packio\Audit\Application\Command\AuditCommandService;
@@ -86,6 +87,14 @@ final readonly class AuditApiFacade implements AuditApiFacadeInterface
         return array_map(
             fn (AuditEntry $auditEntry): AuditEntryDto => $this->objectMapper->map($auditEntry, AuditEntryDto::class),
             $this->auditQueryService->recentByOrganization($organizationId, $limit),
+        );
+    }
+
+    public function recentByOrganizationAndEvent(string $organizationId, string $event, Chronos $since, int $limit = 10): array
+    {
+        return array_map(
+            fn (AuditEntry $auditEntry): AuditEntryDto => $this->objectMapper->map($auditEntry, AuditEntryDto::class),
+            $this->auditQueryService->recentByOrganizationAndEvent($organizationId, $event, $since, $limit),
         );
     }
 

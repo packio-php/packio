@@ -96,7 +96,9 @@ Organization-scoped endpoints resolve the organization from the `organization` r
 - User API tokens: list, create, revoke, regenerate.
 - Organizations: list, create, show, update, delete.
 - Organization members and invitations: list, create/update/revoke/delete where applicable.
-- Registry tokens: list, create, revoke, regenerate.
+- Registry tokens: list, create, revoke, regenerate. An organization owner can
+  revoke any registry token of the organization; regeneration is limited to the
+  owner who issued the token.
 - Registry overview: organization package overview.
 - Source providers, provider instances, provider authorizations, and sources.
 - Source webhooks: register, rotate secret, delivery events, reprocess.

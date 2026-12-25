@@ -862,6 +862,39 @@ final class ApiFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itLetsOnlyOwnersRevokeAnyRegistryTokenOfTheirOrganization(): void
+    {
+        $owner             = $this->createVerifiedUser();
+        $issuer            = $this->createVerifiedUser();
+        $member            = $this->createVerifiedUser();
+        $organizationDto   = $this->organization()->registerOrganization('revoke-primary', $owner->id);
+        $otherOrganization = $this->organization()->registerOrganization('revoke-secondary', $issuer->id);
+        $this->organization()->addMember($organizationDto->id, $member->id);
+        $commands = $this->getService(IdentityCommandService::class);
+        $token    = $commands->issueRegistryTokenForUser($organizationDto->id, $issuer->id, 'Other issuer');
+        $foreign  = $commands->issueRegistryTokenForUser($otherOrganization->id, $issuer->id, 'Other organization');
+        $base     = '/api/v1/organizations/' . $organizationDto->slug . '/registry-tokens/';
+        $delete   = fn (UserDto $userDto, string $tokenId) => $this->request('DELETE', $base . $tokenId, [], [
+            'Accept'        => 'application/json',
+            'Authorization' => 'Bearer ' . $this->issueApiToken($userDto, ['write']),
+        ]);
+
+        $delete($member, $token->id)->assertStatus(403);
+        $delete($owner, $foreign->id)->assertStatus(404);
+        self::assertNotNull($this->identity()->authenticateRegistryAccessToken($token->plainTextToken));
+        self::assertNotNull($this->identity()->authenticateRegistryAccessToken($foreign->plainTextToken));
+
+        $delete($owner, $token->id)->assertStatus(204);
+        self::assertNull($this->identity()->authenticateRegistryAccessToken($token->plainTextToken));
+        self::assertTrue(array_any(
+            $this->audit()->recentByOrganization($organizationDto->id, 10),
+            fn ($auditEntryDto): bool => 'registry_token.revoked' === $auditEntryDto->event
+                && $owner->id === $auditEntryDto->actorId
+                && $token->id === ($auditEntryDto->context['token_id'] ?? null),
+        ));
+    }
+
+    #[Test]
     public function itListsPackagesAndReleases(): void
     {
         $userDto         = $this->createVerifiedUser();

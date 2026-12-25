@@ -649,6 +649,7 @@
                 "tags": [
                     "Registry Tokens"
                 ],
+                "description": "Organization owners can revoke any registry token of the organization, including tokens issued by other users.",
                 "operationId": "deleteRegistryToken",
                 "parameters": [
                     {

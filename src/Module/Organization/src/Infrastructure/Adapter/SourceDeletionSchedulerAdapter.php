@@ -25,4 +25,9 @@ final readonly class SourceDeletionSchedulerAdapter implements SourceDeletionSch
             'organization.delete',
         );
     }
+
+    public function deleteSourceAccessForOrganization(string $organizationId): void
+    {
+        $this->sourceApiFacade->deleteSourceAccessForOrganization($organizationId);
+    }
 }

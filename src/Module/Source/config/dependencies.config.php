@@ -459,8 +459,8 @@ return [
         SourceProviderInstanceCleanupRepository::class                   => [
             SourceProviderInstanceRepository::class,
             SourceRepositoryInterface::class,
-            ProviderAuthorizationRepositoryInterface::class,
-            SourceOAuthAccountRepositoryInterface::class,
+            ProviderAuthorizationRepository::class,
+            SourceOAuthAccountRepository::class,
         ],
         SourceAuthorizationInvalidationService::class                    => [
             SourceRepositoryInterface::class,

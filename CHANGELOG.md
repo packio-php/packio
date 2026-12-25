@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Deleting an organization now also deletes its provider authorizations, self-hosted provider instances and stored OAuth tokens. Before, they stayed in the database and the tokens were still refreshed. OAuth accounts used by another organization are kept. A migration removes what earlier deletions left behind.
+
 ## [0.12.0] - 2026-12-23
 
 ### Added

@@ -10,4 +10,6 @@ interface SourceDeletionSchedulerPort
     public function sourcesForOrganization(string $organizationId): array;
 
     public function scheduleSourceDelete(string $sourceId, string $organizationId, string $deletionRunId): bool;
+
+    public function deleteSourceAccessForOrganization(string $organizationId): void;
 }

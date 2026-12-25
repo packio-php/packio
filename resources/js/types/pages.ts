@@ -395,6 +395,8 @@ export interface OrganizationMemberListItem {
   email: string;
   id: string;
   is_current_user: boolean;
+  /** Empty unless the viewer manages members. */
+  registry_tokens?: { id: string; name: string; last_used_at: string }[];
   role: "member" | "owner";
 }
 

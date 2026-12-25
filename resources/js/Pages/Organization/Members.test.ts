@@ -505,4 +505,99 @@ describe("Organization members page", () => {
 
     expect(screen.getByText("No invitations yet")).toBeInTheDocument();
   });
+
+  const tokens = [
+    { id: "t-1", name: "Deploy", last_used_at: "" },
+    { id: "t-2", name: "CI", last_used_at: "2026-07-05T00:00:00+00:00" },
+  ];
+
+  it.each([
+    {
+      trigger: "Remove member",
+      confirm: "Remove member",
+      cancel: "Cancel",
+      url: "/organization/acme/members/a/remove",
+      body: {},
+    },
+    {
+      trigger: "Make member",
+      confirm: "Make member",
+      cancel: "Keep role",
+      url: "/organization/acme/members/a/role",
+      body: { role: "member" },
+    },
+  ])(
+    "offers to revoke the member's tokens: $trigger",
+    async ({ trigger, confirm, cancel, url, body }) => {
+      render(Members, {
+        props: {
+          organization,
+          members: [
+            member("a", {
+              role: "owner",
+              can_demote: true,
+              can_update_role: true,
+              registry_tokens: tokens,
+            }),
+          ],
+          can_manage_members: true,
+        },
+      });
+      const open = () =>
+        fireEvent.click(screen.getByRole("button", { name: trigger }));
+      const box = () =>
+        screen.getByRole("checkbox", { name: "Revoke these tokens" });
+
+      await open();
+      const dialog = within(screen.getByRole("dialog"));
+      expect(dialog.getByText("Deploy")).toBeInTheDocument();
+      expect(dialog.getByText("Never used")).toBeInTheDocument();
+      expect(dialog.getByText(/^Last used 2026-07-0/)).toBeInTheDocument();
+      expect(dialog.getByText(/will keep working/)).toBeInTheDocument();
+      expect(box()).not.toBeChecked();
+      await fireEvent.click(box());
+      await fireEvent.click(dialog.getByRole("button", { name: cancel }));
+
+      await open();
+      expect(box()).not.toBeChecked();
+      await fireEvent.click(box());
+      await fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: confirm,
+        }),
+      );
+      expect(router.post).toHaveBeenCalledWith(
+        url,
+        { ...body, revoke_tokens: true },
+        expect.objectContaining({ preserveScroll: true }),
+      );
+    },
+  );
+
+  it("has no token block without tokens or on promotion", async () => {
+    render(Members, {
+      props: {
+        organization,
+        members: [
+          member("a", {
+            can_promote: true,
+            can_update_role: true,
+            registry_tokens: tokens,
+          }),
+          member("b", { registry_tokens: [] }),
+        ],
+        can_manage_members: true,
+      },
+    });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Make owner" }));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Keep role" }));
+
+    await fireEvent.click(
+      screen.getAllByRole("button", { name: "Remove member" })[1],
+    );
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByText(/will keep working/)).toBeNull();
+  });
 });

@@ -10,6 +10,7 @@ use Packio\Identity\Domain\Repository\RegistryAccessTokenRepositoryInterface;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Shared\Api\Dto\OrganizationDto;
 use Packio\Shared\Api\Dto\UserDto;
+use Packio\Shared\Domain\Organization\ActorContext;
 use PackioTest\Support\Base\FeatureTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use Ramsey\Uuid\Uuid;
@@ -160,11 +161,18 @@ final class RegistryTokensPageFeatureTest extends FeatureTestCase
         $userDto         = $this->createUser();
         $other           = $this->createUser();
         $organizationDto = $this->createOrganization($userDto);
+        $organizations   = $this->getService(OrganizationApiFacadeInterface::class);
+        $membership      = $organizations->addMember($organizationDto->id, $other->id, 'owner');
         $token           = $this->getService(IdentityCommandService::class)->issueRegistryTokenForUser(
             $organizationDto->id,
             $other->id,
             'Other token',
         );
+        self::assertTrue($organizations->removeMemberInContext(
+            new ActorContext($organizationDto->id, $userDto->id, 'owner'),
+            $membership->id,
+        ));
+        self::assertNull($organizations->findMembership($organizationDto->id, $other->id));
 
         $this->logIn($userDto->email, self::PASSWORD);
 

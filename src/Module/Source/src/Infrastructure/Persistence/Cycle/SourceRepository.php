@@ -185,11 +185,13 @@ final class SourceRepository extends AbstractWriteRepository implements SourceRe
         try {
             return $this->database()->transaction(static function(DatabaseInterface $database) use ($id, $organizationId, $write): mixed {
                 // The query builder only knows FOR UPDATE, which would make writes of one source wait for each other.
-                $status = $database->getDriver(DatabaseInterface::WRITE)->query(
-                    'SELECT status FROM ' . $database->getPrefix() . 'sources WHERE uuid = ? AND organization_id = ? FOR SHARE',
-                    [$id, $organizationId],
+                // The status belongs in WHERE: a source already marked as deleting is refused without waiting for its
+                // deletion job, and PostgreSQL checks the condition again after waiting for a concurrent change.
+                $lockedId = $database->getDriver(DatabaseInterface::WRITE)->query(
+                    'SELECT uuid FROM ' . $database->getPrefix() . 'sources WHERE uuid = ? AND organization_id = ? AND status <> ? FOR SHARE',
+                    [$id, $organizationId, Source::STATUS_DELETING],
                 )->fetchColumn();
-                if (! is_string($status) || Source::STATUS_DELETING === $status) {
+                if (! is_string($lockedId)) {
                     throw new SourceUnavailableException();
                 }
 

@@ -21,6 +21,7 @@ use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use PackioTest\Support\Base\ForkedChildProcess;
 use PackioTest\Support\Base\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
@@ -50,16 +51,17 @@ final class SourcePublicationGuardTest extends IntegrationTestCase
     private const string PACKAGE = 'acme/guarded';
 
     #[Test]
-    public function deletionWaitsForAStartedWriteAndRemovesWhatItPublished(): void
+    #[DataProvider('deletionStarts')]
+    public function deletionWaitsForAStartedWriteAndRemovesWhatItPublished(bool $byOrganization): void
     {
         $source = $this->registerSource();
 
-        [$pid, $socket, $errorPath] = $this->fork(function() use ($source): string {
-            $initiation = $this->sources()->initiateDeletion($source->id, $source->organizationId);
-            $result     = $this->get(SourceDeletionExecutionInterface::class)->execute(
+        [$pid, $socket, $errorPath] = $this->fork(function() use ($source, $byOrganization): string {
+            $deletionRunId = $this->startDeletion($source, $byOrganization);
+            $result        = $this->get(SourceDeletionExecutionInterface::class)->execute(
                 $source->id,
                 $source->organizationId,
-                (string) $initiation->deletionRunId,
+                $deletionRunId,
                 '',
                 new NullLogger(),
             );
@@ -79,8 +81,17 @@ final class SourcePublicationGuardTest extends IntegrationTestCase
         self::assertSame([0, 0, 0], $this->rowCounts($source));
     }
 
+    /** @return iterable<string, array{bool}> */
+    public static function deletionStarts(): iterable
+    {
+        yield 'source deletion' => [false];
+
+        yield 'organization deletion' => [true];
+    }
+
     #[Test]
-    public function aWriteWaitingForTheDeletionIsRefusedAndHoldsNoPackageLock(): void
+    #[DataProvider('deletionStarts')]
+    public function aWriteWaitingForAnUncommittedDeletionIsRefusedAndHoldsNoPackageLock(bool $byOrganization): void
     {
         $source = $this->registerSource();
         $this->port()->upsertPackage($this->packageData($source));
@@ -95,18 +106,47 @@ final class SourcePublicationGuardTest extends IntegrationTestCase
             }
         });
 
-        $this->database()->transaction(function() use ($source, $socket): void {
-            $this->sources()->initiateDeletion($source->id, $source->organizationId);
+        $this->database()->transaction(function() use ($source, $socket, $byOrganization): void {
+            $this->startDeletion($source, $byOrganization);
             $this->releaseChildAndWaitUntilItIsBlocked($socket);
             // Deadlocks if the waiting write already holds the package row.
             $this->database()->delete('packages')->where('organization_id', $source->organizationId)->run();
-            $this->database()->delete('sources')->where('uuid', $source->id)->run();
         });
 
         self::assertSame('refused', $this->readLine($socket));
         $this->assertChildExitedSuccessfully($pid, $errorPath);
         @unlink($errorPath);
-        self::assertSame([0, 0, 0], $this->rowCounts($source));
+        self::assertSame([1, 0, 0], $this->rowCounts($source));
+    }
+
+    #[Test]
+    public function aWriteIsRefusedWithoutWaitingForARunningDeletionJob(): void
+    {
+        $source = $this->registerSource();
+        $this->startDeletion($source, false);
+
+        [$pid, $socket, $errorPath] = $this->fork(function() use ($source): string {
+            try {
+                $this->port()->upsertPackage($this->packageData($source));
+
+                return 'published';
+            } catch (SourceUnavailableException) {
+                return 'refused';
+            }
+        });
+
+        // The refusal has to arrive while this transaction still holds the row, as the deletion job does.
+        $answer = $this->database()->transaction(function() use ($source, $socket): string {
+            $this->database()->select('uuid')->from('sources')->where('uuid', $source->id)->forUpdate()->fetchAll();
+            $this->readLine($socket);
+            fwrite($socket, "\n");
+
+            return $this->readLine($socket);
+        });
+
+        self::assertSame('refused', $answer);
+        $this->assertChildExitedSuccessfully($pid, $errorPath);
+        @unlink($errorPath);
     }
 
     #[Test]
@@ -233,6 +273,18 @@ final class SourcePublicationGuardTest extends IntegrationTestCase
             $this->database()->select(['status', 'active', 'deletion_run_id', 'last_sync_status'])
                 ->from('sources')->where('uuid', $source->id)->run()->fetch(),
         );
+    }
+
+    private function startDeletion(SourceDto $sourceDto, bool $byOrganization): string
+    {
+        if (! $byOrganization) {
+            return (string) $this->sources()->initiateDeletion($sourceDto->id, $sourceDto->organizationId)->deletionRunId;
+        }
+
+        $deletionRunId = Uuid::uuid7()->toString();
+        self::assertTrue($this->sources()->ensureDeletionRun($sourceDto->id, $sourceDto->organizationId, $deletionRunId));
+
+        return $deletionRunId;
     }
 
     private function assertWritesAreRefused(SourceDto $sourceDto): void

@@ -187,8 +187,8 @@ final readonly class OrganizationCommandService
             throw OrganizationMembershipException::selfRoleChange();
         }
 
-        // Only a demotion takes access away, so only it may revoke.
-        if (! $revokeTokens || 'owner' !== $membership->role() || 'member' !== trim($role)) {
+        // Not limited to current owners: another owner may have demoted them since the dialog opened.
+        if (! $revokeTokens || 'member' !== trim($role)) {
             return $this->updateMemberRole($actorContext->organizationId, $memberId, $role);
         }
 

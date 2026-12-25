@@ -79,6 +79,19 @@ final class OrganizationMemberTokenRevocationTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function theChoiceIsHonouredWhenAnotherOwnerHasAlreadyDemotedTheUser(): void
+    {
+        [$organizationId, $actorId, $userId, $memberId] = $this->createOrganizationWithSecondOwner();
+        $this->issue($organizationId, $userId, 'Deploy');
+        $this->act('demote', $organizationId, $actorId, $memberId, false);
+
+        $this->act('demote', $organizationId, $actorId, $memberId, true);
+
+        self::assertSame('member', $this->role($organizationId, $userId));
+        self::assertSame([], $this->tokenNames($organizationId));
+    }
+
+    #[Test]
     public function promotionIgnoresTheChoice(): void
     {
         [$organizationId, $actorId, $userId, $memberId] = $this->createOrganizationWithSecondOwner();

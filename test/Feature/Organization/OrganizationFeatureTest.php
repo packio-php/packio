@@ -249,6 +249,30 @@ final class OrganizationFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itListsAMembersRegistryTokensWithoutTheirValues(): void
+    {
+        [$owner, $member, $organization] = $this->createOrganizationWithOwnerAndMember();
+        $this->getService(OrganizationApiFacadeInterface::class)->addMember($organization->id, $member->id, 'owner');
+        $issued = $this->getService(IdentityCommandService::class)->issueRegistryTokenForUser($organization->id, $member->id, 'Deploy');
+
+        $this->logIn($owner->email);
+
+        $testResponse = $this->get('/organization/' . $organization->slug . '/members', [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ]);
+
+        $memberItems = $testResponse->json()['props']['members'] ?? [];
+        self::assertSame([[
+            'id'           => $issued->id,
+            'name'         => 'Deploy',
+            'last_used_at' => '',
+        ]], $this->memberItemByEmail($memberItems, $member->email)['registry_tokens'] ?? null);
+        self::assertStringNotContainsString($issued->plainTextToken, $testResponse->body());
+        self::assertStringNotContainsString($issued->maskedToken, $testResponse->body());
+    }
+
+    #[Test]
     public function itRejectsOrganizationMembersPageForAuthenticatedNonMembers(): void
     {
         $owner           = $this->createVerifiedUser('owner');

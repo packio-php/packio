@@ -60,7 +60,7 @@ interface OrganizationApiFacadeInterface
     /** With $revokeTokens the member's registry tokens of this organization are revoked in the same transaction. */
     public function removeMemberInContext(ActorContext $actorContext, string $memberId, bool $revokeTokens = false): bool;
 
-    /** $revokeTokens applies to a demotion only, in the same transaction. */
+    /** $revokeTokens applies when the requested role is member, even if already held, in the same transaction. */
     public function updateMemberRoleInContext(
         ActorContext $actorContext,
         string $memberId,

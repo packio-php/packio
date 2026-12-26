@@ -9,12 +9,14 @@ use Common\Security\SecretEncryptorInterface;
 use Common\Security\SodiumSecretEncryptor;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceMaintenanceService;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Provider\SourceProviderRegistryInterface;
 use Packio\Source\Application\Security\ProviderAuthorizationFactory;
 use Packio\Source\Application\Security\ProviderAuthorizationSecrets;
 use Packio\Source\Application\Security\SourceWebhookSecrets;
 use Packio\Source\Application\Service\SourceOAuthAccountOwnershipVerifierInterface;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
+use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Source\Domain\Service\SourceAuthorizationStrategyResolver;
@@ -77,6 +79,8 @@ final class SourceCommandServiceProviderAuthorizationTest extends TestCase
             $this->inertWebhookAutoRegistrationService(),
             new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             new SourceProviderMetadataCatalog(),
+            $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            $this->createStub(AuditRecorderPort::class),
         );
 
         self::assertSame(

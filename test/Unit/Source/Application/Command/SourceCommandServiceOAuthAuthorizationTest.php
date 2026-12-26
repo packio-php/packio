@@ -15,6 +15,7 @@ use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceMaintenanceService;
 use Packio\Source\Application\Dto\SourceOAuthAuthorizationData;
 use Packio\Source\Application\Exception\SourceOAuthAuthorizationException;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Provider\SourceProviderRegistryInterface;
 use Packio\Source\Application\Security\ProviderAuthorizationFactory;
 use Packio\Source\Application\Security\ProviderAuthorizationSecrets;
@@ -22,13 +23,14 @@ use Packio\Source\Application\Security\SourceWebhookSecrets;
 use Packio\Source\Application\Service\SourceOAuthAccountOwnershipDecision;
 use Packio\Source\Application\Service\SourceOAuthAccountOwnershipVerifierInterface;
 use Packio\Source\Application\Service\WebhookAutoRegistrationService;
+use Packio\Source\Application\Service\WebhookDeregistrationOutcome;
 use Packio\Source\Application\Service\WebhookRegistrarInterface;
 use Packio\Source\Application\Service\WebhookRegistrarRegistryInterface;
 use Packio\Source\Domain\Entity\ProviderAuthorization;
 use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Entity\SourceProviderInstance;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
-use Packio\Source\Domain\Repository\SourceOAuthAccountRepositoryInterface;
+use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Source\Domain\Service\SourceAuthorizationStrategyResolver;
@@ -56,9 +58,6 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
     /** @var MockObject&SourceOAuthAccountOwnershipVerifierInterface */
     private MockObject $sourceOAuthAccountOwnershipVerifier;
 
-    /** @var MockObject&SourceOAuthAccountRepositoryInterface */
-    private MockObject $sourceOAuthAccountRepository;
-
     /** @var MockObject&SecretEncryptorInterface */
     private MockObject $secretEncryptor;
 
@@ -67,7 +66,6 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
         $this->sourceRepository                    = $this->createMock(SourceRepositoryInterface::class);
         $this->providerAuthorizationRepository     = $this->createMock(ProviderAuthorizationRepositoryInterface::class);
         $this->sourceOAuthAccountOwnershipVerifier = $this->createMock(SourceOAuthAccountOwnershipVerifierInterface::class);
-        $this->sourceOAuthAccountRepository        = $this->createMock(SourceOAuthAccountRepositoryInterface::class);
         $this->secretEncryptor                     = $this->createMock(SecretEncryptorInterface::class);
         $this->secretEncryptor->method('encrypt')
             ->willReturnCallback(static fn (string $secret): string => 'enc_' . $secret)
@@ -406,36 +404,15 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
     }
 
     #[Test]
-    public function deletingOAuthProviderAuthorizationLeavesCanonicalSourceOAuthAccount(): void
+    public function deletingAnAuthorizationWithoutSourcesReleasesItsOAuthAccount(): void
     {
-        $providerAuthorization = ProviderAuthorization::authorizeFromOAuth(
-            'org-1',
-            'gitlab_self_hosted',
-            'soa-1',
-            'oauth2',
-            [
-                'token' => 'enc_token',
-            ],
-            'petrom',
-        );
-        $providerAuthorization->setIdentifier(Uuid::fromString('00000000-0000-0000-0000-000000000101'));
-
-        $this->providerAuthorizationRepository->expects(self::once())
-            ->method('findByIdInOrganization')
-            ->with('auth-1', 'org-1')
-            ->willReturn($providerAuthorization)
-        ;
-        $this->sourceRepository->expects(self::once())
-            ->method('findByProviderAuthorizationId')
-            ->with('auth-1', 'org-1')
-            ->willReturn([])
-        ;
-        $this->providerAuthorizationRepository->expects(self::once())
-            ->method('deleteAndFlush')
+        $providerAuthorization = $this->oauthAuthorization('00000000-0000-0000-0000-000000000101');
+        $this->providerAuthorizationRepository->method('findByIdInOrganization')->willReturn($providerAuthorization);
+        $this->sourceRepository->method('findByProviderAuthorizationId')->willReturn([]);
+        $cleanup = $this->createMock(SourceProviderInstanceCleanupRepositoryInterface::class);
+        $cleanup->expects(self::once())
+            ->method('deleteAuthorization')
             ->with($providerAuthorization)
-        ;
-        $this->sourceOAuthAccountRepository->expects(self::never())
-            ->method('deleteAndFlush')
         ;
 
         self::assertSame(
@@ -443,56 +420,47 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
                 'success'    => true,
                 'reassigned' => 0,
             ],
-            $this->commandService()->reassignAndDeleteProviderAuthorization('auth-1', 'org-1', null),
+            $this->commandService(cleanupRepository: $cleanup)->reassignAndDeleteProviderAuthorization('auth-1', 'org-1', null),
         );
     }
 
     #[Test]
-    public function deletingOAuthProviderAuthorizationDoesNotInspectSharedSourceOAuthAccount(): void
+    public function reassigningMovesTheSourcesBeforeDeletingTheAuthorization(): void
     {
-        $providerAuthorization = ProviderAuthorization::authorizeFromOAuth(
-            'org-1',
-            'gitlab_self_hosted',
-            'soa-1',
-            'oauth2',
-            [
-                'token' => 'enc_token',
-            ],
-            'petrom',
-        );
-        $providerAuthorization->setIdentifier(Uuid::fromString('00000000-0000-0000-0000-000000000101'));
-        $this->providerAuthorizationRepository->expects(self::once())
-            ->method('findByIdInOrganization')
-            ->with('auth-1', 'org-1')
-            ->willReturn($providerAuthorization)
+        $providerAuthorization = $this->oauthAuthorization('00000000-0000-0000-0000-000000000101');
+        $newAuthorization      = $this->oauthAuthorization('00000000-0000-0000-0000-000000000102');
+        $source                = Source::register('org-1', 'gitlab_self_hosted', 'https://gitlab.test/group/project', 'group/project', 'main');
+        $this->providerAuthorizationRepository->method('findByIdInOrganization')
+            ->willReturnOnConsecutiveCalls($providerAuthorization, $newAuthorization)
         ;
+        $this->sourceRepository->method('findByProviderAuthorizationId')->willReturn([$source]);
+
         $this->sourceRepository->expects(self::once())
-            ->method('findByProviderAuthorizationId')
-            ->with('auth-1', 'org-1')
-            ->willReturn([])
+            ->method('save')
+            ->with($source)
+            ->willReturnArgument(0)
         ;
-        $this->sourceOAuthAccountRepository->expects(self::never())
-            ->method('findById')
-        ;
-        $this->providerAuthorizationRepository->expects(self::once())
-            ->method('deleteAndFlush')
-            ->with($providerAuthorization)
-        ;
-        $this->sourceOAuthAccountRepository->expects(self::never())
-            ->method('deleteAndFlush')
+        $cleanup = $this->createMock(SourceProviderInstanceCleanupRepositoryInterface::class);
+        $cleanup->expects(self::once())
+            ->method('deleteAuthorization')
+            ->willReturnCallback(static function(ProviderAuthorization $authorization) use ($providerAuthorization, $source): void {
+                self::assertSame($providerAuthorization, $authorization);
+                self::assertSame('00000000-0000-0000-0000-000000000102', $source->providerAuthorizationId());
+            })
         ;
 
         self::assertSame(
             [
                 'success'    => true,
-                'reassigned' => 0,
+                'reassigned' => 1,
             ],
-            $this->commandService()->reassignAndDeleteProviderAuthorization('auth-1', 'org-1', null),
+            $this->commandService(cleanupRepository: $cleanup)->reassignAndDeleteProviderAuthorization('auth-1', 'org-1', 'auth-2'),
         );
+        self::assertSame('00000000-0000-0000-0000-000000000102', $source->providerAuthorizationId());
     }
 
     #[Test]
-    public function deleteSourceContinuesWhenWebhookDeregistrationFails(): void
+    public function deleteSourceTriesTheWebhookOnceAndReportsItWhenItStays(): void
     {
         $source = Source::register(
             organizationId: 'org-1',
@@ -506,54 +474,44 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
                 'webhook_external_id' => '42',
             ],
         );
-        $source->setIdentifier(Uuid::fromString('00000000-0000-0000-0000-000000000201'));
+        $sourceId = '00000000-0000-0000-0000-000000000201';
+        $source->setIdentifier(Uuid::fromString($sourceId));
 
         $registrar = $this->createMock(WebhookRegistrarInterface::class);
-        $registrar->expects(self::once())
-            ->method('deregister')
-            ->with($source)
-            ->willReturn(false)
-        ;
-        $registry = $this->createMock(WebhookRegistrarRegistryInterface::class);
-        $registry->expects(self::once())
-            ->method('hasProvider')
-            ->with('codeberg')
-            ->willReturn(true)
-        ;
-        $registry->expects(self::once())
-            ->method('forProvider')
-            ->with('codeberg')
-            ->willReturn($registrar)
-        ;
+        $registrar->expects(self::once())->method('deregister')->with($source)->willReturn(WebhookDeregistrationOutcome::Temporary);
+        $registry = $this->createStub(WebhookRegistrarRegistryInterface::class);
+        $registry->method('hasProvider')->willReturn(true);
+        $registry->method('forProvider')->willReturn($registrar);
 
-        $this->sourceRepository->expects(self::once())
-            ->method('findByIdInOrganization')
-            ->with('source-1', 'org-1')
-            ->willReturn($source)
-        ;
-        $this->sourceRepository->expects(self::once())
-            ->method('findById')
-            ->with('source-1')
-            ->willReturn($source)
-        ;
-        $this->sourceRepository->expects(self::once())
-            ->method('deleteAndFlush')
-            ->with($source)
-        ;
+        $this->sourceRepository->method('findById')->willReturn($source);
+        $this->sourceRepository->expects(self::once())->method('transactionally')->willReturnCallback(static fn (callable $callback): mixed => $callback());
+        $this->sourceRepository->expects(self::once())->method('deleteAndFlush')->with($source);
+        $auditRecorder = $this->createMock(AuditRecorderPort::class);
+        $auditRecorder->expects(self::once())->method('recordOnce')->with(
+            'source-webhook-left:' . $sourceId,
+            'source.webhook.left_at_provider',
+            [
+                'provider'        => 'codeberg',
+                'repository_url'  => 'https://codeberg.org/sirix/package',
+                'webhook_id'      => '42',
+                'reason'          => 'temporary',
+                'deletion_run_id' => '',
+            ],
+            'org-1',
+            $sourceId,
+        );
 
-        $result = $this->commandService(
+        self::assertTrue($this->commandService(
             webhookAutoRegistrationService: new WebhookAutoRegistrationService($registry, $this->sourceRepository, $this->inertSourceAuthorizationInvalidationService()),
-        )->deleteSourceAfterWebhookCleanup('source-1', 'org-1');
-
-        self::assertTrue($result['source_found']);
-        self::assertTrue($result['deregistration_required']);
-        self::assertFalse($result['deregistered']);
-        self::assertTrue($result['deleted']);
+            auditRecorderPort: $auditRecorder,
+        )->deleteSource($sourceId));
     }
 
     private function commandService(
         ?SourceProviderInstanceRepositoryInterface $sourceProviderInstanceRepository = null,
         ?WebhookAutoRegistrationService $webhookAutoRegistrationService = null,
+        ?SourceProviderInstanceCleanupRepositoryInterface $cleanupRepository = null,
+        ?AuditRecorderPort $auditRecorderPort = null,
     ): SourceCommandService {
         return new SourceCommandService(
             $this->sourceRepository,
@@ -569,7 +527,19 @@ final class SourceCommandServiceOAuthAuthorizationTest extends TestCase
             $webhookAutoRegistrationService ?? $this->inertWebhookAutoRegistrationService(),
             new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             new SourceProviderMetadataCatalog(),
+            $cleanupRepository ?? $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            $auditRecorderPort ?? $this->createStub(AuditRecorderPort::class),
         );
+    }
+
+    private function oauthAuthorization(string $id): ProviderAuthorization
+    {
+        $providerAuthorization = ProviderAuthorization::authorizeFromOAuth('org-1', 'gitlab_self_hosted', 'soa-1', 'oauth2', [
+            'token' => 'enc_token',
+        ]);
+        $providerAuthorization->setIdentifier(Uuid::fromString($id));
+
+        return $providerAuthorization;
     }
 
     private function providerInstance(string $providerType, string $baseUrl, string $providerInstanceId): SourceProviderInstance

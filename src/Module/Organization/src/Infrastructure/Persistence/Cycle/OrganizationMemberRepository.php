@@ -30,6 +30,21 @@ final class OrganizationMemberRepository extends AbstractWriteRepository impleme
     private const string ENTITY_CLASS = OrganizationMember::class;
 
     /**
+     * @throws Throwable
+     */
+    public function transactionally(callable $callback): mixed
+    {
+        try {
+            return $this->database()->transaction(static fn (): mixed => $callback());
+        } catch (Throwable $throwable) {
+            // The ORM already marked nested writes as done; forget every entity the rollback undid.
+            $this->orm->getHeap()->clean();
+
+            throw $throwable;
+        }
+    }
+
+    /**
      * @throws RepositoryPersistException
      */
     public function save(OrganizationMember $organizationMember): OrganizationMember

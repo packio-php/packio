@@ -6,6 +6,7 @@ namespace PackioTest\Unit\Organization\Application\Query;
 
 use Cake\Chronos\Chronos;
 use Common\Security\SodiumSecretEncryptor;
+use Packio\Organization\Application\Port\IdentityServicePort;
 use Packio\Organization\Application\Port\UserDirectoryPort;
 use Packio\Organization\Application\Query\OrganizationMembersViewQuery;
 use Packio\Organization\Application\Security\OrganizationInvitationTokens;
@@ -57,7 +58,7 @@ final class OrganizationMembersViewQueryTest extends TestCase
                 'email'       => 'other@example.test',
             ],
         ]);
-        $organizationMembersView = new OrganizationMembersViewQuery($members, $invitations, $directory, new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')))->fetch('org', $actor, $canManage);
+        $organizationMembersView = new OrganizationMembersViewQuery($members, $invitations, $directory, new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')), $this->createStub(IdentityServicePort::class))->fetch('org', $actor, $canManage);
         self::assertSame($owners, $organizationMembersView->ownersCount);
         self::assertSame($canManage, $organizationMembersView->canManageMembers);
         self::assertSame('User', $organizationMembersView->members[0]['display_name']);
@@ -119,10 +120,47 @@ final class OrganizationMembersViewQueryTest extends TestCase
                 'email'       => 'inviter@example.test',
             ],
         ]);
-        $organizationMembersView = new OrganizationMembersViewQuery($members, $invitations, $directory, new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')))->fetch('org', 'member', false);
+        $organizationMembersView = new OrganizationMembersViewQuery($members, $invitations, $directory, new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')), $this->createStub(IdentityServicePort::class))->fetch('org', 'member', false);
         self::assertSame('Member', $organizationMembersView->members[0]['display_name']);
         self::assertSame('Inviter', $organizationMembersView->invitations[0]['invited_by']);
         self::assertSame('Inviter', $organizationMembersView->invitations[1]['invited_by']);
+    }
+
+    #[Test]
+    #[DataProvider('tokenVisibility')]
+    public function itListsRegistryTokensOnlyForThoseWhoManageMembers(bool $canManage): void
+    {
+        $memberships = [];
+        foreach (['issuer', 'other'] as $userId) {
+            $membership = new OrganizationMember('org', $userId, 'owner');
+            $membership->setIdentifier(Uuid::uuid7());
+            $membership->setCreatedAt(new Chronos('2026-01-01'));
+            $memberships[] = $membership;
+        }
+        $members = $this->createStub(OrganizationMemberRepositoryInterface::class);
+        $members->method('findByOrganization')->willReturn($memberships);
+        $token = [
+            'id'           => 'token-1',
+            'name'         => 'Deploy',
+            'last_used_at' => '',
+        ];
+        $identity = $this->createMock(IdentityServicePort::class);
+        $identity->expects($canManage ? self::once() : self::never())->method('registryTokensByUser')->with('org')->willReturn([
+            'issuer' => [$token],
+        ]);
+
+        $organizationMembersView = new OrganizationMembersViewQuery($members, $this->createStub(OrganizationInvitationRepositoryInterface::class), $this->createStub(UserDirectoryPort::class), new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')), $identity)->fetch('org', 'actor', $canManage);
+
+        self::assertSame($canManage ? [$token] : [], $organizationMembersView->members[0]['registry_tokens']);
+        self::assertSame([], $organizationMembersView->members[1]['registry_tokens']);
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function tokenVisibility(): iterable
+    {
+        yield 'manager' => [true];
+
+        yield 'reader' => [false];
     }
 
     #[Test]
@@ -134,7 +172,7 @@ final class OrganizationMembersViewQueryTest extends TestCase
         $invitations->expects(self::once())->method('findByOrganization')->willReturn([]);
         $directory = $this->createMock(UserDirectoryPort::class);
         $directory->expects(self::once())->method('findByIds')->with([])->willReturn([]);
-        $organizationMembersView = new OrganizationMembersViewQuery($members, $invitations, $directory, new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')))->fetch('org', null, false);
+        $organizationMembersView = new OrganizationMembersViewQuery($members, $invitations, $directory, new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')), $this->createStub(IdentityServicePort::class))->fetch('org', null, false);
         self::assertSame([], $organizationMembersView->members);
         self::assertSame([], $organizationMembersView->invitations);
         self::assertSame(0, $organizationMembersView->ownersCount);

@@ -8,6 +8,9 @@ use Packio\Organization\Application\Port\OrganizationDeletionJobStatusPort;
 use Packio\Worker\Api\Dto\JobDto;
 use Packio\Worker\Api\JobApiFacadeInterface;
 
+use function array_filter;
+use function in_array;
+
 final readonly class OrganizationDeletionJobStatusAdapter implements OrganizationDeletionJobStatusPort
 {
     /** @var list<string> */
@@ -21,6 +24,13 @@ final readonly class OrganizationDeletionJobStatusAdapter implements Organizatio
     private const array RUNNING_OR_PENDING_STATUSES = [
         'pending',
         'running',
+    ];
+
+    /** @var list<string> */
+    private const array ACTIVE_STATUSES = [
+        'held',
+        'audited',
+        ...self::RUNNING_OR_PENDING_STATUSES,
     ];
 
     /** @var list<string> */
@@ -38,6 +48,14 @@ final readonly class OrganizationDeletionJobStatusAdapter implements Organizatio
     public function failedCleanupJobs(string $organizationId, string $deletionRunId): array
     {
         return $this->mapJobs($this->cleanupJobs($organizationId, $deletionRunId, self::FAILED_STATUSES));
+    }
+
+    public function activeSourceDeleteJobs(string $organizationId, string $sourceId): array
+    {
+        return $this->mapJobs(array_filter(
+            $this->jobApiFacade->findSourceDeleteJobs($organizationId, $sourceId),
+            static fn (JobDto $jobDto): bool => in_array($jobDto->status, self::ACTIVE_STATUSES, true),
+        ));
     }
 
     /**

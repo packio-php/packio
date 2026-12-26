@@ -6,9 +6,11 @@ namespace PackioTest\Integration\Source\Application\Service;
 
 use Packio\Source\Application\Dto\WebhookRegistrationResult;
 use Packio\Source\Application\Service\WebhookAutoRegistrationService;
+use Packio\Source\Application\Service\WebhookDeregistrationOutcome;
 use Packio\Source\Application\Service\WebhookRegistrarInterface;
 use Packio\Source\Application\Service\WebhookRegistrarRegistryInterface;
 use Packio\Source\Domain\Entity\Source;
+use Packio\Source\Domain\Exception\SourceTokenMissingException;
 use Packio\Source\Domain\Exception\SourceTokenRefreshFailedException;
 use Packio\Source\Domain\Exception\SourceTokenRefreshUnavailableException;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
@@ -21,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use RuntimeException;
+use Throwable;
 
 use function count;
 
@@ -360,7 +363,7 @@ final class WebhookAutoRegistrationServiceTest extends TestCase
     public function testReregisterReplacesAnExistingHook(): void
     {
         $registrar = $this->reregisterRegistrar([$this->existing(), $this->created()]);
-        $registrar->expects(self::once())->method('deregister')->willReturn(true);
+        $registrar->expects(self::once())->method('deregister')->willReturn(WebhookDeregistrationOutcome::Removed);
 
         $webhookRegistrationResult = $this->webhookAutoRegistrationService->reregister($this->createSourceMock());
 
@@ -368,20 +371,56 @@ final class WebhookAutoRegistrationServiceTest extends TestCase
         self::assertFalse($webhookRegistrationResult->alreadyExists);
     }
 
-    public function testReregisterFailsWhenTheExistingHookCannotBeDeleted(): void
+    #[DataProvider('failedDeregistrations')]
+    public function testReregisterFailsWhenTheExistingHookCannotBeDeleted(WebhookDeregistrationOutcome $webhookDeregistrationOutcome): void
     {
         $registrar = $this->reregisterRegistrar([$this->existing()]);
-        $registrar->expects(self::once())->method('deregister')->willReturn(false);
+        $registrar->expects(self::once())->method('deregister')->willReturn($webhookDeregistrationOutcome);
 
         $webhookRegistrationResult = $this->webhookAutoRegistrationService->reregister($this->createSourceMock());
 
         self::assertFalse($webhookRegistrationResult->success);
+        self::assertSame('Could not delete the previous webhook at the upstream provider.', $webhookRegistrationResult->message);
+    }
+
+    /** @return array<string, array{WebhookDeregistrationOutcome}> */
+    public static function failedDeregistrations(): array
+    {
+        return [
+            'temporary' => [WebhookDeregistrationOutcome::Temporary],
+            'rejected'  => [WebhookDeregistrationOutcome::Rejected],
+        ];
+    }
+
+    #[DataProvider('deregistrationExceptions')]
+    public function testDeregisterClassifiesExceptions(
+        Throwable $throwable,
+        WebhookDeregistrationOutcome $webhookDeregistrationOutcome
+    ): void {
+        $registrar = $this->createStub(WebhookRegistrarInterface::class);
+        $registrar->method('deregister')->willThrowException($throwable);
+        $this->registry->method('forProvider')->willReturn($registrar);
+        $this->sourceRepository->expects(self::never())->method('updateProviderConfig');
+
+        self::assertSame($webhookDeregistrationOutcome, $this->webhookAutoRegistrationService->deregister($this->createSourceMock()));
+    }
+
+    /** @return array<string, array{Throwable, WebhookDeregistrationOutcome}> */
+    public static function deregistrationExceptions(): array
+    {
+        return [
+            'no token'               => [new SourceTokenMissingException('missing'), WebhookDeregistrationOutcome::Rejected],
+            'refresh not possible'   => [new SourceTokenRefreshUnavailableException('unavailable'), WebhookDeregistrationOutcome::Rejected],
+            'refresh rejected'       => [new SourceTokenRefreshFailedException('rejected'), WebhookDeregistrationOutcome::Rejected],
+            'refresh failed for now' => [new SourceTokenRefreshFailedException('timeout', requiresReauthorization: false), WebhookDeregistrationOutcome::Temporary],
+            'unexpected'             => [new RuntimeException('boom'), WebhookDeregistrationOutcome::Temporary],
+        ];
     }
 
     public function testReregisterFailsWhenTheOldHookIsStillThere(): void
     {
         $registrar = $this->reregisterRegistrar([$this->existing(), $this->existing()]);
-        $registrar->method('deregister')->willReturn(true);
+        $registrar->method('deregister')->willReturn(WebhookDeregistrationOutcome::Removed);
 
         $webhookRegistrationResult = $this->webhookAutoRegistrationService->reregister($this->createSourceMock());
 

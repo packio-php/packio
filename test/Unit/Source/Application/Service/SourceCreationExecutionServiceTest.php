@@ -13,6 +13,7 @@ use Packio\Source\Application\Command\SourceMaintenanceService;
 use Packio\Source\Application\Dto\MembershipData;
 use Packio\Source\Application\Dto\SourceCreationExecutionResult;
 use Packio\Source\Application\Dto\WebhookRegistrationResult;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Port\JobSchedulerPort;
 use Packio\Source\Application\Port\OAuthProviderPort;
 use Packio\Source\Application\Port\OrganizationMembershipPort;
@@ -35,6 +36,7 @@ use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Provider\SourceProviderInterface;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceOAuthAccountRepositoryInterface;
+use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Source\Domain\Service\SourceAuthorizationStrategyResolver;
@@ -194,6 +196,8 @@ final class SourceCreationExecutionServiceTest extends TestCase
             webhookAutoRegistrationService: new WebhookAutoRegistrationService($this->webhooks, $this->sourceRepository, $this->inertSourceAuthorizationInvalidationService()),
             sourceWebhookSecrets: new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             sourceProviderMetadataCatalog: new SourceProviderMetadataCatalog(),
+            sourceProviderInstanceCleanupRepository: $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            auditRecorderPort: $this->createStub(AuditRecorderPort::class),
         );
     }
 }

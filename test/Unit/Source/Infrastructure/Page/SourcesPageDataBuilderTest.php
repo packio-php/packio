@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace PackioTest\Unit\Source\Infrastructure\Page;
 
+use Cake\Chronos\Chronos;
 use Common\Branding\BrandingConfig;
 use Common\Provider\SourceProviderMetadataCatalog;
 use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
+use Packio\Audit\Api\AuditApiFacadeInterface;
+use Packio\Audit\Api\Dto\AuditEntryDto;
 use Packio\Identity\Api\OAuthApiFacadeInterface;
 use Packio\Identity\Infrastructure\OAuth\OAuthProviderAvailabilityResolver;
 use Packio\Organization\Api\Policy\OrganizationPolicy;
@@ -31,6 +34,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
+use function abs;
+
 #[CoversClass(SourcesPageDataBuilder::class)]
 #[AllowMockObjectsWithoutExpectations]
 final class SourcesPageDataBuilderTest extends TestCase
@@ -52,6 +57,9 @@ final class SourcesPageDataBuilderTest extends TestCase
     /** @var MockObject&WebhookApiFacadeInterface */
     private WebhookApiFacadeInterface $webhookApiFacade;
 
+    /** @var AuditApiFacadeInterface&MockObject */
+    private AuditApiFacadeInterface $auditApiFacade;
+
     private OAuthProviderAvailabilityResolver $oAuthProviderAvailabilityResolver;
 
     protected function setUp(): void
@@ -70,6 +78,7 @@ final class SourcesPageDataBuilderTest extends TestCase
         $this->sourceApiFacade                   = $this->createMock(SourceApiFacadeInterface::class);
         $this->sourceSecretResolver              = $this->createMock(SourceSecretResolverInterface::class);
         $this->webhookApiFacade                  = $this->createMock(WebhookApiFacadeInterface::class);
+        $this->auditApiFacade                    = $this->createMock(AuditApiFacadeInterface::class);
         $this->oAuthProviderAvailabilityResolver = new OAuthProviderAvailabilityResolver([
             'github' => [
                 'enabled' => true,
@@ -302,6 +311,43 @@ final class SourcesPageDataBuilderTest extends TestCase
         self::assertFalse($result['can_manage_sources']);
         self::assertArrayNotHasKey('webhook_secret', $result['sources'][0]);
         self::assertSame('', $result['provider_authorizations'][0]['masked_value']);
+    }
+
+    public function testOwnerSeesWebhooksLeftAtTheProvider(): void
+    {
+        $this->auditApiFacade->expects(self::once())->method('recentByOrganizationAndEvent')->with(
+            self::ORG_ID,
+            'source.webhook.left_at_provider',
+            self::callback(static fn (Chronos $since): bool => abs($since->getTimestamp() - new Chronos('-30 days')->getTimestamp()) < 60),
+            100,
+        )->willReturn([
+            new AuditEntryDto(
+                id: '00000000-0000-0000-0000-000000000001',
+                event: 'source.webhook.left_at_provider',
+                occurredAt: '2026-12-25T10:00:00+00:00',
+                context: [
+                    'provider'        => 'github',
+                    'repository_url'  => 'https://github.com/acme/gone',
+                    'webhook_id'      => '42',
+                    'reason'          => 'temporary',
+                    'deletion_run_id' => 'run-1',
+                ],
+            ),
+        ]);
+
+        self::assertSame([[
+            'provider'       => 'github',
+            'repository_url' => 'https://github.com/acme/gone',
+            'webhook_id'     => '42',
+            'occurred_at'    => '2026-12-25T10:00:00+00:00',
+        ]], $this->createBuilder()->build($this->createOrganization(), $this->createOwnerMembership())['leftover_webhooks']);
+    }
+
+    public function testMemberDoesNotSeeWebhooksLeftAtTheProvider(): void
+    {
+        $this->auditApiFacade->expects(self::never())->method('recentByOrganizationAndEvent');
+
+        self::assertSame([], $this->createBuilder()->build($this->createOrganization(), $this->createMemberMembership())['leftover_webhooks']);
     }
 
     public function testSourceNameUsesOwnerRepositoryFallback(): void
@@ -940,6 +986,7 @@ final class SourcesPageDataBuilderTest extends TestCase
             $this->brandingConfig,
             $sourceProviderLabelResolver,
             $oauthApiFacade,
+            $this->auditApiFacade,
         );
     }
 

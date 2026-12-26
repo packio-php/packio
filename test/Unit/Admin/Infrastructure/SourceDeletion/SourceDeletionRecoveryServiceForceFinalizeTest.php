@@ -14,6 +14,7 @@ use Packio\Release\Api\ReleaseApiFacadeInterface;
 use Packio\Source\Api\Dto\SourceDto;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Packio\Webhook\Api\WebhookApiFacadeInterface;
+use Packio\Worker\Api\Dto\JobDto;
 use Packio\Worker\Api\JobApiFacadeInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -241,6 +242,55 @@ final class SourceDeletionRecoveryServiceForceFinalizeTest extends TestCase
         self::assertSame(1, $preview['packages_count']);
     }
 
+    #[Test]
+    public function aDeletionWaitingForAnotherWebhookAttemptIsActiveAndCanBeCanceled(): void
+    {
+        $waiting = static fn (string $status): JobDto => new JobDto(
+            id: 'job-1',
+            organizationId: self::ORGANIZATION_ID,
+            type: 'source.delete',
+            payload: [],
+            idempotencyKey: 'source-delete:src-1:run-1',
+            status: $status,
+            priority: 0,
+            scheduledAt: '2026-06-01T00:10:25+00:00',
+            startedAt: null,
+            completedAt: null,
+            // Postponing a job gives its attempt back.
+            attemptCount: 0,
+            maxAttempts: 3,
+            errorMessage: null,
+            errorDetails: null,
+            workerId: null,
+            createdAt: '2026-06-01T00:00:00+00:00',
+            durationSeconds: null,
+        );
+        $jobApiFacade = $this->createMock(JobApiFacadeInterface::class);
+        $jobApiFacade->method('findSourceDeleteJobs')->willReturnOnConsecutiveCalls(
+            [$waiting('pending')],
+            [$waiting('pending')],
+            [$waiting('pending')],
+            [$waiting('canceled')],
+        );
+        $jobApiFacade->expects(self::once())->method('cancel')->with('job-1', self::ORGANIZATION_ID);
+        $sourceApiFacade = $this->sourceApiFacade();
+        $sourceApiFacade->expects(self::once())->method('cancelDeletingAsInactive')->willReturn($this->source());
+        $service = $this->service(
+            $sourceApiFacade,
+            $this->packageApiFacade([]),
+            $this->createStub(AuditApiFacadeInterface::class),
+            $this->cleanupScheduling(),
+            jobApiFacade: $jobApiFacade,
+        );
+
+        $summary = $service->summaryForSource($this->source());
+        self::assertSame(1, $summary->activeJobsCount);
+        self::assertFalse($summary->canRequeue);
+        self::assertFalse($summary->canForceFinalize);
+
+        $service->cancelDeletion(self::SOURCE_ID, self::ADMIN_USER_ID, 'CANCEL DELETE', true);
+    }
+
     private function cleanupScheduling(): ArchiveStorageCleanupApiFacadeInterface
     {
         $archiveCleanup = $this->createStub(ArchiveStorageCleanupApiFacadeInterface::class);
@@ -313,10 +363,11 @@ final class SourceDeletionRecoveryServiceForceFinalizeTest extends TestCase
         ArchiveStorageCleanupApiFacadeInterface $archiveStorageCleanupApiFacade,
         ?LoggerInterface $logger = null,
         ?WebhookApiFacadeInterface $webhookApiFacade = null,
+        ?JobApiFacadeInterface $jobApiFacade = null,
     ): SourceDeletionRecoveryService {
         return new SourceDeletionRecoveryService(
             $sourceApiFacade,
-            $this->createStub(JobApiFacadeInterface::class),
+            $jobApiFacade ?? $this->createStub(JobApiFacadeInterface::class),
             $packageApiFacade,
             $this->createStub(ReleaseApiFacadeInterface::class),
             $archiveStorageCleanupApiFacade,

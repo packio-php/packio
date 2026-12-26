@@ -83,6 +83,25 @@ final class AuditRepository extends AbstractWriteRepository implements AuditRepo
         );
     }
 
+    public function recentByOrganizationAndEvent(string $organizationId, string $event, Chronos $since, int $limit = 10): array
+    {
+        return iterator_to_array(
+            $this->select()
+                ->where([
+                    'organizationId' => $organizationId,
+                    'event'          => $event,
+                ])
+                ->where('occurredAt', '>=', $since->setTimezone('UTC'))
+                ->orderBy([
+                    'occurredAt' => 'DESC',
+                    'uuid'       => 'DESC',
+                ])
+                ->limit($limit)
+                ->fetchAll(),
+            false,
+        );
+    }
+
     public function recentBySource(string $organizationId, string $sourceId, int $limit = 10): array
     {
         return iterator_to_array(

@@ -55,6 +55,7 @@ final readonly class SourceDeleteJobHandler implements JobHandlerInterface
 
         return match ($sourceDeletionExecutionResult->outcome) {
             SourceDeletionOutcome::Deleted, SourceDeletionOutcome::AlreadyDeleted, SourceDeletionOutcome::StaleLease => JobResult::success($data),
+            SourceDeletionOutcome::Deferred                                                                          => JobResult::deferred($sourceDeletionExecutionResult->deferSeconds),
             SourceDeletionOutcome::Blocked, SourceDeletionOutcome::RetryableFailure                                  => JobResult::failure($sourceDeletionExecutionResult->error ?? 'Source deletion failed.', $data),
         };
     }

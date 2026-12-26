@@ -13,5 +13,6 @@ final readonly class SourceDeletionExecutionResult
         public SourceDeletionOutcome $outcome,
         public array $data = [],
         public ?string $error = null,
+        public int $deferSeconds = 0,
     ) {}
 }

@@ -542,6 +542,11 @@ final readonly class SourceApiFacade implements SourceApiFacadeInterface
         return $this->sourceQueryService->checkAuthorizationDependencies($id, $organizationId);
     }
 
+    public function publishForSource(string $id, string $organizationId, callable $write): mixed
+    {
+        return $this->sourceCommandService->publishForSource($id, $organizationId, $write);
+    }
+
     public function markSyncSucceeded(string $id, string $defaultRef = ''): ?SourceDto
     {
         $entity = $this->sourceCommandService->markSyncSucceeded($id, $defaultRef);

@@ -6,6 +6,7 @@ namespace PackioTest\Integration\Audit\Infrastructure\Persistence\Cycle;
 
 use Cake\Chronos\Chronos;
 use Packio\Audit\Api\AuditApiFacadeInterface;
+use Packio\Audit\Api\Dto\AuditEntryDto;
 use Packio\Audit\Domain\Entity\AuditEntry;
 use Packio\Audit\Domain\Repository\AuditRepositoryInterface;
 use PackioTest\Support\Base\IntegrationTestCase;
@@ -65,6 +66,28 @@ final class AuditRepositoryRecentTest extends IntegrationTestCase
         self::assertSame('org-facade', $entries[0]->organizationId);
     }
 
+    #[Test]
+    public function testRecentByOrganizationAndEventSkipsForeignOtherAndOldEntries(): void
+    {
+        $repository = $this->repository();
+        $repository->save($this->entry('too-old', self::T1, 'org-a'));
+        $repository->save($this->entry('older', self::T2, 'org-a'));
+        $repository->save($this->entry('newer', self::T3, 'org-a'));
+        $repository->save($this->entry('foreign', self::T3, 'org-b'));
+        $repository->save($this->entry('other-event', self::T3, 'org-a', 'test.audit.other'));
+
+        $facade = $this->getService(AuditApiFacadeInterface::class);
+        self::assertInstanceOf(AuditApiFacadeInterface::class, $facade);
+        $subjects = static fn (string $since, int $limit): array => array_map(
+            static fn (AuditEntryDto $auditEntryDto): string => $auditEntryDto->subjectId,
+            // The offset checks that the boundary is compared as a moment, not as local time.
+            $facade->recentByOrganizationAndEvent('org-a', 'test.audit.recent', new Chronos($since, 'UTC')->setTimezone('Asia/Tokyo'), $limit),
+        );
+
+        self::assertSame(['newer', 'older'], $subjects(self::T2, 20));
+        self::assertSame(['newer'], $subjects(self::T2, 1));
+    }
+
     private function repository(): AuditRepositoryInterface
     {
         $repository = $this->getService(AuditRepositoryInterface::class);
@@ -73,10 +96,10 @@ final class AuditRepositoryRecentTest extends IntegrationTestCase
         return $repository;
     }
 
-    private function entry(string $subjectId, string $occurredAt, string $organizationId): AuditEntry
+    private function entry(string $subjectId, string $occurredAt, string $organizationId, string $event = 'test.audit.recent'): AuditEntry
     {
         return new AuditEntry(
-            event: 'test.audit.recent',
+            event: $event,
             occurredAt: new Chronos($occurredAt, 'UTC'),
             organizationId: $organizationId,
             subjectType: 'audit_recent_test',

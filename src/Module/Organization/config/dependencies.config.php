@@ -126,7 +126,7 @@ return [
     ],
     ConfigAbstractFactory::class => [
         CycleOrganizationSummariesReader::class        => [ORMInterface::class],
-        OrganizationMembersViewQuery::class            => [OrganizationMemberRepositoryInterface::class, OrganizationInvitationRepositoryInterface::class, UserDirectoryPort::class, OrganizationInvitationTokens::class],
+        OrganizationMembersViewQuery::class            => [OrganizationMemberRepositoryInterface::class, OrganizationInvitationRepositoryInterface::class, UserDirectoryPort::class, OrganizationInvitationTokens::class, IdentityServicePort::class],
         IdentityUserDirectoryAdapter::class            => [IdentityApiFacadeInterface::class],
         OrganizationDeletionInitiator::class           => [
             OrganizationDeletionInitiationPort::class,
@@ -147,6 +147,7 @@ return [
             OrganizationMemberRepositoryInterface::class,
             ReservedOrganizationSlugs::class,
             OrganizationInvitationTokens::class,
+            IdentityServicePort::class,
         ],
         OrganizationInvitationTokens::class            => [SecretEncryptorInterface::class],
         InvitationTokenTransformer::class              => [OrganizationInvitationTokens::class],

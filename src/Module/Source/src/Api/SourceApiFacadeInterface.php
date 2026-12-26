@@ -19,6 +19,7 @@ use Packio\Source\Api\Dto\SourceRegistrationRequestDto;
 use Packio\Source\Api\Dto\SourceSettingsPatch;
 use Packio\Source\Api\Dto\SourceSettingsResultDto;
 use Packio\Source\Api\Dto\WebhookRegistrationResultDto;
+use Packio\Source\Api\Exception\SourceUnavailableException;
 
 interface SourceApiFacadeInterface
 {
@@ -223,6 +224,21 @@ interface SourceApiFacadeInterface
      * resolving credential-derived data.
      */
     public function countForOrganization(string $organizationId): int;
+
+    /**
+     * Runs one package or release write of a sync so that a deletion of the
+     * source either sees its result or prevents it. The write must be short and
+     * must not call the provider: a deletion waits for it.
+     *
+     * @template T
+     *
+     * @param callable(): T $write
+     *
+     * @return T
+     *
+     * @throws SourceUnavailableException when the source is being deleted or gone
+     */
+    public function publishForSource(string $id, string $organizationId, callable $write): mixed;
 
     public function markSyncSucceeded(string $id, string $defaultRef = ''): ?SourceDto;
 

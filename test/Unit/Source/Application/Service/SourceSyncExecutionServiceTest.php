@@ -8,9 +8,11 @@ use Common\Logging\SafeExceptionContext;
 use Common\Provider\SourceProviderMetadataCatalog;
 use Common\Security\SecretEncryptorInterface;
 use Common\Security\SodiumSecretEncryptor;
+use Packio\Source\Api\Exception\SourceUnavailableException;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Command\SourceMaintenanceService;
 use Packio\Source\Application\Dto\SourceSyncResult;
+use Packio\Source\Application\Port\AuditRecorderPort;
 use Packio\Source\Application\Port\JobSchedulerPort;
 use Packio\Source\Application\Port\OAuthProviderPort;
 use Packio\Source\Application\Port\OrganizationQueryPort;
@@ -33,6 +35,7 @@ use Packio\Source\Domain\Exception\SourceTokenRefreshFailedException;
 use Packio\Source\Domain\Exception\SourceTokenRefreshUnavailableException;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceOAuthAccountRepositoryInterface;
+use Packio\Source\Domain\Repository\SourceProviderInstanceCleanupRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceProviderInstanceRepositoryInterface;
 use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Source\Domain\Service\SourceAuthorizationStrategyResolver;
@@ -343,13 +346,36 @@ final class SourceSyncExecutionServiceTest extends TestCase
     }
 
     #[Test]
-    public function missingSourceDoesNotSynchronizeOrScheduleArchives(): void
+    #[DataProvider('unavailableSources')]
+    public function unavailableSourceIsSkippedWithoutCallingTheProvider(?Source $source): void
     {
         $this->sourceRepository = $this->createMock(SourceRepositoryInterface::class);
-        $this->sourceRepository->expects(self::once())->method('findByIdInOrganization')->with('source-1', 'org-1')->willReturn(null);
+        $this->sourceRepository->expects(self::once())->method('findByIdInOrganization')->with('source-1', 'org-1')->willReturn($source);
+        $this->sourceRepository->expects(self::never())->method('save');
         $this->publicationSyncPort->expects(self::never())->method('synchronizeSource');
         $this->jobApiFacade->expects(self::never())->method('enqueue');
-        self::assertSame(SourceSyncOutcome::NotFound, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
+        $this->expectSkipLog();
+
+        self::assertSame(SourceSyncOutcome::Skipped, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
+    }
+
+    /** @return iterable<string, array{null|Source}> */
+    public static function unavailableSources(): iterable
+    {
+        yield 'deleting' => [new Source(organizationId: 'org-1', provider: 'github', status: Source::STATUS_DELETING)];
+
+        yield 'gone' => [null];
+    }
+
+    #[Test]
+    public function syncStoppedByADeletionIsSkippedAndKeepsTheSourceState(): void
+    {
+        $this->publicationSyncPort->method('synchronizeSource')->willThrowException(new SourceUnavailableException());
+        $this->sourceRepository->expects(self::never())->method('save');
+        $this->jobApiFacade->expects(self::never())->method('enqueue');
+        $this->expectSkipLog();
+
+        self::assertSame(SourceSyncOutcome::Skipped, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
     }
 
     #[Test]
@@ -489,6 +515,35 @@ final class SourceSyncExecutionServiceTest extends TestCase
         self::assertSame('synchronized', $result->data['outcome']);
     }
 
+    #[Test]
+    #[DataProvider('failuresDuringDeletion')]
+    public function aFailureWhileTheSourceIsBeingDeletedIsSkipped(RuntimeException $runtimeException, bool $gone): void
+    {
+        $this->sourceRepository = $this->createMock(SourceRepositoryInterface::class);
+        // The ORM keeps returning the copy loaded before the deletion started.
+        $this->sourceRepository->method('findByIdInOrganization')->willReturnOnConsecutiveCalls($this->source(), $gone ? null : $this->source());
+        $this->sourceRepository->method('deletionRunId')->willReturn($gone ? null : 'run-1');
+        $this->sourceRepository->expects(self::never())->method('save');
+        $this->providerAuthorizationRepository->expects(self::never())->method('save');
+        $this->publicationSyncPort->method('synchronizeSource')->willThrowException($runtimeException);
+        $this->jobLogger->expects(self::never())->method('warning');
+        $this->expectSkipLog();
+
+        self::assertSame(SourceSyncOutcome::Skipped, $this->handler()->execute('source-1', 'org-1', $this->jobLogger)->outcome);
+    }
+
+    /** @return iterable<string, array{RuntimeException, bool}> */
+    public static function failuresDuringDeletion(): iterable
+    {
+        yield 'source gone before the sync read it' => [new RuntimeException('Source not found.'), true];
+
+        yield 'provider error' => [new RuntimeException('Provider unavailable'), false];
+
+        foreach (self::authorizationFailures() as $name => $failure) {
+            yield 'authorization failure ' . $name => [$failure[0], false];
+        }
+    }
+
     /** @param list<array{version: string, reference: string, reason: string, storage_key: string}> $pruned */
     private function syncWithPruned(array $pruned): void
     {
@@ -509,6 +564,14 @@ final class SourceSyncExecutionServiceTest extends TestCase
             'reason'      => 'reference_deleted',
             'storage_key' => 'k' . $i,
         ];
+    }
+
+    private function expectSkipLog(): void
+    {
+        $this->jobLogger->expects(self::never())->method('error');
+        $this->jobLogger->expects(self::once())->method('info')->with('Source is being deleted, sync skipped', [
+            'source_id' => 'source-1',
+        ]);
     }
 
     private function handler(): SourceSyncExecutionService
@@ -552,6 +615,8 @@ final class SourceSyncExecutionServiceTest extends TestCase
             webhookAutoRegistrationService: $this->inertWebhookAutoRegistrationService(),
             sourceWebhookSecrets: new SourceWebhookSecrets(new SodiumSecretEncryptor('test-webhook-key')),
             sourceProviderMetadataCatalog: new SourceProviderMetadataCatalog(),
+            sourceProviderInstanceCleanupRepository: $this->createStub(SourceProviderInstanceCleanupRepositoryInterface::class),
+            auditRecorderPort: $this->createStub(AuditRecorderPort::class),
         );
     }
 

@@ -19,6 +19,9 @@ class Source implements EntityInterface
     public const STATUS_ACTIVE   = 'active';
     public const STATUS_DELETING = 'deleting';
 
+    /** Internal providerConfig key: failed webhook removals of the current deletion run. */
+    public const WEBHOOK_DEREGISTRATION = 'webhook_deregistration';
+
     /**
      * @param array<string, mixed> $providerConfig
      */

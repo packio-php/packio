@@ -27,6 +27,11 @@ interface AuditRepositoryInterface
     /**
      * @return list<AuditEntry>
      */
+    public function recentByOrganizationAndEvent(string $organizationId, string $event, Chronos $since, int $limit = 10): array;
+
+    /**
+     * @return list<AuditEntry>
+     */
     public function recentBySource(string $organizationId, string $sourceId, int $limit = 10): array;
 
     /**

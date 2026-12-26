@@ -44,9 +44,9 @@ final readonly class SourceSyncJobHandler implements JobHandlerInterface
         ];
 
         return match ($sourceSyncExecutionResult->outcome) {
-            SourceSyncOutcome::Synchronized, SourceSyncOutcome::Degraded          => JobResult::success($data),
-            SourceSyncOutcome::RetryableFailure                                   => JobResult::failure($sourceSyncExecutionResult->error ?? 'Source sync failed.', $data),
-            SourceSyncOutcome::AuthorizationRequired, SourceSyncOutcome::NotFound => JobResult::failure($sourceSyncExecutionResult->error ?? 'Source sync failed.', $data, shouldRetry: false),
+            SourceSyncOutcome::Synchronized, SourceSyncOutcome::Degraded, SourceSyncOutcome::Skipped => JobResult::success($data),
+            SourceSyncOutcome::RetryableFailure                                                      => JobResult::failure($sourceSyncExecutionResult->error ?? 'Source sync failed.', $data),
+            SourceSyncOutcome::AuthorizationRequired                                                 => JobResult::failure($sourceSyncExecutionResult->error ?? 'Source sync failed.', $data, shouldRetry: false),
         };
     }
 }

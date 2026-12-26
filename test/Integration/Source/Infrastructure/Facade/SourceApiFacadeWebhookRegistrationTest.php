@@ -13,6 +13,7 @@ use Packio\Source\Api\Dto\SourceDto;
 use Packio\Source\Api\Dto\SourceRegistrationRequestDto;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Packio\Source\Application\Dto\WebhookRegistrationResult;
+use Packio\Source\Application\Service\WebhookDeregistrationOutcome;
 use Packio\Source\Application\Service\WebhookRegistrarInterface;
 use Packio\Source\Application\Service\WebhookRegistrarRegistryInterface;
 use Packio\Source\Domain\Entity\Source;
@@ -91,9 +92,9 @@ final class SourceApiFacadeWebhookRegistrationTest extends IntegrationTestCase
                 return WebhookRegistrationResult::success('hook-42', 'Webhook registered.');
             }
 
-            public function deregister(Source $source): bool
+            public function deregister(Source $source): WebhookDeregistrationOutcome
             {
-                return true;
+                return WebhookDeregistrationOutcome::Removed;
             }
 
             public function provider(): string

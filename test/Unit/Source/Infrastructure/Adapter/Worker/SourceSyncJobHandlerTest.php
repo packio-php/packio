@@ -48,7 +48,7 @@ final class SourceSyncJobHandlerTest extends TestCase
             [SourceSyncOutcome::Degraded, true, true],
             [SourceSyncOutcome::RetryableFailure, false, true],
             [SourceSyncOutcome::AuthorizationRequired, false, false],
-            [SourceSyncOutcome::NotFound, false, false],
+            [SourceSyncOutcome::Skipped, true, true],
         ];
     }
 

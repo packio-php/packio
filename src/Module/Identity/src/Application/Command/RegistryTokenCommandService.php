@@ -6,6 +6,7 @@ namespace Packio\Identity\Application\Command;
 
 use Common\Branding\BrandingConfig;
 use Common\Registry\RegistryProtocolPermissions;
+use Packio\Identity\Application\Port\AuditRecorderPort;
 use Packio\Identity\Application\Result\IssuedRegistryAccessToken;
 use Packio\Identity\Application\Result\RegistryAccessTokenRegeneration;
 use Packio\Identity\Application\Security\RegistryAccessTokenSecrets;
@@ -30,7 +31,8 @@ final readonly class RegistryTokenCommandService
     public function __construct(
         private RegistryAccessTokenRepositoryInterface $registryAccessTokenRepository,
         private BrandingConfig $brandingConfig,
-        private RegistryAccessTokenSecrets $registryAccessTokenSecrets
+        private RegistryAccessTokenSecrets $registryAccessTokenSecrets,
+        private AuditRecorderPort $auditRecorderPort,
     ) {}
 
     /**
@@ -128,24 +130,57 @@ final readonly class RegistryTokenCommandService
         return $revoked;
     }
 
-    public function revokeForOrganizationUser(string $id, string $organizationId, string $userId): bool
+    public function revokeInOrganization(string $id, string $organizationId, string $actorId): bool
     {
-        if ('' === trim($organizationId) || '' === trim($userId)) {
+        if ('' === trim($organizationId) || '' === trim($actorId)) {
             return false;
         }
 
-        $entity = $this->registryAccessTokenRepository->findByIdForOwnerInOrganization(
-            $id,
-            $userId,
-            $organizationId,
-        );
+        $entity = $this->registryAccessTokenRepository->findByIdInOrganization($id, $organizationId);
         if (! $entity instanceof RegistryAccessToken) {
             return false;
         }
 
-        $this->registryAccessTokenRepository->deleteAndFlush($entity);
+        $this->revoke($entity, $actorId, 'manual');
 
         return true;
+    }
+
+    public function revokeAllForOrganizationUser(string $organizationId, string $ownerUserId, string $actorId, string $reason): int
+    {
+        if ('' === trim($organizationId) || '' === trim($ownerUserId) || '' === trim($actorId)) {
+            return 0;
+        }
+
+        $revoked = 0;
+
+        foreach ($this->registryAccessTokenRepository->latestForOrganization($organizationId) as $registryAccessToken) {
+            if ($registryAccessToken->ownerUserId() === $ownerUserId) {
+                $this->revoke($registryAccessToken, $actorId, $reason);
+                ++$revoked;
+            }
+        }
+
+        return $revoked;
+    }
+
+    private function revoke(RegistryAccessToken $entity, string $actorId, string $reason): void
+    {
+        $tokenId = $entity->getIdentifier()->toString();
+        $this->registryAccessTokenRepository->deleteAndFlush($entity);
+        $this->auditRecorderPort->record(
+            'registry_token.revoked',
+            [
+                'token_id'      => $tokenId,
+                'token_name'    => $entity->name(),
+                'owner_user_id' => $entity->ownerUserId(),
+                'reason'        => $reason,
+            ],
+            $entity->organizationId(),
+            $actorId,
+            'registry_token',
+            $tokenId,
+        );
     }
 
     /**

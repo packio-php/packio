@@ -16,6 +16,7 @@ use Packio\Rest\Infrastructure\Response\ApiErrorResponseFactory;
 use Packio\Rest\Infrastructure\Response\ApiResponseFactory;
 use Packio\Shared\Domain\Organization\ActorContext;
 use Packio\Source\Api\Dto\SourceDto;
+use Packio\Source\Api\Exception\SourceInputException;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -53,7 +54,14 @@ final readonly class SourceArchiveHandler implements RequestHandlerInterface
             return $this->apiErrorResponseFactory->notFound('Source not found.');
         }
 
-        $archived = $this->sourceApiFacade->archiveInContext($actorContext, $source->id);
+        try {
+            $archived = $this->sourceApiFacade->archiveInContext($actorContext, $source->id);
+        } catch (SourceInputException $exception) {
+            return $this->apiErrorResponseFactory->validation([
+                'source' => [$exception->getMessage()],
+            ]);
+        }
+
         if (! $archived instanceof SourceDto) {
             return $this->apiErrorResponseFactory->notFound('Source not found.');
         }

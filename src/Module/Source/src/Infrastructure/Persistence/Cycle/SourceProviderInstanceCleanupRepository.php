@@ -98,6 +98,14 @@ final readonly class SourceProviderInstanceCleanupRepository implements SourcePr
         return $result;
     }
 
+    public function deleteAuthorization(ProviderAuthorization $providerAuthorization): void
+    {
+        $this->sourceProviderInstanceRepository->transactionally(function() use ($providerAuthorization): void {
+            $this->providerAuthorizationRepository->deleteAndFlush($providerAuthorization);
+            $this->deleteAccountIfUnused((string) $providerAuthorization->sourceOAuthAccountId());
+        });
+    }
+
     public function deleteForOrganization(string $organizationId): void
     {
         $this->sourceProviderInstanceRepository->transactionally(function(DatabaseInterface $database) use ($organizationId): void {
@@ -120,15 +128,25 @@ final readonly class SourceProviderInstanceCleanupRepository implements SourcePr
             $accountIds = array_unique(array_filter($accountIds));
             sort($accountIds);
             foreach ($accountIds as $accountId) {
-                $this->sourceOAuthAccountRepository->withLockedById($accountId, function(SourceOAuthAccount $sourceOAuthAccount) use ($accountId): void {
-                    if (0 === $this->providerAuthorizationRepository->countBySourceOAuthAccountId($accountId)) {
-                        $this->sourceOAuthAccountRepository->deleteAndFlush($sourceOAuthAccount);
-                    }
-                });
+                $this->deleteAccountIfUnused($accountId);
             }
 
             foreach ($instances as $instance) {
                 $this->sourceProviderInstanceRepository->deleteAndFlush($instance);
+            }
+        });
+    }
+
+    private function deleteAccountIfUnused(string $accountId): void
+    {
+        if ('' === $accountId) {
+            return;
+        }
+
+        // Counted only after the lock: a concurrent deletion of the last other authorization has committed by then.
+        $this->sourceOAuthAccountRepository->withLockedById($accountId, function(SourceOAuthAccount $sourceOAuthAccount) use ($accountId): void {
+            if (0 === $this->providerAuthorizationRepository->countBySourceOAuthAccountId($accountId)) {
+                $this->sourceOAuthAccountRepository->deleteAndFlush($sourceOAuthAccount);
             }
         });
     }

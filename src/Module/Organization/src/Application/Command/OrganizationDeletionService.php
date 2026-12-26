@@ -15,6 +15,7 @@ use Packio\Organization\Domain\Repository\OrganizationMemberRepositoryInterface;
 use Packio\Organization\Domain\Repository\OrganizationRepositoryInterface;
 use RuntimeException;
 
+use function array_any;
 use function count;
 use function in_array;
 use function trim;
@@ -182,6 +183,31 @@ final readonly class OrganizationDeletionService
 
         $remainingSources = $this->sourceDeletionSchedulerPort->sourcesForOrganization($organizationId);
         if ([] !== $remainingSources) {
+            $activeSourceJobs = [];
+            $idleSourceIds    = [];
+            foreach ($remainingSources as $remainingSource) {
+                $jobs = $this->organizationDeletionJobStatusPort->activeSourceDeleteJobs($organizationId, $remainingSource->id);
+                if ([] === $jobs) {
+                    $idleSourceIds[] = $remainingSource->id;
+                }
+
+                $activeSourceJobs = [...$activeSourceJobs, ...$jobs];
+            }
+
+            // A job that finished between the two reads has deleted its source, so read the sources again.
+            if ([] === $idleSourceIds || ! array_any(
+                $this->sourceDeletionSchedulerPort->sourcesForOrganization($organizationId),
+                static fn (object $source): bool => in_array($source->id, $idleSourceIds, true),
+            )) {
+                return [
+                    'stage'                => 'finalize',
+                    'organization_id'      => $organizationId,
+                    'deletion_run_id'      => $deletionRunId,
+                    'waiting_cleanup'      => true,
+                    'pending_cleanup_jobs' => $activeSourceJobs,
+                ];
+            }
+
             return [
                 'stage'             => 'finalize',
                 'organization_id'   => $organizationId,

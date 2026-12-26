@@ -8,6 +8,7 @@ use Common\Security\SodiumSecretEncryptor;
 use Packio\Organization\Api\Exception\OrganizationNameException;
 use Packio\Organization\Application\Command\OrganizationCommandService;
 use Packio\Organization\Application\Config\ReservedOrganizationSlugs;
+use Packio\Organization\Application\Port\IdentityServicePort;
 use Packio\Organization\Application\Security\OrganizationInvitationTokens;
 use Packio\Organization\Domain\Entity\Organization;
 use Packio\Organization\Domain\Entity\OrganizationMember;
@@ -37,6 +38,7 @@ final class OrganizationCommandServiceTest extends TestCase
             $members,
             new ReservedOrganizationSlugs([]),
             new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')),
+            $this->createStub(IdentityServicePort::class),
         );
 
         self::assertSame($organizationMember, $organizationCommandService->addMember('org-x', 'user-x'));
@@ -105,6 +107,7 @@ final class OrganizationCommandServiceTest extends TestCase
             $this->createStub(OrganizationMemberRepositoryInterface::class),
             new ReservedOrganizationSlugs(ReservedOrganizationSlugs::DEFAULT_SLUGS),
             new OrganizationInvitationTokens(new SodiumSecretEncryptor('test-key')),
+            $this->createStub(IdentityServicePort::class),
         );
     }
 }

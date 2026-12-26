@@ -673,6 +673,22 @@ final class OrganizationFeatureTest extends FeatureTestCase
         self::assertNull($organizations->findMembership($organization->id, $member->id));
     }
 
+    #[Test]
+    public function itDoesNotRemoveAMemberWhenTheFormIsInvalid(): void
+    {
+        [$owner, $member, $organization] = $this->createOrganizationWithOwnerAndMember();
+        $this->logIn($owner->email);
+
+        $this->withCsrf()->post(
+            '/organization/' . $organization->slug . '/members/' . $this->findMemberIdByUser($organization, $member->id) . '/remove',
+            [
+                'revoke_tokens' => 'maybe',
+            ],
+        )->assertRedirect('/organization/' . $organization->slug . '/members');
+
+        self::assertNotNull($this->getService(OrganizationApiFacadeInterface::class)->findMembership($organization->id, $member->id));
+    }
+
     /** @param array<string, string> $body */
     #[Test]
     #[DataProvider('memberForms')]

@@ -8,7 +8,6 @@ use Laminas\Diactoros\Response\RedirectResponse;
 use Packio\Application\Inertia\InertiaNotificationMessenger;
 use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Application\Infrastructure\Http\RouteAttributes;
-use Packio\Application\Routing\Attribute\ValidateMappedRequest;
 use Packio\Application\Routing\Attribute\ValidationFailed;
 use Packio\Application\Routing\Attribute\ValidationNotify;
 use Packio\Organization\Api\Exception\OrganizationExceptionInterface;
@@ -29,7 +28,6 @@ use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 ])]
 #[Post('/organization/:organization/members/:memberId/remove', name: 'organization.members.remove')]
 #[MapRequest(body: OrganizationMemberRemoveRequest::class)]
-#[ValidateMappedRequest(OrganizationMemberRemoveRequest::class)]
 #[ValidationFailed(
     redirectTo: '/organization/{organization}/members',
     message: 'Invalid request data.',

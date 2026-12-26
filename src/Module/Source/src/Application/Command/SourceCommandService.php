@@ -404,12 +404,16 @@ final readonly class SourceCommandService
     ): ?Source {
         $this->assertOwnerContext($actorContext);
 
-        return $this->sourceRepository->findByIdInOrganization(
-            $id,
-            $actorContext->organizationId,
-        ) instanceof Source
-            ? $this->updateSettings($id, $visibility, $active, $keepLastReleases)
-            : null;
+        $source = $this->sourceRepository->findByIdInOrganization($id, $actorContext->organizationId);
+        if (! $source instanceof Source) {
+            return null;
+        }
+
+        if ($active) {
+            $this->assertNotDeleting($source);
+        }
+
+        return $this->updateSettings($id, $visibility, $active, $keepLastReleases);
     }
 
     public function archive(string $id): ?Source
@@ -428,12 +432,14 @@ final readonly class SourceCommandService
     {
         $this->assertOwnerContext($actorContext);
 
-        return $this->sourceRepository->findByIdInOrganization(
-            $id,
-            $actorContext->organizationId,
-        ) instanceof Source
-            ? $this->archive($id)
-            : null;
+        $source = $this->sourceRepository->findByIdInOrganization($id, $actorContext->organizationId);
+        if (! $source instanceof Source) {
+            return null;
+        }
+
+        $this->assertNotDeleting($source);
+
+        return $this->archive($id);
     }
 
     public function initiateDeletion(string $id, string $organizationId): SourceDeletionInitiation
@@ -488,12 +494,14 @@ final readonly class SourceCommandService
     {
         $this->assertOwnerContext($actorContext);
 
-        return $this->sourceRepository->findByIdInOrganization(
-            $id,
-            $actorContext->organizationId,
-        ) instanceof Source
-            ? $this->restore($id)
-            : null;
+        $source = $this->sourceRepository->findByIdInOrganization($id, $actorContext->organizationId);
+        if (! $source instanceof Source) {
+            return null;
+        }
+
+        $this->assertNotDeleting($source);
+
+        return $this->restore($id);
     }
 
     public function cancelDeletingAsInactive(string $id, string $organizationId): ?Source
@@ -870,6 +878,16 @@ final readonly class SourceCommandService
             $provider,
             $authStrategy,
         );
+    }
+
+    /**
+     * These changes set the status to active, which would silently cancel the deletion.
+     */
+    private function assertNotDeleting(Source $source): void
+    {
+        if ($source->isDeleting()) {
+            throw new SourceInputException('This source is being deleted and cannot be archived, restored or activated.');
+        }
     }
 
     private function assertOwnerContext(ActorContext $actorContext): void

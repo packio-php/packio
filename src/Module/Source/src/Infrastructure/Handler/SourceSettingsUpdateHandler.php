@@ -11,6 +11,7 @@ use Packio\Application\Infrastructure\Http\RouteAttributes;
 use Packio\Application\Routing\Attribute\ValidateMappedRequest;
 use Packio\Application\Routing\Attribute\ValidationFailed;
 use Packio\Application\Routing\Attribute\ValidationNotify;
+use Packio\Source\Api\Exception\SourceInputException;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Packio\Source\Infrastructure\Request\SourceSettingsRequest;
 use Psr\Http\Message\ResponseInterface;
@@ -52,8 +53,17 @@ final readonly class SourceSettingsUpdateHandler implements RequestHandlerInterf
 
         // the redirect keeps the raw route value; only the facade needs a canonical UUID
         $sourceUuid = RouteAttributes::uuid($request, 'sourceId');
-        $updated    = '' !== $sourceUuid
-            && $this->sourceApiFacade->updateSourceSettings($actorContext, $sourceUuid, $form->toPatch())->isUpdated();
+
+        try {
+            $updated = '' !== $sourceUuid
+                && $this->sourceApiFacade->updateSourceSettings($actorContext, $sourceUuid, $form->toPatch())->isUpdated();
+        } catch (SourceInputException $exception) {
+            $this->inertiaNotificationMessenger->flash($request, 'error', $exception->getMessage());
+
+            // The page of a source being deleted is not shown.
+            return new RedirectResponse('/organization/' . $organizationDto->slug . '/sources');
+        }
+
         $this->inertiaNotificationMessenger->flash(
             $request,
             $updated ? 'success' : 'error',

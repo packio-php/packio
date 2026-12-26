@@ -1329,6 +1329,9 @@
                     },
                     "403": {
                         "description": "Manage sources permission required"
+                    },
+                    "422": {
+                        "description": "Source is being deleted"
                     }
                 }
             }
@@ -1353,6 +1356,9 @@
                     },
                     "403": {
                         "description": "Manage sources permission required"
+                    },
+                    "422": {
+                        "description": "Source is being deleted"
                     }
                 }
             }

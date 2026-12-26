@@ -17,6 +17,7 @@ use Packio\Rest\Infrastructure\Response\ApiErrorResponseFactory;
 use Packio\Rest\Infrastructure\Response\ApiResponseFactory;
 use Packio\Shared\Domain\Organization\ActorContext;
 use Packio\Source\Api\Dto\SourceDto;
+use Packio\Source\Api\Exception\SourceInputException;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -59,7 +60,14 @@ final readonly class SourceUpdateHandler implements RequestHandlerInterface
         /** @var UpdateSourceRequest $form */
         $form = $request->getAttribute(UpdateSourceRequest::class);
 
-        $sourceSettingsResultDto = $this->sourceApiFacade->updateSourceSettings($actorContext, $sourceId, $form->toPatch());
+        try {
+            $sourceSettingsResultDto = $this->sourceApiFacade->updateSourceSettings($actorContext, $sourceId, $form->toPatch());
+        } catch (SourceInputException $exception) {
+            return $this->apiErrorResponseFactory->validation([
+                'source' => [$exception->getMessage()],
+            ]);
+        }
+
         if ($sourceSettingsResultDto->isForbidden()) {
             return $this->apiErrorResponseFactory->forbidden();
         }

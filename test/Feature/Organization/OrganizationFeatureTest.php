@@ -23,6 +23,10 @@ use Packio\Shared\Api\Dto\UserDto;
 use Packio\Source\Api\Dto\SourceDto;
 use Packio\Source\Api\Dto\SourceRegistrationRequestDto;
 use Packio\Source\Api\SourceApiFacadeInterface;
+use Packio\Source\Application\Service\WebhookDeregistrationOutcome;
+use Packio\Source\Application\Service\WebhookRegistrarInterface;
+use Packio\Source\Application\Service\WebhookRegistrarRegistryInterface;
+use Packio\Source\Domain\Repository\SourceRepositoryInterface;
 use Packio\Worker\Application\JobProcessor;
 use Packio\Worker\Domain\Entity\Job;
 use Packio\Worker\Domain\Repository\JobRepositoryInterface;
@@ -1047,6 +1051,59 @@ final class OrganizationFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itWaitsForASourceThatWasAlreadyBeingDeletedOnItsOwn(): void
+    {
+        $webhookOutcome = WebhookDeregistrationOutcome::Temporary;
+        $registrar      = $this->createStub(WebhookRegistrarInterface::class);
+        $registrar->method('deregister')->willReturnCallback(static function() use (&$webhookOutcome): WebhookDeregistrationOutcome {
+            return $webhookOutcome;
+        });
+        [$organizationDto, $sourceDto, $sourceJob, $finalizeJob] = $this->deleteOrganizationWithDeletingSource($registrar);
+
+        /** @var JobProcessor $jobProcessor */
+        $jobProcessor = $this->getService(JobProcessor::class);
+        $jobProcessor->process($finalizeJob);
+        self::assertSame(Job::STATUS_PENDING, $finalizeJob->status());
+        self::assertSame(0, $finalizeJob->attemptCount());
+
+        $webhookOutcome = WebhookDeregistrationOutcome::Removed;
+        $jobProcessor->process($sourceJob);
+
+        /** @var SourceApiFacadeInterface $sources */
+        $sources = $this->getService(SourceApiFacadeInterface::class);
+        self::assertNull($sources->findSource($sourceDto->id));
+
+        $jobProcessor->process($finalizeJob);
+        self::assertSame(Job::STATUS_COMPLETED, $finalizeJob->status());
+
+        /** @var OrganizationApiFacadeInterface $organizations */
+        $organizations = $this->getService(OrganizationApiFacadeInterface::class);
+        self::assertNull($organizations->findOrganization($organizationDto->id));
+    }
+
+    #[Test]
+    public function itStaysBlockedByASourceWhoseOwnDeletionFailed(): void
+    {
+        $registrar = $this->createStub(WebhookRegistrarInterface::class);
+        $registrar->method('deregister')->willReturn(WebhookDeregistrationOutcome::Temporary);
+        [$organizationDto, , $sourceJob, $finalizeJob] = $this->deleteOrganizationWithDeletingSource($registrar);
+
+        /** @var JobRepositoryInterface $jobs */
+        $jobs = $this->getService(JobRepositoryInterface::class);
+        $sourceJob->markFailed('Source cleanup failed.');
+        $jobs->save($sourceJob);
+
+        /** @var JobProcessor $jobProcessor */
+        $jobProcessor = $this->getService(JobProcessor::class);
+        $jobProcessor->process($finalizeJob);
+        self::assertSame(Job::STATUS_FAILED, $finalizeJob->status());
+
+        /** @var OrganizationApiFacadeInterface $organizations */
+        $organizations = $this->getService(OrganizationApiFacadeInterface::class);
+        self::assertSame('deleting', $organizations->findOrganization($organizationDto->id)?->status);
+    }
+
+    #[Test]
     public function scheduleCleanupTouchesOnlyItsOrganization(): void
     {
         $userDto          = $this->createVerifiedUser('owner-a');
@@ -1378,6 +1435,76 @@ final class OrganizationFeatureTest extends FeatureTestCase
             organizationId: $organizationDto->id,
             sourceId: $sourceId,
         ));
+    }
+
+    /**
+     * The source waits for a webhook retry under its own run when the organization deletion starts.
+     *
+     * @return array{OrganizationDto, SourceDto, Job, Job} organization, source, source job, finalize job
+     */
+    private function deleteOrganizationWithDeletingSource(WebhookRegistrarInterface $webhookRegistrar): array
+    {
+        $registry = $this->createStub(WebhookRegistrarRegistryInterface::class);
+        $registry->method('hasProvider')->willReturn(true);
+        $registry->method('forProvider')->willReturn($webhookRegistrar);
+        $this->serviceOverrides[WebhookRegistrarRegistryInterface::class] = $registry;
+        $this->rebuildContainer();
+
+        $userDto         = $this->createVerifiedUser('owner-source-waiting');
+        $organizationDto = $this->createOrganization($userDto, 'delete-source-waiting-' . $this->suffix());
+        $sourceDto       = $this->createSource($organizationDto);
+        $this->createPackage($organizationDto, 'vendor/source-waiting-' . $this->suffix(), $sourceDto);
+
+        /** @var SourceRepositoryInterface $sourceRepository */
+        $sourceRepository = $this->getService(SourceRepositoryInterface::class);
+        $source           = $sourceRepository->findById($sourceDto->id);
+        self::assertNotNull($source);
+        $source->replaceProviderConfig([
+            ...$source->providerConfig(),
+            'webhook_external_id' => 'hook-1',
+        ]);
+        $sourceRepository->save($source);
+
+        /** @var SourceApiFacadeInterface $sources */
+        $sources = $this->getService(SourceApiFacadeInterface::class);
+        self::assertTrue($sources->scheduleSourceDelete($organizationDto->id, $sourceDto->id));
+
+        /** @var JobRepositoryInterface $jobs */
+        $jobs = $this->getService(JobRepositoryInterface::class);
+
+        /** @var JobProcessor $jobProcessor */
+        $jobProcessor = $this->getService(JobProcessor::class);
+        $sourceJob    = $this->findSourceDeleteJobs($jobs, $organizationDto->id, $sourceDto->id)[0];
+        $jobProcessor->process($sourceJob);
+        self::assertSame(Job::STATUS_PENDING, $sourceJob->status());
+
+        $this->logIn($userDto->email);
+        $this->withCsrf()->post(
+            '/organization/' . $organizationDto->slug . '/settings/delete',
+            [
+                'confirmationName' => $organizationDto->name,
+            ],
+        )->assertRedirect('/organizations');
+
+        $deleteJob = $this->findOrganizationDeleteJobs($jobs, $organizationDto->id)[0];
+        $jobProcessor->process($deleteJob);
+        self::assertCount(1, $this->findSourceDeleteJobs($jobs, $organizationDto->id, $sourceDto->id));
+
+        foreach ($jobs->findByOrganization($organizationDto->id, [
+            'type' => 'package.delete',
+        ]) as $packageJob) {
+            $jobProcessor->process($packageJob);
+            self::assertSame(Job::STATUS_COMPLETED, $packageJob->status());
+        }
+
+        $finalizeJobs = $this->findOrganizationFinalizeJobs(
+            $jobs,
+            $organizationDto->id,
+            (string) ($deleteJob->payload()['deletion_run_id'] ?? ''),
+        );
+        self::assertCount(1, $finalizeJobs);
+
+        return [$organizationDto, $sourceDto, $sourceJob, $finalizeJobs[0]];
     }
 
     private function publishRelease(string $packageName, string $version, string $organizationId): void

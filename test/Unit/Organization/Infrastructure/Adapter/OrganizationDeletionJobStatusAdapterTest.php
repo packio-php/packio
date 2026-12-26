@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
+use function array_column;
+
 final class OrganizationDeletionJobStatusAdapterTest extends TestCase
 {
     /** @var list<string> */
@@ -84,6 +86,32 @@ final class OrganizationDeletionJobStatusAdapterTest extends TestCase
                 ],
             ],
             $organizationDeletionJobStatusAdapter->failedCleanupJobs('org-1', 'run-1'),
+        );
+    }
+
+    #[Test]
+    public function everyUnfinishedSourceDeleteJobIsActiveWhateverItsRun(): void
+    {
+        $jobs = [];
+        foreach (['held', 'audited', 'pending', 'running', 'completed', 'failed', 'canceled'] as $status) {
+            $jobs[] = JobBuilder::make([
+                'id'     => $status,
+                'type'   => 'source.delete',
+                'status' => $status,
+            ]);
+        }
+
+        $jobApiFacade = $this->jobApiFacade();
+        $jobApiFacade
+            ->expects(self::once())
+            ->method('findSourceDeleteJobs')
+            ->with('org-1', 'source-1')
+            ->willReturn($jobs)
+        ;
+
+        self::assertSame(
+            ['held', 'audited', 'pending', 'running'],
+            array_column(new OrganizationDeletionJobStatusAdapter($jobApiFacade)->activeSourceDeleteJobs('org-1', 'source-1'), 'id'),
         );
     }
 

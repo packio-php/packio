@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Any organization owner can revoke any registry token of the organization, also through the REST API. Before, only the owner who issued a token could revoke it. Regeneration is still limited to the issuer.
-- When the provider is temporarily unavailable, deleting a source retries the webhook removal and can take up to about 13 minutes; deleting its organization waits for it. A refusal from the provider is not retried. GitHub answers requests over its rate limit with 403, which counts as a refusal.
-- A repository cannot be added again while its source is still being deleted. The REST API answers 422; an import from the Sources page fails in its background job.
+- When the provider is temporarily unavailable, deleting a source retries the webhook removal and can take up to about 13 minutes; deleting its organization waits for it. A refusal from the provider is not retried. GitHub can answer requests over its rate limit with 403 or 429; only 403 counts as a refusal.
+- A repository cannot be added again while its source is still being deleted. The REST API answers 422. An import from the Sources page is retried in the background a few times and fails if the deletion takes longer.
+- A source that is being deleted cannot be archived, restored or activated. Before, this silently canceled the deletion. The REST API answers 422.
 
 ### Fixed
 

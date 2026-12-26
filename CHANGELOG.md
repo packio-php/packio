@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-26
+
 ### Added
 
 - When you remove an owner from an organization or make them a member, the dialog lists the registry tokens they issued and can revoke them. Revocation is off by default, and tokens you do not revoke keep working. Removing a member through the REST API does not revoke tokens.

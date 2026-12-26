@@ -10,6 +10,7 @@ use Packio\Source\Domain\Entity\ProviderAuthorization;
 use Packio\Source\Domain\Entity\Source;
 use Packio\Source\Domain\Repository\ProviderAuthorizationRepositoryInterface;
 
+use function array_diff_key;
 use function array_map;
 
 final readonly class SourceDtoMapper
@@ -75,7 +76,9 @@ final readonly class SourceDtoMapper
             createdAt: $source->getCreatedAt()->format(DATE_ATOM),
             providerAuthorizationId: $source->providerAuthorizationId(),
             providerResourceId: $source->providerResourceId(),
-            providerConfig: $this->sourceWebhookSecrets->decryptConfiguration($source->providerConfig()),
+            providerConfig: $this->sourceWebhookSecrets->decryptConfiguration(array_diff_key($source->providerConfig(), [
+                Source::WEBHOOK_DEREGISTRATION => true,
+            ])),
             authType: $providerAuthorization instanceof ProviderAuthorization
                 && $providerAuthorization->provider() === $source->provider()
                     ? $providerAuthorization->authStrategy()

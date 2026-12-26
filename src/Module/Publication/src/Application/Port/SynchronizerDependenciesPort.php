@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Packio\Publication\Application\Port;
 
+use RuntimeException;
+
 /**
  * Unified port interface for all external dependencies needed by source publication synchronizers.
  *
@@ -56,6 +58,8 @@ interface SynchronizerDependenciesPort
      * @param array<string, mixed> $packageData package data (camelCase keys)
      *
      * @return array<string, mixed> the upserted package data
+     *
+     * @throws RuntimeException when the source is being deleted or gone; the whole sync must stop
      */
     public function upsertPackage(array $packageData): array;
 
@@ -67,13 +71,15 @@ interface SynchronizerDependenciesPort
     public function updatePackageReadmeHtml(string $organizationId, string $name, ?string $readmeHtml): ?array;
 
     /**
-     * Publish a new release.
+     * Publish a new release of the given source.
      *
      * @param array<string, mixed> $releaseData release data (camelCase keys)
      *
      * @return array<string, mixed> the published release data
+     *
+     * @throws RuntimeException when the source is being deleted or gone; the whole sync must stop
      */
-    public function publishRelease(array $releaseData): array;
+    public function publishRelease(array $releaseData, string $sourceId): array;
 
     /**
      * Apply source-level release retention for a synchronized package.

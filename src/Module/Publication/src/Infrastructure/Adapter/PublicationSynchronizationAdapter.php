@@ -67,9 +67,13 @@ final readonly class PublicationSynchronizationAdapter implements SynchronizerDe
 
     public function upsertPackage(array $packageData): array
     {
-        return $this->packageToArray(
-            $this->packageApiFacade->upsert($this->arrayToPackage($packageData)),
-        );
+        $packageDto = $this->arrayToPackage($packageData);
+
+        return $this->packageToArray($this->sourceApiFacade->publishForSource(
+            $packageDto->sourceId,
+            $packageDto->organizationId,
+            fn (): PackageDto => $this->packageApiFacade->upsert($packageDto),
+        ));
     }
 
     public function updatePackageReadmeHtml(string $organizationId, string $name, ?string $readmeHtml): ?array
@@ -81,11 +85,15 @@ final readonly class PublicationSynchronizationAdapter implements SynchronizerDe
             : null;
     }
 
-    public function publishRelease(array $releaseData): array
+    public function publishRelease(array $releaseData, string $sourceId): array
     {
-        return $this->releaseToArray(
-            $this->releaseApiFacade->publish($this->arrayToRelease($releaseData)),
-        );
+        $releaseDto = $this->arrayToRelease($releaseData);
+
+        return $this->releaseToArray($this->sourceApiFacade->publishForSource(
+            $sourceId,
+            $releaseDto->organizationId,
+            fn (): ReleaseDto => $this->releaseApiFacade->publish($releaseDto),
+        ));
     }
 
     public function applyReleaseRetention(

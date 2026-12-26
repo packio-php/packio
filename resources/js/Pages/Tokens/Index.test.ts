@@ -60,6 +60,22 @@ describe("Tokens index page", () => {
     expect(screen.queryByText("Private packages")).not.toBeInTheDocument();
   });
 
+  it("names the issuer when there is one", () => {
+    render(TokensIndex, {
+      props: {
+        organization,
+        can_manage_tokens: true,
+        tokens: [
+          { ...token, issued_by: "Ada Lovelace" },
+          { ...token, id: "token-2", issued_by: "" },
+        ],
+      },
+    });
+
+    expect(screen.getAllByText(/Issued by/)).toHaveLength(1);
+    expect(screen.getByText("Issued by Ada Lovelace")).toBeInTheDocument();
+  });
+
   it("shows Copy only with plain_token and Revoke only with can_revoke", () => {
     render(TokensIndex, {
       props: {

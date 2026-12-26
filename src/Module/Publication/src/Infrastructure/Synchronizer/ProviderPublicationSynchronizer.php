@@ -10,6 +10,7 @@ use Packio\Publication\Application\Port\SynchronizerDependenciesPort;
 use Packio\Publication\Application\Service\ComposerVersionResolver;
 use Packio\Publication\Infrastructure\Composer\ComposerReleaseDateProviderInterface;
 use Packio\Publication\Infrastructure\Git\GitReference;
+use Packio\Source\Api\Exception\SourceUnavailableException;
 use RuntimeException;
 use Throwable;
 
@@ -110,9 +111,12 @@ final readonly class ProviderPublicationSynchronizer
                             $releaseDates,
                             $version,
                         ),
+                        $source['id'],
                     );
                     $publishedVersions[$version] = $reference->name;
                     $releases[]                  = $release;
+                } catch (SourceUnavailableException $exception) {
+                    throw $exception;
                 } catch (Throwable $exception) {
                     $skippedReferences[] = [
                         'reference' => $reference->name,
@@ -181,6 +185,8 @@ final readonly class ProviderPublicationSynchronizer
                 readmeSync: $readmeSync,
                 prunedReleases: $prunedReleases,
             );
+        } catch (SourceUnavailableException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             $this->synchronizerDependenciesPort->markSyncFailed($source['id'], SafeExceptionContext::redact($exception->getMessage()));
 

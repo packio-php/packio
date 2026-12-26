@@ -431,6 +431,8 @@ return [
             WebhookAutoRegistrationService::class,
             SourceWebhookSecrets::class,
             SourceProviderMetadataCatalog::class,
+            SourceProviderInstanceCleanupRepositoryInterface::class,
+            AuditRecorderPort::class,
         ],
         SourceQueryService::class                                        => [
             SourceRepositoryInterface::class,
@@ -645,6 +647,7 @@ return [
             BrandingConfig::class,
             SourceProviderLabelResolver::class,
             OAuthApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
             SourceProviderMetadataCatalog::class,
         ],
         SourceDetailsPageDataBuilder::class                              => [

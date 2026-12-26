@@ -57,6 +57,7 @@ final readonly class OrganizationMemberRoleUpdateHandler implements RequestHandl
                 $actorContext,
                 $memberId,
                 $form->role,
+                $form->revokeTokens,
             );
         } catch (OrganizationExceptionInterface $exception) {
             $this->inertiaNotificationMessenger->flash($request, 'error', $exception->userMessage());

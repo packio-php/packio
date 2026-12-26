@@ -10,5 +10,5 @@ enum SourceSyncOutcome: string
     case Degraded              = 'degraded_success';
     case RetryableFailure      = 'retryable_failure';
     case AuthorizationRequired = 'authorization_required';
-    case NotFound              = 'not_found';
+    case Skipped               = 'skipped';
 }

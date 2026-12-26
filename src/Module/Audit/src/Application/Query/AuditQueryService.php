@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Packio\Audit\Application\Query;
 
+use Cake\Chronos\Chronos;
 use Packio\Audit\Domain\Entity\AuditEntry;
 use Packio\Audit\Domain\Repository\AuditRepositoryInterface;
 
@@ -25,6 +26,14 @@ final readonly class AuditQueryService
     public function recentByOrganization(string $organizationId, int $limit = 10): array
     {
         return $this->auditRepository->recentByOrganization($organizationId, $limit);
+    }
+
+    /**
+     * @return list<AuditEntry>
+     */
+    public function recentByOrganizationAndEvent(string $organizationId, string $event, Chronos $since, int $limit = 10): array
+    {
+        return $this->auditRepository->recentByOrganizationAndEvent($organizationId, $event, $since, $limit);
     }
 
     /**

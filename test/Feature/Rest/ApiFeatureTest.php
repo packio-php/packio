@@ -862,6 +862,39 @@ final class ApiFeatureTest extends FeatureTestCase
     }
 
     #[Test]
+    public function itLetsOnlyOwnersRevokeAnyRegistryTokenOfTheirOrganization(): void
+    {
+        $owner             = $this->createVerifiedUser();
+        $issuer            = $this->createVerifiedUser();
+        $member            = $this->createVerifiedUser();
+        $organizationDto   = $this->organization()->registerOrganization('revoke-primary', $owner->id);
+        $otherOrganization = $this->organization()->registerOrganization('revoke-secondary', $issuer->id);
+        $this->organization()->addMember($organizationDto->id, $member->id);
+        $commands = $this->getService(IdentityCommandService::class);
+        $token    = $commands->issueRegistryTokenForUser($organizationDto->id, $issuer->id, 'Other issuer');
+        $foreign  = $commands->issueRegistryTokenForUser($otherOrganization->id, $issuer->id, 'Other organization');
+        $base     = '/api/v1/organizations/' . $organizationDto->slug . '/registry-tokens/';
+        $delete   = fn (UserDto $userDto, string $tokenId) => $this->request('DELETE', $base . $tokenId, [], [
+            'Accept'        => 'application/json',
+            'Authorization' => 'Bearer ' . $this->issueApiToken($userDto, ['write']),
+        ]);
+
+        $delete($member, $token->id)->assertStatus(403);
+        $delete($owner, $foreign->id)->assertStatus(404);
+        self::assertNotNull($this->identity()->authenticateRegistryAccessToken($token->plainTextToken));
+        self::assertNotNull($this->identity()->authenticateRegistryAccessToken($foreign->plainTextToken));
+
+        $delete($owner, $token->id)->assertStatus(204);
+        self::assertNull($this->identity()->authenticateRegistryAccessToken($token->plainTextToken));
+        self::assertTrue(array_any(
+            $this->audit()->recentByOrganization($organizationDto->id, 10),
+            fn ($auditEntryDto): bool => 'registry_token.revoked' === $auditEntryDto->event
+                && $owner->id === $auditEntryDto->actorId
+                && $token->id === ($auditEntryDto->context['token_id'] ?? null),
+        ));
+    }
+
+    #[Test]
     public function itListsPackagesAndReleases(): void
     {
         $userDto         = $this->createVerifiedUser();
@@ -1288,6 +1321,70 @@ final class ApiFeatureTest extends FeatureTestCase
             }
             self::assertSame('public', $sources->findSource($source->id)->visibility);
         }
+    }
+
+    #[Test]
+    public function aSourceBeingDeletedCannotBeArchivedRestoredOrActivated(): void
+    {
+        $message         = 'This source is being deleted and cannot be archived, restored or activated.';
+        $userDto         = $this->createVerifiedUser();
+        $organizationDto = $this->organization()->registerOrganization('Deleting source', $userDto->id);
+        $headers         = [
+            'Accept'        => 'application/json',
+            'Authorization' => 'Bearer ' . $this->issueApiToken($userDto, ['write']),
+        ];
+        $sources = $this->getService(SourceApiFacadeInterface::class);
+        $source  = $sources->registerSource(new SourceRegistrationRequestDto(
+            provider: 'github',
+            resource: 'https://github.com/org/deleting-source',
+            organizationId: $organizationDto->id,
+        ));
+        self::assertTrue($sources->scheduleSourceDelete($organizationDto->id, $source->id));
+
+        $apiUrl = '/api/v1/organizations/' . $organizationDto->slug . '/sources/' . $source->id;
+        foreach ([
+            ['POST', $apiUrl . '/archive', []],
+            ['POST', $apiUrl . '/restore', []],
+            ['PATCH', $apiUrl, [
+                'active' => true,
+            ]],
+        ] as [$method, $url, $payload]) {
+            $this->request($method, $url, $payload, $headers, true)
+                ->assertStatus(422)
+                ->assertJsonPath('error.code', 'validation_failed')
+                ->assertJsonPath('error.details.source.0', $message)
+            ;
+            self::assertSame('deleting', $sources->findSource($source->id)->status, $url);
+        }
+
+        $this->logIn($userDto);
+        $listUrl = '/organization/' . $organizationDto->slug . '/sources';
+        $webUrl  = $listUrl . '/' . $source->id;
+        foreach ([
+            ['/archive', [
+                'archived' => '1',
+            ]],
+            ['/archive', [
+                'archived' => '0',
+            ]],
+            ['/settings', [
+                'active' => '1',
+            ]],
+        ] as [$path, $payload]) {
+            $this->withCsrf()->post($webUrl . $path, $payload)->assertRedirect($listUrl);
+            $page = $this->get($listUrl, [
+                'Accept'    => 'application/json',
+                'X-Inertia' => 'true',
+            ])->json();
+            self::assertSame($message, $page['flash']['error'] ?? null);
+            self::assertSame('deleting', $sources->findSource($source->id)->status, $path);
+        }
+
+        // Other settings do not touch the deletion.
+        $this->request('PATCH', $apiUrl, [
+            'visibility' => 'public',
+        ], $headers, true)->assertStatus(200);
+        self::assertSame('deleting', $sources->findSource($source->id)->status);
     }
 
     #[Test]

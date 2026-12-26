@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Packio\Source\Application\Service;
 
 use Common\Logging\SafeExceptionContext;
+use Packio\Source\Api\Exception\SourceUnavailableException;
 use Packio\Source\Application\Command\SourceCommandService;
 use Packio\Source\Application\Dto\ArchiveSchedulingResult;
 use Packio\Source\Application\Dto\SourceSyncExecutionResult;
@@ -38,11 +39,12 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
     public function execute(string $sourceId, string $organizationId, LoggerInterface $jobLogger): SourceSyncExecutionResult
     {
         try {
-            if (! $this->sourceRepository->findByIdInOrganization($sourceId, $organizationId) instanceof Source) {
-                return new SourceSyncExecutionResult(SourceSyncOutcome::NotFound, error: 'Source not found.');
+            $source = $this->sourceRepository->findByIdInOrganization($sourceId, $organizationId);
+            if (! $source instanceof Source || $source->isDeleting()) {
+                throw new SourceUnavailableException();
             }
 
-            $result = $this->publicationSyncPort->synchronizeSource($sourceId);
+            $result = $this->synchronize($sourceId, $organizationId);
 
             $this->logReadmeSync($result, $jobLogger);
 
@@ -81,6 +83,12 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
                 'removed_count'                   => count($removedVersions),
                 'prune_archive_job_failed_count'  => $pruneJobsFailed,
             ]);
+        } catch (SourceUnavailableException) {
+            $jobLogger->info('Source is being deleted, sync skipped', [
+                'source_id' => $sourceId,
+            ]);
+
+            return new SourceSyncExecutionResult(SourceSyncOutcome::Skipped);
         } catch (SourceTokenRefreshUnavailableException $e) {
             $jobLogger->warning('Source sync failed due to auth requiring reauthorization', [
                 'source_id'         => $sourceId,
@@ -138,6 +146,24 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
         }
     }
 
+    /** A failure caused by, or arriving during, a deletion of the source only stops the sync. */
+    private function synchronize(string $sourceId, string $organizationId): SourceSyncResult
+    {
+        try {
+            return $this->publicationSyncPort->synchronizeSource($sourceId);
+        } catch (RuntimeException $exception) {
+            // deletionRunId() reads past the ORM, whose copy of the source predates the deletion.
+            if (
+                null !== $this->sourceRepository->deletionRunId($sourceId, $organizationId)
+                || ! $this->sourceRepository->findByIdInOrganization($sourceId, $organizationId) instanceof Source
+            ) {
+                throw new SourceUnavailableException();
+            }
+
+            throw $exception;
+        }
+    }
+
     private function scheduleArchiveStorageJobs(
         SourceSyncResult $sourceSyncResult,
         string $sourceId,
@@ -186,7 +212,7 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
     }
 
     /**
-     * Release rows are already gone, so a failed enqueue only leaves orphan archives (research R4).
+     * Release rows are already gone, so a failed enqueue only leaves orphan archives.
      *
      * @return int number of key batches that could not be enqueued
      */

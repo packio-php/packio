@@ -62,6 +62,7 @@
   let memberPendingRoleChange: OrganizationMemberListItem | null = $state(null);
   let pendingRole: "member" | "owner" | null = $state(null);
   let roleUpdating = $state(false);
+  let revokeTokens = $state(false);
   let invitePendingRevoke: OrganizationInvitationListItem | null = $state(null);
   let inviteRevoking = $state(false);
   let invitePendingDelete: OrganizationInvitationListItem | null = $state(null);
@@ -143,7 +144,7 @@
     memberRemoving = true;
     router.post(
       withOrganization(`/members/${member.id}/remove`),
-      {},
+      revokeTokens ? { revoke_tokens: true } : {},
       {
         preserveScroll: true,
         onSuccess: () => focusAfterRemoval(index),
@@ -169,6 +170,7 @@
   ): void {
     memberPendingRoleChange = member;
     pendingRole = role;
+    revokeTokens = false;
   }
 
   function confirmRoleChange(): void {
@@ -181,7 +183,7 @@
     roleUpdating = true;
     router.post(
       withOrganization(`/members/${member.id}/role`),
-      { role },
+      revokeTokens ? { role, revoke_tokens: true } : { role },
       {
         preserveScroll: true,
         onFinish: () => {
@@ -233,6 +235,35 @@
     );
   }
 </script>
+
+{#snippet tokenRevocation(member: OrganizationMemberListItem)}
+  {#if member.registry_tokens?.length}
+    <div class="ui-inset grid gap-3 rounded-xl border p-4">
+      <p class="text-sm font-medium ui-title">
+        Registry tokens issued by this user
+      </p>
+      <ul class="grid gap-2">
+        {#each member.registry_tokens as token (token.id)}
+          <li class="flex flex-wrap justify-between gap-x-3">
+            <span class="wrap-anywhere text-sm ui-title">{token.name}</span>
+            <span class="text-xs ui-muted">
+              {token.last_used_at
+                ? `Last used ${formatDate(token.last_used_at)}`
+                : "Never used"}
+            </span>
+          </li>
+        {/each}
+      </ul>
+      <p class="text-sm ui-muted">
+        These tokens will keep working unless you revoke them.
+      </p>
+      <label class="flex items-center gap-3 text-sm ui-title">
+        <input type="checkbox" bind:checked={revokeTokens} />
+        <span>Revoke these tokens</span>
+      </label>
+    </div>
+  {/if}
+{/snippet}
 
 <svelte:head>
   <title>Members</title>
@@ -411,7 +442,10 @@
                         className="rounded-full px-3 py-1.5 text-xs"
                         type="button"
                         variant="chipDanger"
-                        onclick={() => (memberPendingRemove = member)}
+                        onclick={() => {
+                          memberPendingRemove = member;
+                          revokeTokens = false;
+                        }}
                       >
                         Remove member
                       </Button>
@@ -504,7 +538,7 @@
     open={memberPendingRemove !== null}
     eyebrow="Organization member"
     title="Remove member?"
-    description="This removes the user from the organization and revokes their organization access. Registry tokens are shared by the organization: reissue registry tokens the user may have copied."
+    description="This removes the user from the organization and revokes their organization access. Registry tokens are shared by the organization: revoke registry tokens the user may have copied and create new ones."
     confirmLabel="Remove member"
     confirming={memberRemoving}
     onCancel={() => (memberPendingRemove = null)}
@@ -522,6 +556,7 @@
           {memberPendingRemove.role}
         </span>
       </div>
+      {@render tokenRevocation(memberPendingRemove)}
     {/if}
   </ConfirmationModal>
 
@@ -565,6 +600,9 @@
           {/if}
         </div>
       </div>
+      {#if pendingRole === "member"}
+        {@render tokenRevocation(memberPendingRoleChange)}
+      {/if}
     {/if}
   </ConfirmationModal>
 

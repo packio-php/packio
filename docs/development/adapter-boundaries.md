@@ -32,9 +32,11 @@ domain repository dependencies and no exceptions. A broader scan of all 179 HTTP
 - Identity `RegistryTokensHandler` and Rest `RegistryTokensIndexHandler` use
   `IdentityApiFacadeInterface::registryAccessTokensForOrganization()`. Identity owns
   organization-scoped lookup, secret decoding and result normalization.
-- `RegistryTokenRevokeHandler` validates the route UUID and uses the existing
-  actor-scoped revoke command. Organization and token ownership checks remain in
-  Identity; the handler no longer loads and decrypts the entire token list.
+- `RegistryTokenRevokeHandler` validates the route UUID and uses the
+  organization-scoped revoke command. Identity checks the owner role, looks the
+  token up within the organization and records the revocation in the audit log;
+  the handler no longer loads and decrypts the entire token list. Regeneration is
+  still limited to the owner who issued the token.
 - `OrganizationMembersHandler` already uses `OrganizationMembersViewQuery` from
   plan 08 and needs no additional facade.
 

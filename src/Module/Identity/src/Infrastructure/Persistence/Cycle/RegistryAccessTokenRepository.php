@@ -99,6 +99,19 @@ final class RegistryAccessTokenRepository extends AbstractWriteRepository implem
         return $entity instanceof RegistryAccessToken ? $entity : null;
     }
 
+    public function findByIdInOrganization(string $id, string $organizationId): ?RegistryAccessToken
+    {
+        $entity = $this->select()
+            ->where([
+                'uuid'           => $id,
+                'organizationId' => $organizationId,
+            ])
+            ->fetchOne()
+        ;
+
+        return $entity instanceof RegistryAccessToken ? $entity : null;
+    }
+
     public function findByTokenHash(string $tokenHash): ?RegistryAccessToken
     {
         $entity = $this->select()

@@ -37,6 +37,7 @@ use Packio\Organization\Infrastructure\Handler\OrganizationCreateHandler;
 use Packio\Organization\Infrastructure\Handler\OrganizationInvitationCreateHandler;
 use Packio\Organization\Infrastructure\Handler\OrganizationInviteAcceptHandler;
 use Packio\Organization\Infrastructure\Handler\OrganizationInviteAcceptSubmitHandler;
+use Packio\Organization\Infrastructure\Handler\OrganizationMemberRemoveHandler;
 use Packio\Organization\Infrastructure\Handler\OrganizationMemberRoleUpdateHandler;
 use Packio\Organization\Infrastructure\Handler\OrganizationSettingsDeleteHandler;
 use Packio\Organization\Infrastructure\Handler\OrganizationSettingsUpdateHandler;
@@ -151,6 +152,7 @@ final class PerRouteMappedRequestContractTest extends TestCase
         OrganizationInvitationCreateHandler::class,
         OrganizationInviteAcceptHandler::class,
         OrganizationInviteAcceptSubmitHandler::class,
+        OrganizationMemberRemoveHandler::class,
         OrganizationMemberRoleUpdateHandler::class,
         OrganizationSettingsDeleteHandler::class,
         OrganizationSettingsUpdateHandler::class,
@@ -221,7 +223,7 @@ final class PerRouteMappedRequestContractTest extends TestCase
             'The mapped handler manifest changed. Update EXPECTED_MAPPED_HANDLERS deliberately, never silently.',
         );
         self::assertCount(
-            55,
+            56,
             self::EXPECTED_MAPPED_HANDLERS,
             'The manifest size is part of the contract; changing it requires an explicit review.',
         );
@@ -326,7 +328,7 @@ final class PerRouteMappedRequestContractTest extends TestCase
 
         self::assertSame([], $violations);
         self::assertSame(51, $validatedMappingCount, 'The rule-bearing validation target inventory changed.');
-        self::assertSame(5, $mapperOnlyMappingCount, 'The mapper-only DTO inventory changed.');
+        self::assertSame(6, $mapperOnlyMappingCount, 'The mapper-only DTO inventory changed.');
     }
 
     #[Test]

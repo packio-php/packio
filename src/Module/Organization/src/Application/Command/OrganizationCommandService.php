@@ -9,6 +9,7 @@ use Packio\Organization\Api\Exception\OrganizationNameException;
 use Packio\Organization\Api\Exception\OrganizationNotFoundException;
 use Packio\Organization\Api\Exception\OrganizationSlugException;
 use Packio\Organization\Application\Config\ReservedOrganizationSlugs;
+use Packio\Organization\Application\Port\IdentityServicePort;
 use Packio\Organization\Application\Security\OrganizationInvitationTokens;
 use Packio\Organization\Domain\Entity\Organization;
 use Packio\Organization\Domain\Entity\OrganizationInvitation;
@@ -35,6 +36,7 @@ final readonly class OrganizationCommandService
         private OrganizationMemberRepositoryInterface $organizationMemberRepository,
         private ReservedOrganizationSlugs $reservedOrganizationSlugs,
         private OrganizationInvitationTokens $organizationInvitationTokens,
+        private IdentityServicePort $identityServicePort,
     ) {}
 
     public function registerOrganization(string $name, ?string $ownerUserId = null): Organization
@@ -95,7 +97,7 @@ final readonly class OrganizationCommandService
         return true;
     }
 
-    public function removeMemberInContext(ActorContext $actorContext, string $memberId): bool
+    public function removeMemberInContext(ActorContext $actorContext, string $memberId, bool $revokeTokens = false): bool
     {
         $this->assertOwnerContext($actorContext);
 
@@ -112,7 +114,21 @@ final readonly class OrganizationCommandService
             throw OrganizationMembershipException::selfRemove();
         }
 
-        return $this->removeMember($actorContext->organizationId, $memberId);
+        if (! $revokeTokens) {
+            return $this->removeMember($actorContext->organizationId, $memberId);
+        }
+
+        $userId = $membership->userId();
+
+        return $this->organizationMemberRepository->transactionally(function() use ($actorContext, $memberId, $userId): bool {
+            if (! $this->removeMember($actorContext->organizationId, $memberId)) {
+                return false;
+            }
+
+            $this->identityServicePort->revokeRegistryTokensOfUser($actorContext, $userId, 'member_removed');
+
+            return true;
+        });
     }
 
     public function updateMemberRole(string $organizationId, string $memberId, string $role): ?OrganizationMember
@@ -150,8 +166,12 @@ final readonly class OrganizationCommandService
         return $membership;
     }
 
-    public function updateMemberRoleInContext(ActorContext $actorContext, string $memberId, string $role): ?OrganizationMember
-    {
+    public function updateMemberRoleInContext(
+        ActorContext $actorContext,
+        string $memberId,
+        string $role,
+        bool $revokeTokens = false,
+    ): ?OrganizationMember {
         $this->assertOwnerContext($actorContext);
 
         $membership = $this->organizationMemberRepository->findById($memberId);
@@ -167,7 +187,21 @@ final readonly class OrganizationCommandService
             throw OrganizationMembershipException::selfRoleChange();
         }
 
-        return $this->updateMemberRole($actorContext->organizationId, $memberId, $role);
+        // Not limited to current owners: another owner may have demoted them since the dialog opened.
+        if (! $revokeTokens || 'member' !== trim($role)) {
+            return $this->updateMemberRole($actorContext->organizationId, $memberId, $role);
+        }
+
+        $userId = $membership->userId();
+
+        return $this->organizationMemberRepository->transactionally(function() use ($actorContext, $memberId, $role, $userId): ?OrganizationMember {
+            $updated = $this->updateMemberRole($actorContext->organizationId, $memberId, $role);
+            if ($updated instanceof OrganizationMember) {
+                $this->identityServicePort->revokeRegistryTokensOfUser($actorContext, $userId, 'member_demoted');
+            }
+
+            return $updated;
+        });
     }
 
     public function updateOrganization(string $organizationId, string $name, string $slug, bool $anonymousAccess): Organization

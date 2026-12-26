@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-26
+
+### Added
+
+- When you remove an owner from an organization or make them a member, the dialog lists the registry tokens they issued and can revoke them. Revocation is off by default, and tokens you do not revoke keep working. Removing a member through the REST API does not revoke tokens.
+- The registry token list shows who issued each token.
+- The Sources page warns organization owners about webhooks that Packio could not remove when it deleted their sources, so they can be deleted at the provider. The warning covers the last 30 days.
+
+### Changed
+
+- Any organization owner can revoke any registry token of the organization, also through the REST API. Before, only the owner who issued a token could revoke it. Regeneration is still limited to the issuer.
+- When the provider is temporarily unavailable, deleting a source retries the webhook removal and can take up to about 13 minutes; deleting its organization waits for it. A refusal from the provider is not retried. GitHub can answer requests over its rate limit with 403 or 429; only 403 counts as a refusal.
+- A repository cannot be added again while its source is still being deleted. The REST API answers 422. An import from the Sources page is retried in the background a few times and fails if the deletion takes longer.
+- A source that is being deleted cannot be archived, restored or activated. Before, this silently canceled the deletion. The REST API answers 422.
+
+### Fixed
+
+- A sync that overlaps the deletion of its source no longer leaves packages or releases behind.
+- Deleting the last provider authorization that uses a connected OAuth account now also deletes the account and its stored tokens.
+
 ## [0.12.1] - 2026-12-25
 
 ### Fixed

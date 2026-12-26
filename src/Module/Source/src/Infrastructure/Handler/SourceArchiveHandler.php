@@ -10,6 +10,7 @@ use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Application\Infrastructure\Http\RouteAttributes;
 use Packio\Package\Api\PackageApiFacadeInterface;
 use Packio\Source\Api\Dto\SourceDto;
+use Packio\Source\Api\Exception\SourceInputException;
 use Packio\Source\Api\Policy\SourcePolicy;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Packio\Source\Infrastructure\Request\SourceArchiveRequest;
@@ -51,11 +52,19 @@ final readonly class SourceArchiveHandler implements RequestHandlerInterface
         $archived = '1' === $form->archived;
 
         $existing = $this->sourceApiFacade->findSource($sourceId);
-        $source   = $this->sourcePolicy->belongsToOrganization($existing, $organizationDto)
-            ? ($archived
-                ? $this->sourceApiFacade->archiveInContext($actorContext, $sourceId)
-                : $this->sourceApiFacade->restoreInContext($actorContext, $sourceId))
-            : null;
+
+        try {
+            $source = $this->sourcePolicy->belongsToOrganization($existing, $organizationDto)
+                ? ($archived
+                    ? $this->sourceApiFacade->archiveInContext($actorContext, $sourceId)
+                    : $this->sourceApiFacade->restoreInContext($actorContext, $sourceId))
+                : null;
+        } catch (SourceInputException $exception) {
+            $this->inertiaNotificationMessenger->flash($request, 'error', $exception->getMessage());
+
+            // The page of a source being deleted is not shown.
+            return new RedirectResponse('/organization/' . $organizationDto->slug . '/sources');
+        }
 
         if ($source instanceof SourceDto) {
             $this->packageApiFacade->updateActivityBySourceIdInContext($actorContext, $source->id, ! $archived);

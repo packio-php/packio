@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Packio\Audit\Api;
 
+use Cake\Chronos\Chronos;
 use Packio\Audit\Api\Dto\AuditEntryDto;
 
 interface AuditApiFacadeInterface
@@ -48,6 +49,11 @@ interface AuditApiFacadeInterface
      * @return list<AuditEntryDto>
      */
     public function recentByOrganization(string $organizationId, int $limit = 10): array;
+
+    /**
+     * @return list<AuditEntryDto>
+     */
+    public function recentByOrganizationAndEvent(string $organizationId, string $event, Chronos $since, int $limit = 10): array;
 
     /**
      * @return list<AuditEntryDto>

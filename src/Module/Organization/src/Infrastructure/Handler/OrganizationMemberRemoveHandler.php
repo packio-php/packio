@@ -8,14 +8,18 @@ use Laminas\Diactoros\Response\RedirectResponse;
 use Packio\Application\Inertia\InertiaNotificationMessenger;
 use Packio\Application\Infrastructure\Http\RequestContextAttributes;
 use Packio\Application\Infrastructure\Http\RouteAttributes;
+use Packio\Application\Routing\Attribute\ValidationFailed;
+use Packio\Application\Routing\Attribute\ValidationNotify;
 use Packio\Organization\Api\Exception\OrganizationExceptionInterface;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
+use Packio\Organization\Infrastructure\Request\OrganizationMemberRemoveRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Sirix\Mezzio\Authentication\Attribute\Authenticated;
 use Sirix\Mezzio\Rbac\Attribute\Can;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Post;
+use Sirix\Mezzio\Valinor\Attribute\MapRequest;
 
 #[Authenticated]
 #[Can('organizations.members.manage', [
@@ -23,6 +27,12 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Post;
     'membership'   => RequestContextAttributes::CURRENT_MEMBERSHIP,
 ])]
 #[Post('/organization/:organization/members/:memberId/remove', name: 'organization.members.remove')]
+#[MapRequest(body: OrganizationMemberRemoveRequest::class)]
+#[ValidationFailed(
+    redirectTo: '/organization/{organization}/members',
+    message: 'Invalid request data.',
+    notify: ValidationNotify::Toast,
+)]
 final readonly class OrganizationMemberRemoveHandler implements RequestHandlerInterface
 {
     public function __construct(
@@ -36,8 +46,11 @@ final readonly class OrganizationMemberRemoveHandler implements RequestHandlerIn
         $actorContext         = RequestContextAttributes::requireCurrentOrganizationActorContext($request);
         $memberId             = RouteAttributes::uuid($request, 'memberId');
 
+        /** @var OrganizationMemberRemoveRequest $form */
+        $form = $request->getAttribute(OrganizationMemberRemoveRequest::class);
+
         try {
-            $removed = '' !== $memberId && $this->organizationApiFacade->removeMemberInContext($actorContext, $memberId);
+            $removed = '' !== $memberId && $this->organizationApiFacade->removeMemberInContext($actorContext, $memberId, $form->revokeTokens);
         } catch (OrganizationExceptionInterface $exception) {
             $this->inertiaNotificationMessenger->flash($request, 'error', $exception->userMessage());
 

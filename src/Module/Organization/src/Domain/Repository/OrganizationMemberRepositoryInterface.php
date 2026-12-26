@@ -10,6 +10,17 @@ use Sirix\Cycle\Extension\Domain\Contract\EntityInterface;
 
 interface OrganizationMemberRepositoryInterface
 {
+    /**
+     * Runs the callback in one transaction on the shared connection.
+     *
+     * @template T
+     *
+     * @param callable(): T $callback
+     *
+     * @return T
+     */
+    public function transactionally(callable $callback): mixed;
+
     public function save(OrganizationMember $organizationMember): OrganizationMember;
 
     public function demoteOwnerToMemberWhenAnotherOwnerExists(string $organizationId, string $memberId): bool;

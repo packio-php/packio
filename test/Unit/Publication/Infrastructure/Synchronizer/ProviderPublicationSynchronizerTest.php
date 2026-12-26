@@ -14,6 +14,8 @@ use Packio\Publication\Infrastructure\Synchronizer\ProviderPackageMetadata;
 use Packio\Publication\Infrastructure\Synchronizer\ProviderPublicationAdapterInterface;
 use Packio\Publication\Infrastructure\Synchronizer\ProviderPublicationSynchronizer;
 use Packio\Publication\Infrastructure\Synchronizer\ProviderRepositorySnapshot;
+use Packio\Source\Api\Exception\SourceUnavailableException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -357,6 +359,36 @@ final class ProviderPublicationSynchronizerTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('refusedWrites')]
+    public function anUnavailableSourceStopsTheSyncWithoutSkippedReferencesOrFailure(string $refusedWrite, int $metadataRequests): void
+    {
+        $fakeSynchronizerDependencies               = new FakeSynchronizerDependencies();
+        $fakeSynchronizerDependencies->refusedWrite = $refusedWrite;
+        $fakeProviderPublicationAdapter             = FakeProviderPublicationAdapter::withMetadata([]);
+
+        try {
+            $this->synchronizer($fakeSynchronizerDependencies)->synchronize($this->source(), 'token', $fakeProviderPublicationAdapter);
+            self::fail('The sync went on for an unavailable source.');
+        } catch (SourceUnavailableException) {
+            self::assertCount($metadataRequests, $fakeProviderPublicationAdapter->metadataRequests);
+            self::assertSame(0, $fakeProviderPublicationAdapter->readmeCalls);
+            self::assertSame([], $fakeSynchronizerDependencies->events);
+            self::assertNull($fakeSynchronizerDependencies->failedSourceId);
+            self::assertNull($fakeSynchronizerDependencies->syncedDefaultBranch);
+        }
+    }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function refusedWrites(): iterable
+    {
+        yield 'package' => ['package', 1];
+
+        yield 'first release' => ['1.0.0', 1];
+
+        yield 'later release' => ['dev-main', 2];
+    }
+
+    #[Test]
     public function existingPackageDoesNotRereadSource(): void
     {
         $fakeSynchronizerDependencies                  = new FakeSynchronizerDependencies();
@@ -422,6 +454,9 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
 
     public int $findSourceCalls    = 0;
 
+    /** 'package' or the version whose write finds the source unavailable. */
+    public string $refusedWrite = '';
+
     /** @var list<string> */
     public array $events = [];
 
@@ -484,6 +519,10 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
 
     public function upsertPackage(array $packageData): array
     {
+        if ('package' === $this->refusedWrite) {
+            throw new SourceUnavailableException();
+        }
+
         $this->upsertedPackageData = $packageData;
 
         return $packageData + [
@@ -497,8 +536,12 @@ final class FakeSynchronizerDependencies implements SynchronizerDependenciesPort
         return null;
     }
 
-    public function publishRelease(array $releaseData): array
+    public function publishRelease(array $releaseData, string $sourceId): array
     {
+        if ($releaseData['version'] === $this->refusedWrite) {
+            throw new SourceUnavailableException();
+        }
+
         return $releaseData + [
             'active'        => true,
             'downloadCount' => 0,

@@ -101,6 +101,9 @@ interface IdentityApiFacadeInterface
 
     public function revokeRegistryAccessTokenInContext(ActorContext $actorContext, string $id): bool;
 
+    /** Revokes every token the user issued in the actor's organization; the reason goes to the audit log. */
+    public function revokeRegistryAccessTokensOfUserInContext(ActorContext $actorContext, string $userId, string $reason): int;
+
     public function revokeRegistryTokensForOrganization(string $organizationId): int;
 
     /**

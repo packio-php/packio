@@ -555,7 +555,9 @@
               >
                 {webhook.repository_url}
               </a>
-              <span class="ui-muted">({formatDate(webhook.occurred_at)})</span>
+              <span class="whitespace-nowrap ui-muted">
+                ({formatDate(webhook.occurred_at)})
+              </span>
             </li>
           {/each}
         </ul>

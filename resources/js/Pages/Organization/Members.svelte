@@ -538,7 +538,7 @@
     open={memberPendingRemove !== null}
     eyebrow="Organization member"
     title="Remove member?"
-    description="This removes the user from the organization and revokes their organization access. Registry tokens are shared by the organization: reissue registry tokens the user may have copied."
+    description="This removes the user from the organization and revokes their organization access. Registry tokens are shared by the organization: revoke registry tokens the user may have copied and create new ones."
     confirmLabel="Remove member"
     confirming={memberRemoving}
     onCancel={() => (memberPendingRemove = null)}

@@ -148,7 +148,9 @@ describe("Organization members page", () => {
     await fireEvent.click(
       screen.getByRole("button", { name: "Remove member" }),
     );
-    expect(screen.getByText(/reissue registry tokens/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/revoke registry tokens the user may have copied/i),
+    ).toBeInTheDocument();
   });
 
   it("lists an invitation without a link when it has no accept_url", () => {

@@ -212,7 +212,7 @@ final readonly class SourceSyncExecutionService implements SourceSyncExecutionIn
     }
 
     /**
-     * Release rows are already gone, so a failed enqueue only leaves orphan archives (research R4).
+     * Release rows are already gone, so a failed enqueue only leaves orphan archives.
      *
      * @return int number of key batches that could not be enqueued
      */

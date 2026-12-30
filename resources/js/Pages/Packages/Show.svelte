@@ -284,7 +284,7 @@
 
   <div id="versions" class="scroll-mt-[calc(var(--admin-header-h,5rem)+1rem)]">
     <Card as="section" className="rounded-[1.75rem] p-6">
-      <h2 class="ui-title text-xl font-semibold">Versions</h2>
+      <h2 class="ui-title text-lg font-semibold">Versions</h2>
       <p class="ui-muted mt-2 text-sm">
         Hide or restore specific versions in the registry without deleting
         release data.
@@ -392,7 +392,7 @@
   </div>
   <div id="readme" class="scroll-mt-[calc(var(--admin-header-h,5rem)+1rem)]">
     <Card as="section" className="rounded-[1.75rem] p-6">
-      <h2 class="ui-title text-xl font-semibold">README</h2>
+      <h2 class="ui-title text-lg font-semibold">README</h2>
       {#if pkg.readme_html}
         <div class="relative mt-4">
           <div

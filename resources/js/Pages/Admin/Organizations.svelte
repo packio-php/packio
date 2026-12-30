@@ -111,10 +111,8 @@
 
       <div class="grid gap-3 md:grid-cols-4">
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">
-            Organizations
-          </p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Organizations</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {stats.organizations_count}
           </p>
         </div>
@@ -140,7 +138,7 @@
               </Button>
               {#if activeFilterCount > 0}
                 <span
-                  class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+                  class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
                   style="background-color: var(--accent); color: var(--button-primary-text);"
                 >
                   {activeFilterCount}

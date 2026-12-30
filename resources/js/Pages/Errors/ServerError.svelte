@@ -113,7 +113,7 @@
         var(--page-bg) 100%
       );
     color: var(--page-ink);
-    font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    font-family: "Inter", "Segoe UI", sans-serif;
   }
 
   .error-panel {

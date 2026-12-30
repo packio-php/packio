@@ -951,12 +951,12 @@
       <p class="break-all text-xs ui-muted">{source.url}</p>
       <div class="flex flex-wrap gap-2 pt-1">
         <span
-          class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
+          class="ui-badge-muted rounded-full px-2.5 py-1 text-xs font-medium"
         >
           {source.provider_label ?? source.provider ?? source.type}
         </span>
         <span
-          class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
+          class="ui-badge-muted rounded-full px-2.5 py-1 text-xs font-medium"
         >
           {source.visibility}
         </span>

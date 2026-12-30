@@ -91,7 +91,7 @@
               <span>
                 <span class="block text-sm font-semibold">{item.name}</span>
                 <span
-                  class="mt-1 block text-xs uppercase tracking-[0.2em] ui-muted"
+                  class="mt-1 block text-xs uppercase tracking-wider ui-muted"
                 >
                   /organization/{item.slug}
                 </span>

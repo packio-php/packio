@@ -241,7 +241,7 @@
 
             <div class="grid gap-3 p-5">
               <div class="rounded-xl border border-(--panel-border) px-4 py-3">
-                <p class="text-xs uppercase tracking-[0.2em] ui-muted">
+                <p class="text-xs uppercase tracking-wider ui-muted">
                   Organization
                 </p>
                 <p class="mt-2 text-sm font-semibold ui-title">
@@ -250,7 +250,7 @@
               </div>
 
               <div class="rounded-xl border border-(--panel-border) px-4 py-3">
-                <p class="text-xs uppercase tracking-[0.2em] ui-muted">
+                <p class="text-xs uppercase tracking-wider ui-muted">
                   Repository URL
                 </p>
                 <p class="mt-2 break-all text-sm font-medium ui-title">
@@ -262,7 +262,7 @@
                 <div
                   class="rounded-xl border border-(--panel-border) px-4 py-3"
                 >
-                  <p class="text-xs uppercase tracking-[0.2em] ui-muted">
+                  <p class="text-xs uppercase tracking-wider ui-muted">
                     Packages
                   </p>
                   <p class="mt-2 text-2xl font-semibold ui-title">
@@ -274,7 +274,7 @@
                 <div
                   class="rounded-xl border border-(--panel-border) px-4 py-3"
                 >
-                  <p class="text-xs uppercase tracking-[0.2em] ui-muted">
+                  <p class="text-xs uppercase tracking-wider ui-muted">
                     Visibility
                   </p>
                   <p class="mt-2 text-sm font-semibold ui-title">
@@ -288,7 +288,7 @@
               </div>
 
               <div class="rounded-xl border border-(--panel-border) px-4 py-3">
-                <p class="text-xs uppercase tracking-[0.2em] ui-muted">
+                <p class="text-xs uppercase tracking-wider ui-muted">
                   Global auth
                 </p>
                 <p class="mt-2 break-all text-sm font-medium ui-title">

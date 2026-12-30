@@ -333,7 +333,7 @@
             </p>
             <h2
               id="source-recovery-modal-title"
-              class="ui-title mt-2 text-xl font-semibold"
+              class="ui-title mt-2 text-lg font-semibold"
             >
               {recoveryActionTitle(action)}
             </h2>

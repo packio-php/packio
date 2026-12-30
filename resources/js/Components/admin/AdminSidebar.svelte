@@ -47,7 +47,7 @@
   );
   const linkClass = $derived(
     variant === "sidebar"
-      ? "rounded-2xl px-4 py-3 transition"
+      ? "rounded-2xl px-4 py-3 text-sm transition"
       : "rounded-xl border px-4 py-3 text-sm font-medium transition",
   );
 </script>
@@ -58,7 +58,7 @@
     ? "border-color: var(--panel-border); background-color: color-mix(in srgb, var(--surface) 82%, transparent);"
     : "background-color: transparent;"}
 >
-  <p class="px-2 text-xs font-semibold uppercase tracking-[0.24em] ui-muted">
+  <p class="px-2 text-xs font-semibold uppercase tracking-wider ui-muted">
     Admin
   </p>
   <nav class={navClass}>

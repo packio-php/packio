@@ -63,7 +63,7 @@
               {sync.label}
             </Badge>
             {#if sync.at}
-              <span class="text-[11px] ui-muted">{formatDate(sync.at)}</span>
+              <span class="text-xs ui-muted">{formatDate(sync.at)}</span>
             {/if}
           </div>
         </td>

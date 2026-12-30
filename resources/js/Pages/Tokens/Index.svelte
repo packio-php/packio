@@ -135,7 +135,7 @@
   <div class="grid gap-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
-        <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
+        <h2 class="text-2xl font-semibold" style="color: var(--page-ink);">
           Registry tokens
         </h2>
         <p class="mt-2 text-sm ui-muted">

@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")/../../.."
 
 notices="LICENSE THIRD_PARTY_NOTICES.md
-public/fonts/LICENSE-JetBrainsMono.txt public/fonts/LICENSE-PlusJakartaSans.txt
+public/fonts/LICENSE-JetBrainsMono.txt public/fonts/LICENSE-Inter.txt
 public/api-doc/assets/LICENSE public/api-doc/assets/NOTICE public/api-doc/assets/THIRD_PARTY_NOTICES.md
 public/api-doc/assets/swagger-ui-bundle.js.LICENSE.txt
 public/api-doc/assets/swagger-ui-standalone-preset.js.LICENSE.txt"

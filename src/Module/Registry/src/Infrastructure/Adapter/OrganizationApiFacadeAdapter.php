@@ -13,6 +13,6 @@ final readonly class OrganizationApiFacadeAdapter implements OrganizationStatusP
 
     public function isDeleting(string $organizationId): bool
     {
-        return 'deleting' === $this->organizationApiFacade->findOrganization($organizationId)?->status;
+        return $this->organizationApiFacade->isOrganizationDeleting($organizationId);
     }
 }

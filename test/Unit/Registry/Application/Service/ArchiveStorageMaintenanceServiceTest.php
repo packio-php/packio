@@ -271,8 +271,9 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
     #[Test]
     public function aVersionWithoutAReferenceDoesNotHideOtherPackages(): void
     {
+        // Versions are returned in the order of the files: the one without a reference comes first.
+        $orphan = $this->file('acme/one', '1.0.0', 'gone');
         $this->file('acme/two', '1.0.0', 'live');
-        $orphan         = $this->file('acme/one', '1.0.0', 'gone');
         $this->releases = [
             'acme/one' => [$this->release('1.0.0', '')],
             'acme/two' => [$this->release('1.0.0', 'live')],

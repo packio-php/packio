@@ -37,6 +37,9 @@ use Packio\Admin\Infrastructure\Handler\AdminSourceForceRequeueDeleteHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceRequeueDeleteHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceResyncHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourcesHandler;
+use Packio\Admin\Infrastructure\Handler\AdminStorageCheckHandler;
+use Packio\Admin\Infrastructure\Handler\AdminStorageCleanupHandler;
+use Packio\Admin\Infrastructure\Handler\AdminStorageHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUserBanHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUsersHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUserShowHandler;
@@ -48,6 +51,7 @@ use Packio\Admin\Infrastructure\Page\AdminJobPresenter;
 use Packio\Admin\Infrastructure\Page\AdminOrganizationPresenter;
 use Packio\Admin\Infrastructure\Page\AdminPackagesPageDataBuilder;
 use Packio\Admin\Infrastructure\Page\AdminSourcesPageDataBuilder;
+use Packio\Admin\Infrastructure\Page\AdminStoragePageDataBuilder;
 use Packio\Admin\Infrastructure\Persistence\Cycle\ProjectSettingRepository;
 use Packio\Admin\Infrastructure\Release\UpdateStatus;
 use Packio\Admin\Infrastructure\SourceDeletion\SourceDeletionRecoveryService;
@@ -61,6 +65,7 @@ use Packio\Identity\Api\IdentityApiFacadeInterface;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Package\Api\PackageApiFacadeInterface;
 use Packio\Registry\Api\ArchiveStorageCleanupApiFacadeInterface;
+use Packio\Registry\Api\ArchiveStorageMaintenanceApiFacadeInterface;
 use Packio\Release\Api\ReleaseApiFacadeInterface;
 use Packio\Source\Api\SourceApiFacadeInterface;
 use Packio\Webhook\Api\WebhookApiFacadeInterface;
@@ -115,6 +120,10 @@ return [
             AdminInvitationDeleteHandler::class           => ConfigAbstractFactory::class,
             AdminSettingsHandler::class                   => ConfigAbstractFactory::class,
             AdminSettingsUpdateHandler::class             => ConfigAbstractFactory::class,
+            AdminStorageHandler::class                    => ConfigAbstractFactory::class,
+            AdminStorageCheckHandler::class               => ConfigAbstractFactory::class,
+            AdminStorageCleanupHandler::class             => ConfigAbstractFactory::class,
+            AdminStoragePageDataBuilder::class            => ConfigAbstractFactory::class,
             AdminUsersHandler::class                      => ConfigAbstractFactory::class,
             AdminUserBanHandler::class                    => ConfigAbstractFactory::class,
             AdminUserShowHandler::class                   => ConfigAbstractFactory::class,
@@ -301,6 +310,25 @@ return [
             ProjectSettingsApiFacadeInterface::class,
             InertiaNotificationMessenger::class,
             AuditApiFacadeInterface::class,
+        ],
+        AdminStoragePageDataBuilder::class            => [
+            ArchiveStorageMaintenanceApiFacadeInterface::class,
+            OrganizationApiFacadeInterface::class,
+        ],
+        AdminStorageHandler::class                    => [
+            AdminStoragePageDataBuilder::class,
+        ],
+        AdminStorageCheckHandler::class               => [
+            ArchiveStorageMaintenanceApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
+            LoggerInterface::class,
+            InertiaNotificationMessenger::class,
+        ],
+        AdminStorageCleanupHandler::class             => [
+            ArchiveStorageMaintenanceApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
+            LoggerInterface::class,
+            InertiaNotificationMessenger::class,
         ],
         AdminUsersHandler::class                      => [
             IdentityApiFacadeInterface::class,

@@ -48,4 +48,14 @@ interface ReleaseRepositoryInterface
      * @return list<array{organization_id: string, package_name: string}>
      */
     public function findPackageKeys(): array;
+
+    /**
+     * Every release of the packages, active or not. The names match ignoring case and surrounding
+     * whitespace, as archive paths hold them lowercased and trimmed; package_name is returned as stored.
+     *
+     * @param list<string> $packageNames
+     *
+     * @return list<array{package_name: string, version: string, reference: string, storage_key: ?string}>
+     */
+    public function archiveReferencesForPackages(array $packageNames, string $organizationId): array;
 }

@@ -19,6 +19,15 @@ interface ReleaseStorageMetadataPort
     public function distStorageKeysForPackage(string $organizationId, string $packageName): array;
 
     /**
+     * Every version of the packages, hidden ones included; package_name is returned as stored.
+     *
+     * @param list<string> $packageNames
+     *
+     * @return list<array{package_name: string, version: string, reference: string, storage_key: null|string}>
+     */
+    public function archiveReferencesForPackages(string $organizationId, array $packageNames): array;
+
+    /**
      * @param array<string, mixed> $storageData
      */
     public function updateDistStorageMetadata(

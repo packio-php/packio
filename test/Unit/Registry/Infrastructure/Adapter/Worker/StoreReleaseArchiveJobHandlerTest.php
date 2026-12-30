@@ -176,6 +176,11 @@ final class CapturingReleaseStorageMetadataPort implements ReleaseStorageMetadat
         return [];
     }
 
+    public function archiveReferencesForPackages(string $organizationId, array $packageNames): array
+    {
+        return [];
+    }
+
     public function updateDistStorageMetadata(string $organizationId, string $packageName, string $version, array $storageData): ReleaseData
     {
         return new ReleaseData(

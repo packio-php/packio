@@ -174,6 +174,17 @@ final class OrganizationRepository extends AbstractWriteRepository implements Or
         return $deletionRunId;
     }
 
+    public function isDeleting(string $id): bool
+    {
+        return 0 < $this->database()
+            ->select()
+            ->from('organizations')
+            ->where('uuid', $id)
+            ->where('status', Organization::STATUS_DELETING)
+            ->count()
+        ;
+    }
+
     public function findBySlug(string $slug): ?Organization
     {
         return $this->select()

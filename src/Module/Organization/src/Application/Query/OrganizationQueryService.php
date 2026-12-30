@@ -30,6 +30,11 @@ final readonly class OrganizationQueryService
         return $this->organizationRepository->findById($id);
     }
 
+    public function isOrganizationDeleting(string $id): bool
+    {
+        return $this->organizationRepository->isDeleting($id);
+    }
+
     public function findActiveOrganizationBySlug(string $slug): ?Organization
     {
         $organization = $this->organizationRepository->findBySlug($slug);

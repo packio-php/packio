@@ -8,6 +8,7 @@ use InvalidArgumentException;
 
 use function hash;
 use function preg_match;
+use function preg_quote;
 use function sprintf;
 use function str_contains;
 use function strtolower;
@@ -42,6 +43,33 @@ final readonly class PackageArchiveKeyGenerator
             $this->pathSegment($reference, 'source reference'),
             $this->formatSegment($format),
         );
+    }
+
+    public function organizationsPrefix(): string
+    {
+        return $this->prefix . '/org/';
+    }
+
+    /**
+     * Reverse of key(): only the organization and the package are recovered. Only names
+     * that Packio itself writes are accepted: a bare lower case organization id and a zip file.
+     *
+     * @return null|array{organizationId: string, packageName: string}
+     */
+    public function parse(string $path): ?array
+    {
+        $pattern = '#\A' . preg_quote($this->organizationsPrefix(), '#')
+            . '([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/dist/([a-z0-9_.-]+/[a-z0-9_.-]+)'
+            . '/[A-Za-z0-9._~+-]+_[A-Za-z0-9._~+-]+\.zip\z#';
+
+        if (1 !== preg_match($pattern, $path, $matches)) {
+            return null;
+        }
+
+        return [
+            'organizationId' => $matches[1],
+            'packageName'    => $matches[2],
+        ];
     }
 
     public function organizationDistPrefix(string $organizationId): string

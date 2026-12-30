@@ -249,6 +249,46 @@ export interface PaginationMeta {
   total: number;
 }
 
+export interface StorageTotals {
+  count: number;
+  bytes: number;
+}
+
+export interface AdminStorageOrganization extends StorageTotals {
+  id: string;
+  name: string;
+  deleted: boolean;
+  packages: Array<StorageTotals & { name: string }>;
+}
+
+export interface AdminStoragePayload {
+  status:
+    | "never"
+    | "checking"
+    | "ready"
+    | "expired"
+    | "cleaning"
+    | "cleaned"
+    | "failed"
+    | "interrupted";
+  run_id: string | null;
+  job_id: string | null;
+  checked_at: string | null;
+  cleaned_at: string | null;
+  found: StorageTotals;
+  deleted: StorageTotals;
+  unrecognized_count: number;
+  kept_count: number;
+  failed_count: number;
+  remaining_count: number;
+  organizations: AdminStorageOrganization[];
+  pagination: Omit<PaginationMeta, "items">;
+}
+
+export interface AdminStoragePageProps extends AppPageProps {
+  storage: AdminStoragePayload;
+}
+
 export interface AdminOrganizationListItem {
   active?: boolean;
   anonymous_access: boolean;

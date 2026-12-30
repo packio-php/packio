@@ -26,7 +26,7 @@ use function strlen;
 
 final class InMemoryPackageArchiveStorage implements PackageArchiveStorageInterface
 {
-    /** @var array<string, array{content: string, stored: StoredArchive}> */
+    /** @var array<string, array{content: string, stored: StoredArchive, lastModified: ?Chronos}> */
     private array $objects = [];
 
     public function exists(string $key): bool
@@ -44,8 +44,18 @@ final class InMemoryPackageArchiveStorage implements PackageArchiveStorageInterf
             yield new ArchiveObject(
                 key: $key,
                 size: $object['stored']->size,
+                lastModified: $object['lastModified'],
             );
         }
+    }
+
+    public function setLastModified(string $key, ?Chronos $lastModified): void
+    {
+        if (! isset($this->objects[$key])) {
+            throw new RuntimeException('In-memory archive object does not exist.');
+        }
+
+        $this->objects[$key]['lastModified'] = $lastModified;
     }
 
     public function put(string $key, mixed $body, ArchiveObjectMetadata $archiveObjectMetadata): StoredArchive
@@ -68,8 +78,9 @@ final class InMemoryPackageArchiveStorage implements PackageArchiveStorageInterf
         );
 
         $this->objects[$key] = [
-            'content' => $content,
-            'stored'  => $storedArchive,
+            'content'      => $content,
+            'stored'       => $storedArchive,
+            'lastModified' => $storedArchive->storedAt,
         ];
 
         return $storedArchive;

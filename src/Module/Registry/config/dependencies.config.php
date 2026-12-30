@@ -11,18 +11,22 @@ use Common\Infrastructure\Resource\ResourceLimits;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Packio\Application\Security\Http\ClientIpResolverInterface;
 use Packio\Application\Security\RateLimiter\RateLimiterInterface;
+use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Package\Api\PackageApiFacadeInterface;
 use Packio\Registry\Api\ArchiveStorageApiFacadeInterface;
 use Packio\Registry\Api\ArchiveStorageCleanupApiFacadeInterface;
+use Packio\Registry\Api\ArchiveStorageMaintenanceApiFacadeInterface;
 use Packio\Registry\Api\RegistryApiFacadeInterface;
 use Packio\Registry\Application\Port\JobSchedulerPort;
+use Packio\Registry\Application\Port\OrganizationStatusPort;
 use Packio\Registry\Application\Port\PackageQueryPort;
 use Packio\Registry\Application\Port\ReleaseQueryPort;
 use Packio\Registry\Application\Port\ReleaseStorageMetadataPort;
 use Packio\Registry\Application\Port\SourceQueryPort;
 use Packio\Registry\Application\Query\RegistryQueryService;
+use Packio\Registry\Application\Service\ArchiveStorageMaintenanceService;
 use Packio\Registry\Application\Service\DistArchiveFetcherInterface;
 use Packio\Registry\Application\Service\PackageArchiveCleanupScheduler;
 use Packio\Registry\Application\Service\RegistryOrganizationResolver;
@@ -32,9 +36,13 @@ use Packio\Registry\Application\Service\ReleaseArchiveStorageService;
 use Packio\Registry\Application\Service\TokenPermissionEvaluatorInterface;
 use Packio\Registry\Application\Storage\PackageArchiveKeyGenerator;
 use Packio\Registry\Application\Storage\PackageArchiveStorageInterface;
+use Packio\Registry\Domain\Repository\StorageMaintenanceRepositoryInterface;
+use Packio\Registry\Infrastructure\Adapter\OrganizationApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\PackageApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\ReleaseApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\SourceApiFacadeAdapter;
+use Packio\Registry\Infrastructure\Adapter\Worker\CheckArchiveStorageJobHandler;
+use Packio\Registry\Infrastructure\Adapter\Worker\CleanupArchiveStorageJobHandler;
 use Packio\Registry\Infrastructure\Adapter\Worker\CleanupPackageArchivesJobHandler;
 use Packio\Registry\Infrastructure\Adapter\Worker\StoreReleaseArchiveJobHandler;
 use Packio\Registry\Infrastructure\Adapter\WorkerJobSchedulerAdapter;
@@ -46,6 +54,7 @@ use Packio\Registry\Infrastructure\CodebergDistArchiveFetcher;
 use Packio\Registry\Infrastructure\DistArchiveFetcher;
 use Packio\Registry\Infrastructure\Facade\ArchiveStorageApiFacade;
 use Packio\Registry\Infrastructure\Facade\ArchiveStorageCleanupApiFacade;
+use Packio\Registry\Infrastructure\Facade\ArchiveStorageMaintenanceApiFacade;
 use Packio\Registry\Infrastructure\Facade\RegistryApiFacade;
 use Packio\Registry\Infrastructure\GenericGitDistArchiveFetcher;
 use Packio\Registry\Infrastructure\GitlabDistArchiveFetcher;
@@ -60,6 +69,7 @@ use Packio\Registry\Infrastructure\Middleware\RequireRegistryAccessMiddleware;
 use Packio\Registry\Infrastructure\Middleware\ResolveRegistryOrganizationAttributeMiddleware;
 use Packio\Registry\Infrastructure\Middleware\RestrictRegistrySubdomainMiddleware;
 use Packio\Registry\Infrastructure\Page\RegistrySetupPageDataBuilder;
+use Packio\Registry\Infrastructure\Persistence\Cycle\StorageMaintenanceRepository;
 use Packio\Registry\Infrastructure\RegistryMetadataUrlNormalizer;
 use Packio\Registry\Infrastructure\Storage\PackageArchiveKeyGeneratorFactory;
 use Packio\Registry\Infrastructure\Storage\PackageArchiveStorageFactory;
@@ -71,21 +81,25 @@ use Packio\Worker\Api\JobApiFacadeInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Log\LoggerInterface;
+use Sirix\Cycle\Factory\RepositoryFactory;
 use Sirix\Mezzio\Rbac\PermissionMatcher;
 
 return [
     'dependencies'               => [
         'aliases'   => [
             ArchiveStorageCleanupApiFacadeInterface::class      => ArchiveStorageCleanupApiFacade::class,
+            ArchiveStorageMaintenanceApiFacadeInterface::class  => ArchiveStorageMaintenanceApiFacade::class,
             RegistryApiFacadeInterface::class                   => RegistryApiFacade::class,
             ArchiveStorageApiFacadeInterface::class             => ArchiveStorageApiFacade::class,
             DistArchiveFetcherInterface::class                  => DistArchiveFetcher::class,
             JobSchedulerPort::class                             => WorkerJobSchedulerAdapter::class,
+            OrganizationStatusPort::class                       => OrganizationApiFacadeAdapter::class,
             PackageQueryPort::class                             => PackageApiFacadeAdapter::class,
             ReleaseArchiveDescriptorInterface::class            => RegistryQueryService::class,
             ReleaseQueryPort::class                             => ReleaseApiFacadeAdapter::class,
             ReleaseStorageMetadataPort::class                   => ReleaseApiFacadeAdapter::class,
             SourceQueryPort::class                              => SourceApiFacadeAdapter::class,
+            StorageMaintenanceRepositoryInterface::class        => StorageMaintenanceRepository::class,
             TokenPermissionEvaluatorInterface::class            => RegistryTokenPermissionEvaluator::class,
         ],
         'factories' => [
@@ -93,6 +107,7 @@ return [
             PackageArchiveStorageInterface::class                       => PackageArchiveStorageFactory::class,
             PackageArchiveKeyGenerator::class                           => PackageArchiveKeyGeneratorFactory::class,
             ReleaseArchiveStorageService::class                         => ConfigAbstractFactory::class,
+            StorageMaintenanceRepository::class                         => RepositoryFactory::class,
             S3ClientInterface::class                                    => S3ClientFactory::class,
             RegistryTokenPermissionEvaluator::class                     => ConfigAbstractFactory::class,
             RegistryProtocolAuthorizer::class                           => ConfigAbstractFactory::class,
@@ -101,11 +116,16 @@ return [
             RegistryQueryService::class                                 => ConfigAbstractFactory::class,
             RegistryOrganizationResolver::class                         => ConfigAbstractFactory::class,
             WorkerJobSchedulerAdapter::class                            => ConfigAbstractFactory::class,
+            OrganizationApiFacadeAdapter::class                         => ConfigAbstractFactory::class,
             PackageApiFacadeAdapter::class                              => ConfigAbstractFactory::class,
             ReleaseApiFacadeAdapter::class                              => ConfigAbstractFactory::class,
             SourceApiFacadeAdapter::class                               => ConfigAbstractFactory::class,
             PackageArchiveCleanupScheduler::class                       => ConfigAbstractFactory::class,
             ArchiveStorageCleanupApiFacade::class                       => ConfigAbstractFactory::class,
+            ArchiveStorageMaintenanceService::class                     => ConfigAbstractFactory::class,
+            ArchiveStorageMaintenanceApiFacade::class                   => ConfigAbstractFactory::class,
+            CheckArchiveStorageJobHandler::class                        => ConfigAbstractFactory::class,
+            CleanupArchiveStorageJobHandler::class                      => ConfigAbstractFactory::class,
             RegistryApiFacade::class                                    => ConfigAbstractFactory::class,
             ArchiveStorageApiFacade::class                              => ConfigAbstractFactory::class,
             GitlabDistArchiveFetcher::class                             => ConfigAbstractFactory::class,
@@ -142,6 +162,9 @@ return [
             ReleaseQueryPort::class,
             SourceQueryPort::class,
         ],
+        OrganizationApiFacadeAdapter::class                         => [
+            OrganizationApiFacadeInterface::class,
+        ],
         PackageApiFacadeAdapter::class                              => [
             PackageApiFacadeInterface::class,
         ],
@@ -171,6 +194,25 @@ return [
         ],
         ArchiveStorageCleanupApiFacade::class                       => [
             PackageArchiveCleanupScheduler::class,
+        ],
+        ArchiveStorageMaintenanceService::class                     => [
+            StorageMaintenanceRepositoryInterface::class,
+            PackageArchiveStorageInterface::class,
+            PackageArchiveKeyGenerator::class,
+            ReleaseStorageMetadataPort::class,
+            OrganizationStatusPort::class,
+            JobSchedulerPort::class,
+        ],
+        ArchiveStorageMaintenanceApiFacade::class                   => [
+            ArchiveStorageMaintenanceService::class,
+            StorageMaintenanceRepositoryInterface::class,
+        ],
+        CheckArchiveStorageJobHandler::class                        => [
+            ArchiveStorageMaintenanceService::class,
+        ],
+        CleanupArchiveStorageJobHandler::class                      => [
+            ArchiveStorageMaintenanceService::class,
+            AuditApiFacadeInterface::class,
         ],
         GitlabDistArchiveFetcher::class                             => [
             GenericGitDistArchiveFetcher::class,
@@ -274,6 +316,8 @@ return [
     ],
     'worker'                     => [
         'job_handlers' => [
+            CheckArchiveStorageJobHandler::TYPE    => CheckArchiveStorageJobHandler::class,
+            CleanupArchiveStorageJobHandler::TYPE  => CleanupArchiveStorageJobHandler::class,
             CleanupPackageArchivesJobHandler::TYPE => CleanupPackageArchivesJobHandler::class,
             StoreReleaseArchiveJobHandler::TYPE    => StoreReleaseArchiveJobHandler::class,
         ],

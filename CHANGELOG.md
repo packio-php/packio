@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Administrators can re-sync one source from the admin source list, or every active source of an organization from its admin page. Versions from branches that no longer exist upstream are removed together with their archives.
+- A new admin Storage page checks the archive storage for files that no package version uses, such as those of deleted versions, packages and organizations, and deletes them after confirmation. Deletion cannot be undone: do not use it if the database was restored from an older backup or if another installation uses the same storage.
 
 ## [0.13.1] - 2026-12-30
 

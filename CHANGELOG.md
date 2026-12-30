@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-30
+
 ### Changed
 
 - The interface uses the Inter font, which also covers Cyrillic text. Page titles, package and source names, statistics and README headings are smaller, and the smallest labels are larger.

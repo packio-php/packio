@@ -12,11 +12,17 @@ use Packio\Registry\Application\Storage\PackageArchiveKeyGenerator;
 use Packio\Registry\Application\Storage\PackageArchiveStorageInterface;
 use Packio\Registry\Domain\Repository\StorageMaintenanceRepositoryInterface;
 use Packio\Registry\Infrastructure\Adapter\Worker\CheckArchiveStorageJobHandler;
+use Packio\Release\Api\ReleaseApiFacadeInterface;
+use Packio\Release\Domain\Entity\Release;
+use Packio\Release\Domain\Repository\ReleaseRepositoryInterface;
 use Packio\Worker\Api\Job\JobLoggerInterface;
 use Packio\Worker\Api\JobApiFacadeInterface;
 use PackioTest\Support\Base\IntegrationTestCase;
+use PackioTest\Support\Builder\ReleaseBuilder;
 use PackioTest\Support\Fake\InMemoryPackageArchiveStorage;
 use PHPUnit\Framework\Attributes\Test;
+
+use function array_column;
 
 final class ArchiveStorageMaintenanceApiFacadeTest extends IntegrationTestCase
 {
@@ -83,6 +89,48 @@ final class ArchiveStorageMaintenanceApiFacadeTest extends IntegrationTestCase
         self::assertSame(ArchiveStorageStatus::Expired, $facade->report()->status);
         self::assertNotNull($facade->startCheck());
         self::assertSame([], $facade->report()->organizations->items);
+    }
+
+    #[Test]
+    public function itKeepsTheArchiveOfAHiddenVersion(): void
+    {
+        $releaseFacade = $this->getService(ReleaseApiFacadeInterface::class);
+        self::assertInstanceOf(ReleaseApiFacadeInterface::class, $releaseFacade);
+        $releaseFacade->publish(ReleaseBuilder::make([
+            'packageName'    => 'acme/demo',
+            'version'        => '1.0.0',
+            'reference'      => 'hidden',
+            'organizationId' => self::ORG_A,
+            'dist'           => [],
+        ]));
+
+        $releases = $this->getService(ReleaseRepositoryInterface::class);
+        self::assertInstanceOf(ReleaseRepositoryInterface::class, $releases);
+        $release = $releases->findByPackageAndVersion('acme/demo', '1.0.0', self::ORG_A);
+        self::assertInstanceOf(Release::class, $release);
+        $release->deactivate();
+        $releases->save($release);
+
+        $keys = new PackageArchiveKeyGenerator('private');
+        foreach (['hidden', 'gone'] as $reference) {
+            $key = $keys->key(self::ORG_A, 'acme/demo', '1.0.0', $reference);
+            $this->storage->put($key, 'archive', new ArchiveObjectMetadata());
+            $this->storage->setLastModified($key, Chronos::now('UTC')->subDays(2));
+        }
+
+        $runId   = (string) $this->facade()->startCheck();
+        $handler = $this->getService(CheckArchiveStorageJobHandler::class);
+        self::assertInstanceOf(CheckArchiveStorageJobHandler::class, $handler);
+        $handler->handle([
+            'run_id' => $runId,
+        ], $this->createStub(JobLoggerInterface::class));
+
+        $repository = $this->getService(StorageMaintenanceRepositoryInterface::class);
+        self::assertInstanceOf(StorageMaintenanceRepositoryInterface::class, $repository);
+        self::assertSame(
+            [$keys->key(self::ORG_A, 'acme/demo', '1.0.0', 'gone')],
+            array_column($repository->orphans($runId, 10), 'storage_key'),
+        );
     }
 
     #[Test]

@@ -86,9 +86,12 @@ final readonly class ArchiveStorageMaintenanceService
 
             return $this->storageMaintenanceRepository->completeCheck($runId, $orphans, $unrecognizedCount);
         } catch (Throwable $throwable) {
-            $this->storageMaintenanceRepository->failCheck($runId);
-
-            throw $throwable;
+            try {
+                $this->storageMaintenanceRepository->failCheck($runId);
+            } finally {
+                // If failCheck() throws too, PHP attaches its error to this one as the previous.
+                throw $throwable;
+            }
         }
     }
 

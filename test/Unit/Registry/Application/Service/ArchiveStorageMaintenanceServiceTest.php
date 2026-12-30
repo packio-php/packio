@@ -205,6 +205,24 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
     }
 
     #[Test]
+    public function theOriginalErrorSurvivesWhenTheFailureCannotBeStored(): void
+    {
+        $storage = $this->createStub(PackageArchiveStorageInterface::class);
+        $storage->method('list')->willThrowException(new RuntimeException('Storage is down.'));
+        $repository = $this->createStub(StorageMaintenanceRepositoryInterface::class);
+        $repository->method('current')->willReturn(new StorageMaintenance(self::RUN_ID));
+        $repository->method('failCheck')->willThrowException(new RuntimeException('Database is down.'));
+
+        try {
+            $this->service($repository, $storage)->check(self::RUN_ID);
+            self::fail('The error has been swallowed.');
+        } catch (RuntimeException $exception) {
+            self::assertSame('Storage is down.', $exception->getMessage());
+            self::assertSame('Database is down.', $exception->getPrevious()?->getMessage());
+        }
+    }
+
+    #[Test]
     #[DataProvider('foreignStates')]
     public function itDoesNothingWhenTheStateHasMovedOn(?StorageMaintenance $state): void
     {

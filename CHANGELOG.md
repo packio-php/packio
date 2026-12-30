@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-31
+
 ### Added
 
 - Administrators can re-sync one source from the admin source list, or every active source of an organization from its admin page. Versions from branches that no longer exist upstream are removed together with their archives.

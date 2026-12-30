@@ -172,7 +172,7 @@ Back up the database, the package archives, and `.env` (it holds the encryption 
 
 The admin **Storage** page (`/admin/storage`) finds orphaned archives: files that no package version uses, for example of deleted versions, packages and organizations. Hidden versions count as used, and files younger than 24 hours are never reported. The check and the deletion run in the `workers` container.
 
-1. Re-sync your sources first, from the admin Sources list or an organization's admin page, so that versions that no longer exist upstream are removed. Wait for the jobs to finish.
+1. Re-sync your sources first, from the admin Sources list or an organization's admin page, so that versions from branches that no longer exist upstream are removed. Wait for the jobs to finish.
 2. Click **Check storage**. The check deletes nothing and shows the number and size of orphaned files by organization and package.
 3. Before the first cleanup, take a fresh [backup](#backups) of the archive storage. Deletion cannot be undone.
 4. Click **Delete orphaned files** and confirm. A report can be used for 24 hours; after that, run a new check.

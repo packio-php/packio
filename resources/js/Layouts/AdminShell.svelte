@@ -146,7 +146,7 @@
         />
         <div class="min-w-0">
           <p
-            class="hidden truncate text-xs uppercase tracking-[0.32em] sm:block"
+            class="hidden truncate text-xs uppercase tracking-wider sm:block"
             style="color: var(--page-muted);"
           >
             {branding.domain}

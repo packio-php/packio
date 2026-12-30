@@ -472,7 +472,7 @@
           <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
             {#each statuses as status (status)}
               <div class="ui-inset rounded-xl border p-3 theme-border">
-                <dt class="text-xs uppercase tracking-[0.18em] ui-muted">
+                <dt class="text-xs uppercase tracking-wider ui-muted">
                   {status}
                 </dt>
                 <dd class="mt-1 text-xl font-semibold ui-title">
@@ -510,7 +510,7 @@
               </Button>
               {#if activeFilterCount() > 0}
                 <span
-                  class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+                  class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
                   style="background-color: var(--accent); color: var(--button-primary-text);"
                 >
                   {activeFilterCount()}
@@ -716,7 +716,7 @@
                     <span>Advanced filters</span>
                     {#if activeAdvancedFilterCount() > 0}
                       <span
-                        class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+                        class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
                         style="background-color: var(--accent); color: var(--button-primary-text);"
                       >
                         {activeAdvancedFilterCount()}

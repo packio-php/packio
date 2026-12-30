@@ -131,7 +131,7 @@
               {/if}
               <h2
                 id="confirmation-modal-title"
-                class="ui-title mt-2 text-xl font-semibold"
+                class="ui-title mt-2 text-lg font-semibold"
               >
                 {title}
               </h2>

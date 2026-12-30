@@ -28,24 +28,26 @@ SIL Open Font License 1.1 texts are included beside the files under
 | Font | Source and version | Files |
 | --- | --- | --- |
 | JetBrains Mono | [`@fontsource-variable/jetbrains-mono` 5.3.0](https://github.com/fontsource/font-files/tree/02b28c06b126c852a5b966b44aef777ca923f6f6/fonts/variable/jetbrains-mono), Google Fonts asset revision v24 | `public/fonts/jetbrains-mono-{cyrillic,latin-ext,latin}.woff2` |
-| Plus Jakarta Sans | [`@fontsource-variable/plus-jakarta-sans` 5.3.0](https://github.com/fontsource/font-files/tree/02b28c06b126c852a5b966b44aef777ca923f6f6/fonts/variable/plus-jakarta-sans), Google Fonts asset revision v12 | `public/fonts/plus-jakarta-sans-{cyrillic-ext,latin-ext,latin}.woff2` |
+| Inter | [`@fontsource-variable/inter` 6.0.1](https://www.npmjs.com/package/@fontsource-variable/inter/v/6.0.1) | `public/fonts/inter-{cyrillic-ext,cyrillic,latin-ext,latin}.woff2` |
 
 JetBrains Mono files were copied from the pinned package without changing font
-data and kept their existing project filenames. The Plus Jakarta Sans files
-match the pinned package byte for byte. The package tarball integrity values
-from `package-lock.json` are `sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==`
+data and kept their existing project filenames. The Inter files match
+the `files/inter-*-wght-normal.woff2` files of the pinned package byte for byte.
+The package tarball integrity values are
+`sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==`
 for JetBrains Mono and
-`sha512-/l/4r0yyWK9JzAlmA0LiYgGgmJe/Gswt4jTJEzr5QhJfwMbvJZDmYWyW0M4X7yCK69BajMVlV/Lx8g7WDc1+sw==`
-for Plus Jakarta Sans. The six installed subset hashes are:
+`sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw==`
+for Inter. The seven installed subset hashes are:
 
 | File | SHA-256 |
 | --- | --- |
 | `jetbrains-mono-cyrillic.woff2` | `d274604c40757f98f07df623a8b8fb5194508a6fa4f5413a7a107f09e3b7452a` |
 | `jetbrains-mono-latin-ext.woff2` | `79bfdab9ba467e26eea4122e6f2567e188dd8a09a8c730d501fc487c4ab99c6e` |
 | `jetbrains-mono-latin.woff2` | `18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e` |
-| `plus-jakarta-sans-cyrillic-ext.woff2` | `c46a510ab43925a55ecfe6c2d5fad0ce1902cd48ab276621d41f7afa42e4daee` |
-| `plus-jakarta-sans-latin-ext.woff2` | `38e3b8fd8045048eb311d90170a4429ed2c8f405852dc3d91b5af8452758703f` |
-| `plus-jakarta-sans-latin.woff2` | `153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79` |
+| `inter-cyrillic-ext.woff2` | `72df9828b1f4f9188360171a63a4d799c4bbb90c9bb4aa0783ec0f639f48a578` |
+| `inter-cyrillic.woff2` | `0d5174e53fd0f68a521bda9803aaf8a0ad223f3093c2c7a7fc3c9e261b2f47e9` |
+| `inter-latin-ext.woff2` | `94a98d06adb9dec204fdd3e93b5f4358959297d6757c6643a48b780ee71ffe4b` |
+| `inter-latin.woff2` | `547e20084dd8c790810ed9d511253308763e1843eaf701fcb2119e6f317074fc` |
 
 ## Swagger UI
 

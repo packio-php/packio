@@ -21,7 +21,7 @@
 </script>
 
 <Card as="article" className="flex h-full flex-col rounded-[1.75rem] p-5">
-  <p class="ui-title text-xl font-semibold truncate" title={source.name}>
+  <p class="ui-title text-base font-semibold truncate" title={source.name}>
     <Link class="ui-link-accent" href={sourceDetailsUrl(source)}>
       {source.name}
     </Link>
@@ -46,7 +46,7 @@
   <div class="mt-auto flex flex-wrap items-center gap-2 pt-3 text-xs ui-muted">
     <Badge className="whitespace-nowrap" tone={sync.tone}>{sync.label}</Badge>
     {#if sync.at}
-      <span class="whitespace-nowrap text-[11px]">{formatDate(sync.at)}</span>
+      <span class="whitespace-nowrap text-xs">{formatDate(sync.at)}</span>
     {/if}
   </div>
 </Card>

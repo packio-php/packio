@@ -355,26 +355,26 @@
 
       <div class="grid gap-3 md:grid-cols-4">
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Packages</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Packages</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {package_stats.total}
           </p>
         </div>
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Listed</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Listed</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {package_stats.listed} / {package_stats.hidden} hidden
           </p>
         </div>
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Visibility</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Visibility</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {package_stats.public} / {package_stats.private}
           </p>
         </div>
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Source</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Source</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {package_stats.managed} / {package_stats.manual}
           </p>
         </div>
@@ -403,7 +403,7 @@
                 </Button>
                 {#if activeFilterCount() > 0}
                   <span
-                    class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+                    class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
                     style="background-color: var(--accent); color: var(--button-primary-text);"
                   >
                     {activeFilterCount()}
@@ -580,7 +580,7 @@
                     <span>Advanced filters</span>
                     {#if activeAdvancedFilterCount() > 0}
                       <span
-                        class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+                        class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
                         style="background-color: var(--accent); color: var(--button-primary-text);"
                       >
                         {activeAdvancedFilterCount()}

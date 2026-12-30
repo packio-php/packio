@@ -719,7 +719,7 @@
           class="flex items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-6"
         >
           <div>
-            <h2 class="text-xl font-semibold" style="color: var(--page-ink);">
+            <h2 class="text-lg font-semibold" style="color: var(--page-ink);">
               {activeModal === "connect"
                 ? "Add source"
                 : "Manage provider access"}

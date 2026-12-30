@@ -276,7 +276,7 @@
         <h2
           bind:this={heading}
           tabindex="-1"
-          class="text-3xl font-semibold outline-none"
+          class="text-2xl font-semibold outline-none"
           style="color: var(--page-ink);"
         >
           Members
@@ -551,7 +551,7 @@
         </p>
         <p class="break-all text-xs ui-muted">{memberPendingRemove.email}</p>
         <span
-          class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-[11px] font-medium"
+          class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-xs font-medium"
         >
           {memberPendingRemove.role}
         </span>
@@ -587,13 +587,13 @@
         </p>
         <div class="flex flex-wrap gap-2">
           <span
-            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-[11px] font-medium"
+            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-xs font-medium"
           >
             Current: {memberPendingRoleChange.role}
           </span>
           {#if pendingRole}
             <span
-              class="ui-badge-accent w-fit rounded-full px-2.5 py-1 text-[11px] font-medium"
+              class="ui-badge-accent w-fit rounded-full px-2.5 py-1 text-xs font-medium"
             >
               New: {pendingRole}
             </span>
@@ -621,12 +621,12 @@
       <div class="ui-inset grid gap-2 rounded-xl border p-4">
         <div class="flex flex-wrap items-center gap-2">
           <span
-            class="ui-badge-accent w-fit rounded-full px-2.5 py-1 text-[11px] font-medium"
+            class="ui-badge-accent w-fit rounded-full px-2.5 py-1 text-xs font-medium"
           >
             {invitePendingRevoke.role}
           </span>
           <span
-            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-[11px] font-medium"
+            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-xs font-medium"
           >
             invited by {invitePendingRevoke.invited_by}
           </span>
@@ -653,12 +653,12 @@
       <div class="ui-inset grid gap-2 rounded-xl border p-4">
         <div class="flex flex-wrap items-center gap-2">
           <span
-            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-[11px] font-medium"
+            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-xs font-medium"
           >
             {invitePendingDelete.role}
           </span>
           <span
-            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-[11px] font-medium"
+            class="ui-badge-muted w-fit rounded-full px-2.5 py-1 text-xs font-medium"
           >
             invited by {invitePendingDelete.invited_by}
           </span>

@@ -131,7 +131,7 @@
         {#if filterCount() > 0}
           <span
             aria-hidden="true"
-            class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+            class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
             style="background-color: var(--accent); color: var(--button-primary-text);"
           >
             {filterCount()}

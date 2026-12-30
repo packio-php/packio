@@ -12,7 +12,7 @@
 <div class={className}>
   {#if eyebrow}
     <div
-      class="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--page-muted)]"
+      class="text-xs font-semibold uppercase tracking-wider text-[var(--page-muted)]"
     >
       {eyebrow}
     </div>
@@ -27,7 +27,7 @@
   </svelte:element>
 
   {#if description}
-    <p class="mt-3 text-[15px] leading-7 text-[var(--page-muted)]">
+    <p class="mt-3 text-sm leading-6 text-[var(--page-muted)]">
       {description}
     </p>
   {/if}

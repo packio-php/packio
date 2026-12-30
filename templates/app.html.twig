@@ -25,14 +25,14 @@
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="{{ lightPageBg }}">
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{ darkPageBg }}">
     {% endif %}
-    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         {% include 'partials/font-faces.twig' %}
 
         :root {
-            --font-body: "Plus Jakarta Sans", "Segoe UI", sans-serif;
-            --font-display: "Plus Jakarta Sans", Georgia, serif;
+            --font-body: "Inter", "Segoe UI", sans-serif;
+            --font-display: "Inter", "Segoe UI", sans-serif;
             --font-mono: "JetBrains Mono", "SFMono-Regular", monospace;
             --page-bg: {{ lightPageBg }};
             --page-ink: rgba(37, 43, 54, 0.95);

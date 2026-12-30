@@ -380,7 +380,7 @@
           >
             <div>
               <p
-                class="text-xs font-semibold uppercase tracking-[0.14em] ui-muted"
+                class="text-xs font-semibold uppercase tracking-wider ui-muted"
               >
                 Status
               </p>
@@ -390,7 +390,7 @@
             </div>
             <div>
               <p
-                class="text-xs font-semibold uppercase tracking-[0.14em] ui-muted"
+                class="text-xs font-semibold uppercase tracking-wider ui-muted"
               >
                 Banned at
               </p>
@@ -398,7 +398,7 @@
             </div>
             <div>
               <p
-                class="text-xs font-semibold uppercase tracking-[0.14em] ui-muted"
+                class="text-xs font-semibold uppercase tracking-wider ui-muted"
               >
                 Banned by
               </p>
@@ -408,7 +408,7 @@
             </div>
             <div class="sm:col-span-3">
               <p
-                class="text-xs font-semibold uppercase tracking-[0.14em] ui-muted"
+                class="text-xs font-semibold uppercase tracking-wider ui-muted"
               >
                 Reason
               </p>

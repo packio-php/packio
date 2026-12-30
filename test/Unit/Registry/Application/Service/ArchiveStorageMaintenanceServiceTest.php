@@ -681,7 +681,6 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
                 'storage_key'     => $key,
                 'organization_id' => self::ORG,
                 'package_name'    => $this->keys->parse($key)['packageName'] ?? '',
-                'size'            => 7,
             ],
             $storageKeys,
         ));

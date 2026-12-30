@@ -138,7 +138,7 @@ final class StorageMaintenanceRepository extends AbstractWriteRepository impleme
     public function orphans(string $runId, int $limit): array
     {
         $rows = $this->database()
-            ->select(['storage_key', 'organization_id', 'package_name', 'size'])
+            ->select(['storage_key', 'organization_id', 'package_name'])
             ->from(self::ORPHANS_TABLE)
             ->where('run_id', $runId)
             ->orderBy([
@@ -156,7 +156,6 @@ final class StorageMaintenanceRepository extends AbstractWriteRepository impleme
                 'storage_key'     => (string) $row['storage_key'],
                 'organization_id' => (string) $row['organization_id'],
                 'package_name'    => (string) $row['package_name'],
-                'size'            => (int) $row['size'],
             ];
         }
 

@@ -40,7 +40,7 @@ interface StorageMaintenanceRepositoryInterface
     /**
      * Files of one package follow each other.
      *
-     * @return list<array{storage_key: string, organization_id: string, package_name: string, size: int}>
+     * @return list<array{storage_key: string, organization_id: string, package_name: string}>
      */
     public function orphans(string $runId, int $limit): array;
 

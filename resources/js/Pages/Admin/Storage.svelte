@@ -18,7 +18,7 @@
   let { auth = {}, storage }: AdminStoragePageProps = $props();
   let starting = $state(false);
   let deleting = $state(false);
-  // The report the administrator saw: polling may replace the props meanwhile.
+  // The report being confirmed; the request must send this run id.
   let confirmation = $state<{
     runId: string | null;
     count: number;

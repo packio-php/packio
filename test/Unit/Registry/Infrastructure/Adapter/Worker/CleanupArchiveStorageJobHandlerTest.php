@@ -215,14 +215,13 @@ final class CleanupArchiveStorageJobHandlerTest extends TestCase
         ;
     }
 
-    /** @return array{storage_key: string, organization_id: string, package_name: string, size: int} */
+    /** @return array{storage_key: string, organization_id: string, package_name: string} */
     private function orphan(string $reference, string $packageName = 'acme/demo'): array
     {
         return [
             'storage_key'     => $this->key($reference, $packageName),
             'organization_id' => self::ORG,
             'package_name'    => $packageName,
-            'size'            => 7,
         ];
     }
 

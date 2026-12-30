@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Packio\Registry\Application\Storage;
 
 use InvalidArgumentException;
+use Ramsey\Uuid\Uuid;
 
 use function hash;
 use function preg_match;
+use function preg_quote;
 use function sprintf;
 use function str_contains;
 use function strtolower;
@@ -42,6 +44,31 @@ final readonly class PackageArchiveKeyGenerator
             $this->pathSegment($reference, 'source reference'),
             $this->formatSegment($format),
         );
+    }
+
+    public function organizationsPrefix(): string
+    {
+        return $this->prefix . '/org/';
+    }
+
+    /**
+     * Reverse of key(): only the organization and the package are recovered.
+     *
+     * @return null|array{organizationId: string, packageName: string}
+     */
+    public function parse(string $path): ?array
+    {
+        $pattern = '#\A' . preg_quote($this->organizationsPrefix(), '#')
+            . '([^/]+)/dist/([a-z0-9_.-]+/[a-z0-9_.-]+)/[^/]+_[^/]+\.[a-z0-9]+\z#';
+
+        if (1 !== preg_match($pattern, $path, $matches) || ! Uuid::isValid($matches[1])) {
+            return null;
+        }
+
+        return [
+            'organizationId' => $matches[1],
+            'packageName'    => $matches[2],
+        ];
     }
 
     public function organizationDistPrefix(string $organizationId): string

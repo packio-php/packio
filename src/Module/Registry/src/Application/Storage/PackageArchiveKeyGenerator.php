@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace Packio\Registry\Application\Storage;
 
 use InvalidArgumentException;
-use Ramsey\Uuid\Uuid;
 
 use function hash;
 use function preg_match;
 use function preg_quote;
 use function sprintf;
 use function str_contains;
-use function str_ends_with;
 use function strtolower;
 use function trim;
 
@@ -53,22 +51,18 @@ final readonly class PackageArchiveKeyGenerator
     }
 
     /**
-     * Reverse of key(): only the organization and the package are recovered. Names key()
-     * cannot produce are refused, and so is an upper case id: it would miss the versions of its organization.
+     * Reverse of key(): only the organization and the package are recovered. Only names
+     * that Packio itself writes are accepted: a bare lower case organization id and a zip file.
      *
      * @return null|array{organizationId: string, packageName: string}
      */
     public function parse(string $path): ?array
     {
         $pattern = '#\A' . preg_quote($this->organizationsPrefix(), '#')
-            . '([^/]+)/dist/([a-z0-9_.-]+/[a-z0-9_.-]+)/[A-Za-z0-9._~+-]+_[A-Za-z0-9._~+-]+\.[a-z0-9]+\z#';
+            . '([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/dist/([a-z0-9_.-]+/[a-z0-9_.-]+)'
+            . '/[A-Za-z0-9._~+-]+_[A-Za-z0-9._~+-]+\.zip\z#';
 
-        // A local storage sidecar copied into a bucket is not an archive.
-        if (str_ends_with($path, '.metadata.json') || 1 !== preg_match($pattern, $path, $matches)) {
-            return null;
-        }
-
-        if (! Uuid::isValid($matches[1]) || strtolower($matches[1]) !== $matches[1]) {
+        if (1 !== preg_match($pattern, $path, $matches)) {
             return null;
         }
 

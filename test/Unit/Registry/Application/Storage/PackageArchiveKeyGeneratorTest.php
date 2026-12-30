@@ -92,6 +92,14 @@ final class PackageArchiveKeyGeneratorTest extends UnitTestCase
 
         yield 'uppercase organization id' => ['pri.vate/org/018FD3A2-6C1E-7B3A-9F10-2A4B5C6D7E8F/dist/acme/tools/1.0_ref.zip'];
 
+        yield 'organization id in braces' => ['pri.vate/org/{018fd3a2-6c1e-7b3a-9f10-2a4b5c6d7e8f}/dist/acme/tools/1.0_ref.zip'];
+
+        yield 'organization id as a urn' => ['pri.vate/org/urn:uuid:018fd3a2-6c1e-7b3a-9f10-2a4b5c6d7e8f/dist/acme/tools/1.0_ref.zip'];
+
+        yield 'checksum file' => [$base . '/acme/tools/1.0_ref.sha256'];
+
+        yield 'backup copy' => [$base . '/acme/tools/1.0_ref.zip.bak'];
+
         yield 'invalid utf-8 in the version' => [$base . "/acme/tools/1.0\xff_ref.zip"];
 
         yield 'space in the reference' => [$base . '/acme/tools/1.0_re f.zip'];

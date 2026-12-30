@@ -862,6 +862,10 @@ final class AdminFeatureTest extends FeatureTestCase
         $this->withCsrf()->post($url)->assertRedirect($returnUrl);
         self::assertSame('Re-sync scheduled.', $this->adminOrganizationFlash('/admin/sources', 'success'));
         $this->withCsrf()->post($url)->assertRedirect($returnUrl);
+        self::assertSame('A sync is already queued or running.', $this->get('/admin/sources', [
+            'Accept'    => 'application/json',
+            'X-Inertia' => 'true',
+        ])->json()['flash']['toasts'][0]['message'] ?? null);
 
         /** @var JobRepositoryInterface $jobs */
         $jobs   = $this->getService(JobRepositoryInterface::class);

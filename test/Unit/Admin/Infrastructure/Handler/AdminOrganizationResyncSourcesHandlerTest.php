@@ -20,8 +20,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Sirix\InertiaPsr15\Middleware\InertiaMiddleware;
 
-use function count;
-
 final class AdminOrganizationResyncSourcesHandlerTest extends TestCase
 {
     private const string ORGANIZATION_ID = '0b9a4c3e-1d2f-4a5b-8c6d-7e8f9a0b1c2d';
@@ -29,9 +27,10 @@ final class AdminOrganizationResyncSourcesHandlerTest extends TestCase
     /**
      * @param list<string>         $sourceIds source ids; "inactive" is skipped, "broken" fails to enqueue
      * @param array<string, mixed> $flash
+     * @param array{int, int, int} $counts    queued, skipped, failed
      */
     #[DataProvider('results')]
-    public function testReportsResult(array $sourceIds, array $flash, int $errors): void
+    public function testReportsResult(array $sourceIds, array $flash, int $errors, array $counts): void
     {
         $organizations = $this->createStub(OrganizationApiFacadeInterface::class);
         $organizations->method('findOrganization')->willReturn(new OrganizationDto(self::ORGANIZATION_ID, 'org', 'Org'));
@@ -51,7 +50,9 @@ final class AdminOrganizationResyncSourcesHandlerTest extends TestCase
             ->with(self::anything(), self::callback(static fn (array $context): bool => 'broken' === $context['source_id']))
         ;
         $audit = $this->createMock(AuditApiFacadeInterface::class);
-        $audit->expects(self::once())->method('record');
+        $audit->expects(self::once())->method('record')
+            ->with(self::anything(), self::callback(static fn (array $context): bool => $counts === [$context['queued'], $context['skipped'], $context['failed']]))
+        ;
         $testInertia = new TestInertia();
 
         $response = new AdminOrganizationResyncSourcesHandler($organizations, $sources, $audit, $logger, new InertiaNotificationMessenger())->handle(
@@ -63,7 +64,7 @@ final class AdminOrganizationResyncSourcesHandlerTest extends TestCase
         self::assertSame('/admin/organizations/' . self::ORGANIZATION_ID, $response->getHeaderLine('Location'));
         if (isset($testInertia->flash['toasts'])) {
             self::assertCount(1, $testInertia->flash['toasts']);
-            $toast              = $testInertia->flash['toasts'][count($testInertia->flash['toasts']) - 1];
+            $toast              = $testInertia->flash['toasts'][0];
             $testInertia->flash = [
                 $toast['type'] => $toast['message'],
             ];
@@ -71,27 +72,27 @@ final class AdminOrganizationResyncSourcesHandlerTest extends TestCase
         self::assertSame($flash, $testInertia->flash);
     }
 
-    /** @return iterable<string, array{list<string>, array<string, string>, int}> */
+    /** @return iterable<string, array{list<string>, array<string, string>, int, array{int, int, int}}> */
     public static function results(): iterable
     {
         yield 'success' => [['one', 'inactive'], [
             'success' => 'Re-sync: 1 queued, 1 skipped.',
-        ], 0];
+        ], 0, [1, 1, 0]];
 
         yield 'one failure does not stop the rest' => [['one', 'broken', 'two', 'three', 'inactive'], [
             'error' => 'Re-sync: 3 queued, 1 skipped, 1 failed.',
-        ], 1];
+        ], 1, [3, 1, 1]];
 
         yield 'only failures' => [['broken'], [
             'error' => 'Re-sync: 0 queued, 0 skipped, 1 failed.',
-        ], 1];
+        ], 1, [0, 0, 1]];
 
         yield 'nothing queued' => [['inactive'], [
             'info' => 'No sources to re-sync: 1 skipped.',
-        ], 0];
+        ], 0, [0, 1, 0]];
 
         yield 'no sources' => [[], [
             'info' => 'No sources to re-sync: 0 skipped.',
-        ], 0];
+        ], 0, [0, 0, 0]];
     }
 }

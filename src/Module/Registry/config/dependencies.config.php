@@ -32,6 +32,7 @@ use Packio\Registry\Application\Service\ReleaseArchiveStorageService;
 use Packio\Registry\Application\Service\TokenPermissionEvaluatorInterface;
 use Packio\Registry\Application\Storage\PackageArchiveKeyGenerator;
 use Packio\Registry\Application\Storage\PackageArchiveStorageInterface;
+use Packio\Registry\Domain\Repository\StorageMaintenanceRepositoryInterface;
 use Packio\Registry\Infrastructure\Adapter\PackageApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\ReleaseApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\SourceApiFacadeAdapter;
@@ -60,6 +61,7 @@ use Packio\Registry\Infrastructure\Middleware\RequireRegistryAccessMiddleware;
 use Packio\Registry\Infrastructure\Middleware\ResolveRegistryOrganizationAttributeMiddleware;
 use Packio\Registry\Infrastructure\Middleware\RestrictRegistrySubdomainMiddleware;
 use Packio\Registry\Infrastructure\Page\RegistrySetupPageDataBuilder;
+use Packio\Registry\Infrastructure\Persistence\Cycle\StorageMaintenanceRepository;
 use Packio\Registry\Infrastructure\RegistryMetadataUrlNormalizer;
 use Packio\Registry\Infrastructure\Storage\PackageArchiveKeyGeneratorFactory;
 use Packio\Registry\Infrastructure\Storage\PackageArchiveStorageFactory;
@@ -71,6 +73,7 @@ use Packio\Worker\Api\JobApiFacadeInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Log\LoggerInterface;
+use Sirix\Cycle\Factory\RepositoryFactory;
 use Sirix\Mezzio\Rbac\PermissionMatcher;
 
 return [
@@ -86,6 +89,7 @@ return [
             ReleaseQueryPort::class                             => ReleaseApiFacadeAdapter::class,
             ReleaseStorageMetadataPort::class                   => ReleaseApiFacadeAdapter::class,
             SourceQueryPort::class                              => SourceApiFacadeAdapter::class,
+            StorageMaintenanceRepositoryInterface::class        => StorageMaintenanceRepository::class,
             TokenPermissionEvaluatorInterface::class            => RegistryTokenPermissionEvaluator::class,
         ],
         'factories' => [
@@ -93,6 +97,7 @@ return [
             PackageArchiveStorageInterface::class                       => PackageArchiveStorageFactory::class,
             PackageArchiveKeyGenerator::class                           => PackageArchiveKeyGeneratorFactory::class,
             ReleaseArchiveStorageService::class                         => ConfigAbstractFactory::class,
+            StorageMaintenanceRepository::class                         => RepositoryFactory::class,
             S3ClientInterface::class                                    => S3ClientFactory::class,
             RegistryTokenPermissionEvaluator::class                     => ConfigAbstractFactory::class,
             RegistryProtocolAuthorizer::class                           => ConfigAbstractFactory::class,

@@ -24,6 +24,8 @@
   let deleteModalOpen = $state(false);
   let deleteConfirmationName = $state("");
   let deleteSubmitting = $state(false);
+  let resyncModalOpen = $state(false);
+  let resyncSubmitting = $state(false);
 
   let isDeleting = $derived(organization_record?.status === "deleting");
   let membersPagination = $derived(
@@ -80,6 +82,25 @@
         },
         onFinish: () => {
           deleteSubmitting = false;
+        },
+      },
+    );
+  }
+
+  function submitResync(): void {
+    if (!organization_record || resyncSubmitting) {
+      return;
+    }
+
+    resyncSubmitting = true;
+    router.post(
+      Endpoints.admin.organizationResyncSources(organization_record.id),
+      {},
+      {
+        preserveScroll: true,
+        onFinish: () => {
+          resyncSubmitting = false;
+          resyncModalOpen = false;
         },
       },
     );
@@ -257,6 +278,30 @@
           {/if}
         </Card>
 
+        <Card className="rounded-[1.25rem] p-4 sm:p-6">
+          <div
+            class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start"
+          >
+            <SectionHeading
+              eyebrow="Maintenance"
+              title="Sources"
+              description={`Sources in this organization: ${organization_record.sources_count ?? 0}`}
+            />
+
+            <div class="flex flex-wrap gap-3 lg:justify-end">
+              <Button
+                className="w-full rounded-full px-5 sm:w-fit"
+                disabled={isDeleting || !organization_record.sources_count}
+                type="button"
+                variant="secondary"
+                onclick={() => (resyncModalOpen = true)}
+              >
+                Re-sync all sources
+              </Button>
+            </div>
+          </div>
+        </Card>
+
         <Card
           className="rounded-[1.25rem] border border-(--flash-error-bg) p-4 sm:p-6"
         >
@@ -295,6 +340,17 @@
     {/if}
   </div>
 </AdminShell>
+
+<ConfirmationModal
+  open={resyncModalOpen}
+  title="Re-sync all sources?"
+  description="Queues a re-sync for every active source. Versions from branches that no longer exist upstream will be removed together with their archives."
+  confirmLabel="Re-sync all sources"
+  variant="primary"
+  confirming={resyncSubmitting}
+  onConfirm={submitResync}
+  onCancel={() => (resyncModalOpen = false)}
+/>
 
 <ConfirmationModal
   open={deleteModalOpen}

@@ -25,6 +25,12 @@ describe("Endpoints", () => {
     expect(Endpoints.profile.revokeApiToken("token-1")).toBe(
       "/profile/api-tokens/token-1/revoke",
     );
+    expect(Endpoints.admin.organizationResyncSources("org-1")).toBe(
+      "/admin/organizations/org-1/resync-sources",
+    );
+    expect(Endpoints.admin.resyncSource("source-1")).toBe(
+      "/admin/sources/source-1/resync",
+    );
     expect(Endpoints.admin.requeueSourceDelete("source-1")).toBe(
       "/admin/sources/source-1/requeue-delete",
     );

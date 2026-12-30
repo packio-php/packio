@@ -160,6 +160,50 @@ describe("Admin organization details page", () => {
     expect(screen.getByText(/already deleting/i)).toBeInTheDocument();
   });
 
+  it("posts the re-sync once after confirmation and closes when it finishes", async () => {
+    render(OrganizationDetails, {
+      props: { organization_record: organizationRecord },
+    });
+
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Re-sync all sources" }),
+    );
+    expect(router.post).not.toHaveBeenCalled();
+
+    const confirm = screen.getAllByRole("button", {
+      name: "Re-sync all sources",
+    })[1];
+    await fireEvent.click(confirm);
+    await fireEvent.click(confirm);
+
+    expect(router.post).toHaveBeenCalledTimes(1);
+    expect(router.post).toHaveBeenCalledWith(
+      "/admin/organizations/org-1/resync-sources",
+      {},
+      expect.objectContaining({ preserveScroll: true }),
+    );
+
+    router.post.mock.calls[0][2].onFinish();
+    await tick();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["there are no sources", { sources_count: 0 }],
+    ["the organization is deleting", { status: "deleting" as const }],
+  ])("disables re-sync when %s", (_, overrides) => {
+    render(OrganizationDetails, {
+      props: {
+        organization_record: { ...organizationRecord, ...overrides },
+      },
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Re-sync all sources" }),
+    ).toBeDisabled();
+  });
+
   it("navigates member pages while preserving the bounded member page size", async () => {
     const user = userEvent.setup();
     render(OrganizationDetails, {

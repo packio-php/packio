@@ -16,6 +16,8 @@ export const Endpoints = {
     verifyUser: (userUuid: string): string => `/admin/users/${userUuid}/verify`,
     packages: (): string => "/admin/packages",
     sources: (): string => "/admin/sources",
+    resyncSource: (sourceId: string): string =>
+      `/admin/sources/${sourceId}/resync`,
     requeueSourceDelete: (sourceId: string): string =>
       `/admin/sources/${sourceId}/requeue-delete`,
     forceRequeueSourceDelete: (sourceId: string): string =>
@@ -31,6 +33,8 @@ export const Endpoints = {
     jobs: (): string => "/admin/jobs",
     job: (jobId: string): string => `/admin/jobs/${jobId}`,
     restartJob: (jobId: string): string => `/admin/jobs/${jobId}/restart`,
+    organizationResyncSources: (orgId: string): string =>
+      `/admin/organizations/${orgId}/resync-sources`,
     organizationDelete: (orgId: string): string =>
       `/admin/organizations/${orgId}/delete`,
   },

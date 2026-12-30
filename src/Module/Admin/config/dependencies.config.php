@@ -22,6 +22,7 @@ use Packio\Admin\Infrastructure\Handler\AdminJobRestartHandler;
 use Packio\Admin\Infrastructure\Handler\AdminJobsHandler;
 use Packio\Admin\Infrastructure\Handler\AdminJobShowHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationDeleteHandler;
+use Packio\Admin\Infrastructure\Handler\AdminOrganizationResyncSourcesHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationsHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationShowHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationUpdateHandler;
@@ -34,6 +35,7 @@ use Packio\Admin\Infrastructure\Handler\AdminSourceDeletionPreviewHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceForceFinalizeDeleteHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceForceRequeueDeleteHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceRequeueDeleteHandler;
+use Packio\Admin\Infrastructure\Handler\AdminSourceResyncHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourcesHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUserBanHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUsersHandler;
@@ -92,12 +94,14 @@ return [
             AdminOrganizationShowHandler::class           => ConfigAbstractFactory::class,
             AdminOrganizationUpdateHandler::class         => ConfigAbstractFactory::class,
             AdminOrganizationDeleteHandler::class         => ConfigAbstractFactory::class,
+            AdminOrganizationResyncSourcesHandler::class  => ConfigAbstractFactory::class,
             AdminDashboardPageDataBuilder::class          => ConfigAbstractFactory::class,
             AdminPackagesPageDataBuilder::class           => ConfigAbstractFactory::class,
             AdminSourcesPageDataBuilder::class            => ConfigAbstractFactory::class,
             AdminPackagesHandler::class                   => ConfigAbstractFactory::class,
             AdminSourcesHandler::class                    => ConfigAbstractFactory::class,
             AdminSourceRequeueDeleteHandler::class        => ConfigAbstractFactory::class,
+            AdminSourceResyncHandler::class               => ConfigAbstractFactory::class,
             AdminSourceForceRequeueDeleteHandler::class   => ConfigAbstractFactory::class,
             AdminSourceCancelDeleteHandler::class         => ConfigAbstractFactory::class,
             AdminSourceDeleteHandler::class               => ConfigAbstractFactory::class,
@@ -194,6 +198,13 @@ return [
             LoggerInterface::class,
             InertiaNotificationMessenger::class,
         ],
+        AdminOrganizationResyncSourcesHandler::class  => [
+            OrganizationApiFacadeInterface::class,
+            SourceApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
+            LoggerInterface::class,
+            InertiaNotificationMessenger::class,
+        ],
         AdminPackagesPageDataBuilder::class           => [
             PackageApiFacadeInterface::class,
             SourceApiFacadeInterface::class,
@@ -216,6 +227,13 @@ return [
         ],
         AdminSourceRequeueDeleteHandler::class        => [
             SourceDeletionRecoveryService::class,
+            InertiaNotificationMessenger::class,
+        ],
+        AdminSourceResyncHandler::class               => [
+            OrganizationApiFacadeInterface::class,
+            SourceApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
+            LoggerInterface::class,
             InertiaNotificationMessenger::class,
         ],
         AdminSourceForceRequeueDeleteHandler::class   => [

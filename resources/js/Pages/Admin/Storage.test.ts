@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import { jobTypeLabel } from "@/lib/job";
 import { router } from "@/test/inertia";
@@ -67,6 +68,8 @@ function metric(label: string): string | undefined {
 
 const checkButton = () =>
   screen.queryByRole("button", { name: "Check storage" });
+const deleteButton = () =>
+  screen.queryByRole("button", { name: "Delete orphaned files" });
 
 describe("Admin storage page", () => {
   it("offers the first check", () => {
@@ -97,7 +100,72 @@ describe("Admin storage page", () => {
     expect(within(table).getByText("acme/tools")).toBeInTheDocument();
     expect(within(table).getByText("2 KB")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Delete/ })).toBeNull();
+  });
+
+  it.each([
+    ["never", {}],
+    ["checking", {}],
+    ["expired", {}],
+    ["cleaning", {}],
+    ["cleaned", {}],
+    ["failed", {}],
+    ["interrupted", {}],
+    ["ready", { found: { count: 0, bytes: 0 } }],
+  ] as const)("offers no deletion when %s %o", (status, overrides) => {
+    renderPage({ status, ...overrides });
+
+    expect(deleteButton()).toBeNull();
+  });
+
+  it("confirms the deletion with the number and size of the files", async () => {
+    renderPage();
+
+    await fireEvent.click(deleteButton() as HTMLElement);
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(
+      "Permanently deletes 1,204 archive files (3.4 GB) that no package version uses. This cannot be undone.",
+    );
+    expect(dialog).toHaveTextContent(
+      "Do not continue if the database was restored from an older backup, or if another Packio installation uses the same storage: files that are still needed would look orphaned.",
+    );
+    await fireEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(router.post).not.toHaveBeenCalled();
+  });
+
+  it("deletes the files of the confirmed report once", async () => {
+    let finish = () => {};
+    vi.mocked(router.post).mockImplementation((_url, _data, options) => {
+      options?.onStart?.({} as never);
+      finish = () => options?.onFinish?.({} as never);
+    });
+    const { rerender } = renderPage();
+
+    await fireEvent.click(deleteButton() as HTMLElement);
+    await rerender({
+      storage: storage({ run_id: "run-2", found: { count: 1, bytes: 1 } }),
+    });
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("1,204 archive files (3.4 GB)");
+    const confirm = within(dialog).getByRole("button", {
+      name: "Delete orphaned files",
+    });
+    // Both clicks land before the button is re-rendered as disabled.
+    confirm.click();
+    confirm.click();
+
+    expect(router.post).toHaveBeenCalledTimes(1);
+    expect(router.post).toHaveBeenCalledWith(
+      "/admin/storage/cleanup",
+      { run_id: "run-1" },
+      expect.anything(),
+    );
+    finish();
+    await tick();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("tells deleted organizations apart by id", () => {
@@ -113,6 +181,14 @@ describe("Admin storage page", () => {
 
     expect(screen.getByText("org-2")).toBeInTheDocument();
     expect(screen.getByText("org-3")).toBeInTheDocument();
+    for (const id of ["org-2", "org-3"]) {
+      expect(
+        screen.getByRole("table", {
+          name: `Orphaned files of Deleted organization ${id}`,
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+    }
   });
 
   it("reports an empty result", () => {

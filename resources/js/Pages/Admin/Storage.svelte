@@ -1,11 +1,12 @@
 <script lang="ts">
   import { router } from "@inertiajs/svelte";
-  import { HardDrive } from "@lucide/svelte";
+  import { HardDrive, Trash2 } from "@lucide/svelte";
   import Link from "@/Components/core/Link.svelte";
   import AdminShell from "@/Layouts/AdminShell.svelte";
   import Badge from "@/Components/ui/Badge.svelte";
   import Button from "@/Components/ui/Button.svelte";
   import Card from "@/Components/ui/Card.svelte";
+  import ConfirmationModal from "@/Components/ui/ConfirmationModal.svelte";
   import Pagination from "@/Components/ui/Pagination.svelte";
   import SectionHeading from "@/Components/ui/SectionHeading.svelte";
   import TableFrame from "@/Components/ui/TableFrame.svelte";
@@ -16,6 +17,13 @@
 
   let { auth = {}, storage }: AdminStoragePageProps = $props();
   let starting = $state(false);
+  let deleting = $state(false);
+  // The report the administrator saw: polling may replace the props meanwhile.
+  let confirmation = $state<{
+    runId: string | null;
+    count: number;
+    bytes: number;
+  } | null>(null);
 
   const status = $derived(storage.status);
   const running = $derived(status === "checking" || status === "cleaning");
@@ -87,6 +95,24 @@
     );
   }
 
+  function deleteFiles(): void {
+    if (!confirmation || deleting) {
+      return;
+    }
+
+    deleting = true;
+    router.post(
+      Endpoints.admin.cleanupStorage(),
+      { run_id: confirmation.runId },
+      {
+        onFinish: () => {
+          deleting = false;
+          confirmation = null;
+        },
+      },
+    );
+  }
+
   function changePage(page: number): void {
     router.get(Endpoints.admin.storage(), { page }, { preserveScroll: true });
   }
@@ -119,15 +145,32 @@
           description="Archive files in storage that no package version uses."
         />
         {#if !running}
-          <Button
-            className="gap-2 rounded-full"
-            disabled={starting}
-            variant="secondary"
-            onclick={checkStorage}
-          >
-            <HardDrive aria-hidden="true" size={15} />
-            Check storage
-          </Button>
+          <div class="flex flex-wrap gap-3">
+            <Button
+              className="gap-2 rounded-full"
+              disabled={starting || deleting}
+              variant="secondary"
+              onclick={checkStorage}
+            >
+              <HardDrive aria-hidden="true" size={15} />
+              Check storage
+            </Button>
+            {#if status === "ready" && storage.found.count > 0}
+              <Button
+                className="gap-2 rounded-full"
+                disabled={starting || deleting}
+                variant="danger"
+                onclick={() =>
+                  (confirmation = {
+                    runId: storage.run_id,
+                    ...storage.found,
+                  })}
+              >
+                <Trash2 aria-hidden="true" size={15} />
+                Delete orphaned files
+              </Button>
+            {/if}
+          </div>
         {/if}
       </div>
 
@@ -156,8 +199,8 @@
       {:else if status === "expired"}
         <Card className="rounded-[1.25rem] p-4">
           <p class="text-sm ui-title">
-            This report is older than 24 hours. Run a new check to see the
-            current state.
+            This report is older than 24 hours, so its files can no longer be
+            deleted. Run a new check to see the current state.
           </p>
         </Card>
       {/if}
@@ -206,7 +249,9 @@
               </span>
             </summary>
             <TableFrame
-              ariaLabel={`Orphaned files of ${organization.name}`}
+              ariaLabel={organization.deleted
+                ? `Orphaned files of ${organization.name} ${organization.id}`
+                : `Orphaned files of ${organization.name}`}
               className="mt-3"
             >
               <thead>
@@ -251,3 +296,29 @@
     </div>
   </div>
 </AdminShell>
+
+<ConfirmationModal
+  open={confirmation !== null}
+  eyebrow="Danger zone"
+  title="Delete orphaned files?"
+  confirmLabel="Delete orphaned files"
+  confirming={deleting}
+  onConfirm={deleteFiles}
+  onCancel={() => (confirmation = null)}
+>
+  {#if confirmation}
+    <div class="grid gap-3 text-sm leading-6 ui-muted">
+      <p>
+        Permanently deletes {formatCount(confirmation.count)} archive
+        {confirmation.count === 1 ? "file" : "files"} ({formatBytes(
+          confirmation.bytes,
+        )}) that no package version uses. This cannot be undone.
+      </p>
+      <p>
+        Do not continue if the database was restored from an older backup, or if
+        another Packio installation uses the same storage: files that are still
+        needed would look orphaned.
+      </p>
+    </div>
+  {/if}
+</ConfirmationModal>

@@ -77,8 +77,10 @@ final class PackageArchiveCleanupSchedulerTest extends TestCase
         $chunkSizes       = [];
         $jobSchedulerPort = $this->createMock(JobSchedulerPort::class);
         $jobSchedulerPort->expects(self::exactly(3))->method('enqueue')->willReturnCallback(
-            static function(string $organizationId, string $type, array $payload) use (&$chunkSizes): void {
+            static function(string $organizationId, string $type, array $payload) use (&$chunkSizes): string {
                 $chunkSizes[] = count($payload['storage_keys']);
+
+                return 'job';
             },
         );
 
@@ -98,10 +100,12 @@ final class PackageArchiveCleanupSchedulerTest extends TestCase
         $calls            = 0;
         $jobSchedulerPort = $this->createMock(JobSchedulerPort::class);
         $jobSchedulerPort->expects(self::exactly(2))->method('enqueue')->willReturnCallback(
-            static function() use (&$calls): void {
+            static function() use (&$calls): string {
                 if (2 === ++$calls) {
                     throw new RuntimeException('Queue unavailable.');
                 }
+
+                return 'job';
             },
         );
 

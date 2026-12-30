@@ -42,6 +42,9 @@ interface OrganizationRepositoryInterface
     /** True only while this exact deletion generation is still current. */
     public function isDeletionRunCurrent(string $id, string $deletionRunId): bool;
 
+    /** Reads the stored status past the ORM, so a deletion started by another process is seen. */
+    public function isDeleting(string $id): bool;
+
     public function findBySlug(string $slug): ?Organization;
 
     /**

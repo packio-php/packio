@@ -113,7 +113,18 @@ A checksum establishes integrity, not confidentiality or a successful restore.
 3. Restore the PostgreSQL custom dump into the empty PostgreSQL 17 database
    using `pg_restore --exit-on-error --no-owner --no-acl`. Restore the private
    archive snapshot to the new project's archive volume, preserving permissions.
-   Never merge it into a live database or shared archive volume.
+   Never merge it into a live database or shared archive volume. A database
+   dumped during a storage cleanup holds its unfinished job, which would resume
+   deleting files: cancel it before starting any consumer.
+
+   ```bash
+   docker compose exec -T postgres \
+     sh -ec 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+   UPDATE jobs SET status = 'canceled'
+     WHERE type = 'storage.archives.cleanup' AND status IN ('pending', 'running');
+   SQL
+   ```
+
 4. Reset transient state: generated application/mapper/schema caches, sessions
    and filesystem limiter data. Users must sign in again and limiter windows
    restart. Do not copy stale generated code across binary versions. Run that
@@ -128,6 +139,12 @@ A checksum establishes integrity, not confidentiality or a successful restore.
    traffic or consumers. A failed check leaves both closed. Reconnect real
    external endpoints only after an operator has assessed retries and possible
    duplicate side effects.
+
+Do not delete orphaned files on the admin Storage page of a restored installation
+if its database is older than its archive storage: archives of newer versions look
+orphaned. The same applies when two installations use one storage, for example a
+restored copy pointed at the original's S3 bucket and prefix.
+See [Cleaning up archive storage](../self-hosting.md#cleaning-up-archive-storage).
 
 Keep full dumps, keys, tokens and message bodies out of CI artifacts and aggregate
 reports. A safe recovery report contains only version/image identities, hashes,

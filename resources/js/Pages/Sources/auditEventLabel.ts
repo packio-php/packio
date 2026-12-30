@@ -3,6 +3,7 @@ const labels: Record<string, string> = {
   "source.create": "Source created",
   "source.sync": "Source synchronized",
   "source.delete": "Source deleted",
+  "source.resync.requested_by_admin": "Source re-sync requested by admin",
   "source.delete.initiated": "Source deletion started",
   "source.delete.initiated_by_admin": "Source deletion started by admin",
   "source.delete.requeued_by_admin": "Source deletion requeued by admin",

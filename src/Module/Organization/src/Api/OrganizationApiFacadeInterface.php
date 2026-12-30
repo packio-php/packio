@@ -29,6 +29,9 @@ interface OrganizationApiFacadeInterface
 
     public function findOrganization(string $id): ?OrganizationDto;
 
+    /** Always the stored status, even when the organization is already loaded; false for a missing one. */
+    public function isOrganizationDeleting(string $id): bool;
+
     public function findOrganizationBySlug(string $slug): ?OrganizationDto;
 
     /**

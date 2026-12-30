@@ -8,6 +8,7 @@ use Aws\Exception\AwsException;
 use Aws\S3\ObjectUploader;
 use Aws\S3\S3ClientInterface;
 use Cake\Chronos\Chronos;
+use DateTimeInterface;
 use Packio\Registry\Application\Storage\ArchiveObject;
 use Packio\Registry\Application\Storage\ArchiveObjectMetadata;
 use Packio\Registry\Application\Storage\ArchiveReadStream;
@@ -63,9 +64,12 @@ final readonly class S3PackageArchiveStorage implements PackageArchiveStorageInt
                     continue;
                 }
 
+                $lastModified = $object['LastModified'] ?? null;
+
                 yield new ArchiveObject(
                     key: (string) $object['Key'],
                     size: isset($object['Size']) ? (int) $object['Size'] : null,
+                    lastModified: $lastModified instanceof DateTimeInterface ? Chronos::instance($lastModified) : null,
                 );
             }
 

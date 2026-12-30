@@ -10,6 +10,8 @@ use Cake\Chronos\Chronos;
 use Common\Persistence\Cycle\HasDatabaseAccessTrait;
 use Cycle\Database\DatabaseInterface;
 use Cycle\Database\Injection\Expression;
+use Cycle\Database\Injection\Fragment;
+use Cycle\Database\Injection\Parameter;
 use Cycle\Database\Query\OnConflict;
 use Cycle\ORM\Heap\Node;
 use Cycle\ORM\SchemaInterface;
@@ -21,11 +23,15 @@ use Sirix\Cycle\Extension\Repository\AbstractWriteRepository;
 use Throwable;
 
 use function array_key_exists;
+use function array_map;
 use function array_values;
 use function is_array;
 use function is_string;
 use function iterator_to_array;
+use function json_decode;
 use function json_encode;
+use function strtolower;
+use function trim;
 
 /**
  * @extends AbstractWriteRepository<Release>
@@ -213,6 +219,42 @@ final class ReleaseRepository extends AbstractWriteRepository implements Release
             $result[] = [
                 'organization_id' => (string) $row['organization_id'],
                 'package_name'    => (string) $row['package_name'],
+            ];
+        }
+
+        return $result;
+    }
+
+    public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
+    {
+        if ([] === $packageNames) {
+            return [];
+        }
+
+        $rows = $this->database()
+            ->select(['package_name', 'version', 'reference', 'dist_data'])
+            ->from('releases')
+            ->where('organization_id', $organizationId)
+            // The same trim set and lowercasing as the archive key: "C" keeps LOWER() ASCII-only, like strtolower().
+            ->where(
+                new Fragment("LOWER(BTRIM(package_name, E' \\t\\n\\r\\x0B') COLLATE \"C\")"),
+                'IN',
+                new Parameter(array_map(static fn (string $packageName): string => strtolower(trim($packageName)), $packageNames)),
+            )
+            ->fetchAll()
+        ;
+
+        $result = [];
+        foreach ($rows as $row) {
+            $distData = json_decode((string) $row['dist_data'], true, flags: JSON_THROW_ON_ERROR);
+            $storage  = is_array($distData) ? ($distData['storage'] ?? null) : null;
+            $key      = is_array($storage) ? ($storage['key'] ?? null) : null;
+
+            $result[] = [
+                'package_name' => (string) $row['package_name'],
+                'version'      => (string) $row['version'],
+                'reference'    => (string) $row['reference'],
+                'storage_key'  => is_string($key) && '' !== $key ? $key : null,
             ];
         }
 

@@ -17,6 +17,8 @@ use Packio\Organization\Infrastructure\Persistence\Cycle\Schema\OrganizationEnti
 use Packio\Organization\Infrastructure\Persistence\Cycle\Schema\OrganizationInvitationEntitySchema;
 use Packio\Organization\Infrastructure\Persistence\Cycle\Schema\OrganizationMemberEntitySchema;
 use Packio\Package\Infrastructure\Persistence\Cycle\Schema\PackageEntitySchema;
+use Packio\Registry\Infrastructure\Persistence\Cycle\Schema\StorageMaintenanceEntitySchema;
+use Packio\Registry\Infrastructure\Persistence\Cycle\Schema\StorageOrphanEntitySchema;
 use Packio\Release\Infrastructure\Persistence\Cycle\Schema\ReleaseEntitySchema;
 use Packio\Source\Infrastructure\Persistence\Cycle\Schema\ProviderAuthorizationEntitySchema;
 use Packio\Source\Infrastructure\Persistence\Cycle\Schema\SourceEntitySchema;
@@ -95,6 +97,8 @@ return [
             SourceEntitySchema::class,
             SourceOAuthAccountEntitySchema::class,
             SourceProviderInstanceEntitySchema::class,
+            StorageMaintenanceEntitySchema::class,
+            StorageOrphanEntitySchema::class,
             UserEntitySchema::class,
             UserOAuthAccountEntitySchema::class,
             UserSignInEntitySchema::class,

@@ -58,6 +58,11 @@ final readonly class OrganizationApiFacade implements OrganizationApiFacadeInter
             : null;
     }
 
+    public function isOrganizationDeleting(string $id): bool
+    {
+        return $this->organizationQueryService->isOrganizationDeleting($id);
+    }
+
     public function findOrganizationBySlug(string $slug): ?OrganizationDto
     {
         $organization = $this->organizationQueryService->findActiveOrganizationBySlug($slug);

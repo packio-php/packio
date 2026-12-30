@@ -18,6 +18,7 @@
     { href: "/admin/packages", label: "Packages" },
     { href: "/admin/sources", label: "Sources" },
     { href: "/admin/jobs", label: "Jobs" },
+    { href: "/admin/storage", label: "Storage" },
     { href: "/admin/settings", label: "Settings" },
   ];
 

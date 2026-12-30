@@ -22,6 +22,10 @@ export function jobTypeLabel(type: string): string {
       return "Cleanup Package Archives";
     case "increment.download.count":
       return "Increment Download Count";
+    case "storage.archives.check":
+      return "Check Archive Storage";
+    case "storage.archives.cleanup":
+      return "Clean Up Archive Storage";
     default:
       return type;
   }

@@ -11,6 +11,7 @@ use Common\Infrastructure\Resource\ResourceLimits;
 use Laminas\ServiceManager\AbstractFactory\ConfigAbstractFactory;
 use Packio\Application\Security\Http\ClientIpResolverInterface;
 use Packio\Application\Security\RateLimiter\RateLimiterInterface;
+use Packio\Audit\Api\AuditApiFacadeInterface;
 use Packio\Identity\Api\IdentityApiFacadeInterface;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Package\Api\PackageApiFacadeInterface;
@@ -41,6 +42,7 @@ use Packio\Registry\Infrastructure\Adapter\PackageApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\ReleaseApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\SourceApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\Worker\CheckArchiveStorageJobHandler;
+use Packio\Registry\Infrastructure\Adapter\Worker\CleanupArchiveStorageJobHandler;
 use Packio\Registry\Infrastructure\Adapter\Worker\CleanupPackageArchivesJobHandler;
 use Packio\Registry\Infrastructure\Adapter\Worker\StoreReleaseArchiveJobHandler;
 use Packio\Registry\Infrastructure\Adapter\WorkerJobSchedulerAdapter;
@@ -123,6 +125,7 @@ return [
             ArchiveStorageMaintenanceService::class                     => ConfigAbstractFactory::class,
             ArchiveStorageMaintenanceApiFacade::class                   => ConfigAbstractFactory::class,
             CheckArchiveStorageJobHandler::class                        => ConfigAbstractFactory::class,
+            CleanupArchiveStorageJobHandler::class                      => ConfigAbstractFactory::class,
             RegistryApiFacade::class                                    => ConfigAbstractFactory::class,
             ArchiveStorageApiFacade::class                              => ConfigAbstractFactory::class,
             GitlabDistArchiveFetcher::class                             => ConfigAbstractFactory::class,
@@ -206,6 +209,10 @@ return [
         ],
         CheckArchiveStorageJobHandler::class                        => [
             ArchiveStorageMaintenanceService::class,
+        ],
+        CleanupArchiveStorageJobHandler::class                      => [
+            ArchiveStorageMaintenanceService::class,
+            AuditApiFacadeInterface::class,
         ],
         GitlabDistArchiveFetcher::class                             => [
             GenericGitDistArchiveFetcher::class,
@@ -310,6 +317,7 @@ return [
     'worker'                     => [
         'job_handlers' => [
             CheckArchiveStorageJobHandler::TYPE    => CheckArchiveStorageJobHandler::class,
+            CleanupArchiveStorageJobHandler::TYPE  => CleanupArchiveStorageJobHandler::class,
             CleanupPackageArchivesJobHandler::TYPE => CleanupPackageArchivesJobHandler::class,
             StoreReleaseArchiveJobHandler::TYPE    => StoreReleaseArchiveJobHandler::class,
         ],

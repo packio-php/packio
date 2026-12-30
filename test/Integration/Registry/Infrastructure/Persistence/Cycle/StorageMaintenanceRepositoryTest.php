@@ -251,6 +251,7 @@ final class StorageMaintenanceRepositoryTest extends IntegrationTestCase
         // The same batch once more, as after a restarted job.
         self::assertTrue($repository->settleCleanup($runId, ['a', 'b'], ['c'], []));
         self::assertSame(2, $repository->countOrphans($runId));
+        self::assertFalse($repository->completeCleanup($runId));
         self::assertTrue($repository->settleCleanup($runId, ['d'], [], ['e']));
         self::assertSame([], $repository->orphans($runId, 3));
         self::assertTrue($repository->completeCleanup($runId));
@@ -263,6 +264,41 @@ final class StorageMaintenanceRepositoryTest extends IntegrationTestCase
         self::assertSame([1, 1], [$state->keptCount(), $state->failedCount()]);
         self::assertSame([5, 5_000_000_023], [$state->foundCount(), $state->foundBytes()]);
         self::assertInstanceOf(Chronos::class, $state->cleanedAt());
+    }
+
+    #[Test]
+    public function aBatchSettledOnTwoConnectionsIsCountedOnce(): void
+    {
+        $runId = $this->readyRun([$this->orphan('a', 10), $this->orphan('b', 20), $this->orphan('c', 30)]);
+        $this->repository()->startCleanup($runId, static fn (): string => 'cleanup-job');
+        $repository = $this->repository();
+        $database   = $this->database();
+
+        // A second container has its own connection.
+        $this->rebuildContainer();
+        $otherRepository = $this->repository();
+        $this->database()->execute("SET lock_timeout = '100ms'");
+
+        $database->transaction(static function() use ($repository, $otherRepository, $runId): void {
+            self::assertTrue($repository->settleCleanup($runId, ['a', 'b'], [], []));
+
+            $blocked = false;
+
+            try {
+                $otherRepository->settleCleanup($runId, ['a'], [], ['b']);
+            } catch (StatementException $exception) {
+                self::assertStringContainsString('lock timeout', $exception->getMessage());
+                $blocked = true;
+            }
+
+            self::assertTrue($blocked);
+        });
+
+        self::assertTrue($otherRepository->settleCleanup($runId, ['a'], [], ['b']));
+
+        $state = $otherRepository->current();
+        self::assertSame([2, 30, 0], [$state?->deletedCount(), $state?->deletedBytes(), $state?->failedCount()]);
+        self::assertSame(['c'], array_column($otherRepository->orphans($runId, 10), 'storage_key'));
     }
 
     #[Test]

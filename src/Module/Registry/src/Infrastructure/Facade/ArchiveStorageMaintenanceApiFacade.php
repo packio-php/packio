@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Packio\Registry\Infrastructure\Facade;
 
 use Packio\Registry\Api\ArchiveStorageMaintenanceApiFacadeInterface;
+use Packio\Registry\Api\Dto\ArchiveStorageCleanupStart;
 use Packio\Registry\Api\Dto\ArchiveStorageReportDto;
 use Packio\Registry\Api\Dto\ArchiveStorageStatus;
 use Packio\Registry\Application\Service\ArchiveStorageMaintenanceService;
@@ -27,6 +28,11 @@ final readonly class ArchiveStorageMaintenanceApiFacade implements ArchiveStorag
     public function startCheck(): ?string
     {
         return $this->archiveStorageMaintenanceService->startCheck();
+    }
+
+    public function startCleanup(string $runId): ArchiveStorageCleanupStart
+    {
+        return $this->archiveStorageMaintenanceService->startCleanup($runId);
     }
 
     public function report(int $page = 1, int $perPage = 20): ArchiveStorageReportDto

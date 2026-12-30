@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Packio\Registry\Application\Service;
 
 use Cake\Chronos\Chronos;
+use Packio\Registry\Api\Dto\ArchiveStorageCleanupStart;
 use Packio\Registry\Application\Port\JobSchedulerPort;
 use Packio\Registry\Application\Port\OrganizationStatusPort;
 use Packio\Registry\Application\Port\ReleaseStorageMetadataPort;
@@ -16,21 +17,29 @@ use Packio\Registry\Domain\Repository\StorageMaintenanceRepositoryInterface;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 
+use function array_diff_key;
+use function array_fill_keys;
+use function array_keys;
+use function array_push;
 use function array_values;
 use function in_array;
 use function trim;
 
 /**
- * Finds archive files that no package version uses.
+ * Finds archive files that no package version uses and deletes them after a confirmation.
  */
 final readonly class ArchiveStorageMaintenanceService
 {
-    public const string CHECK_JOB_TYPE = 'storage.archives.check';
+    public const string CHECK_JOB_TYPE   = 'storage.archives.check';
+    public const string CLEANUP_JOB_TYPE = 'storage.archives.cleanup';
 
     private const string SYSTEM_SCOPE = 'system:storage';
 
     /** Both the least age of an orphan and the longest life of a report. */
     private const int THRESHOLD_HOURS = 24;
+
+    /** Files per job step: a step has to stay far below the 30 minutes after which the worker gives a job up. */
+    private const int CLEANUP_BATCH = 500;
 
     public function __construct(
         private StorageMaintenanceRepositoryInterface $storageMaintenanceRepository,
@@ -93,6 +102,87 @@ final readonly class ArchiveStorageMaintenanceService
                 throw $throwable;
             }
         }
+    }
+
+    /** Starts deleting the orphans of the report that the administrator has confirmed. */
+    public function startCleanup(string $runId): ArchiveStorageCleanupStart
+    {
+        $state = $this->storageMaintenanceRepository->current();
+        if ($state instanceof StorageMaintenance && $this->isRunning($state)) {
+            return ArchiveStorageCleanupStart::AlreadyRunning;
+        }
+
+        if (
+            ! $state instanceof StorageMaintenance
+            || $state->runId() !== $runId
+            || StorageMaintenance::STATUS_READY !== $state->status()
+            || 0 === $state->foundCount()
+            || $this->isExpired($state)
+        ) {
+            return ArchiveStorageCleanupStart::CheckRequired;
+        }
+
+        $started = $this->storageMaintenanceRepository->startCleanup(
+            $runId,
+            fn (): string => $this->jobSchedulerPort->enqueue(self::SYSTEM_SCOPE, self::CLEANUP_JOB_TYPE, [
+                'run_id' => $runId,
+            ]),
+        );
+
+        // The state was ready a moment ago, so another operation has just taken it.
+        return $started ? ArchiveStorageCleanupStart::Started : ArchiveStorageCleanupStart::AlreadyRunning;
+    }
+
+    /**
+     * Deletes the next files of the list. An error of the listing or of the database leaves the whole
+     * step in the list. Repeating a step, even at the same time, is safe: every file is checked again
+     * and only the rows really removed from the list are counted.
+     *
+     * @param callable(string, Throwable): void $onDeleteFailure receives the path that could not be deleted
+     *
+     * @return null|StorageMaintenance the state after the step, null when it is no longer the cleanup of this run
+     */
+    public function cleanup(string $runId, callable $onDeleteFailure): ?StorageMaintenance
+    {
+        $state = $this->stateOfCleanup($runId);
+        if (! $state instanceof StorageMaintenance || StorageMaintenance::STATUS_CLEANED === $state->status()) {
+            return $state;
+        }
+
+        $packages = [];
+        foreach ($this->storageMaintenanceRepository->orphans($runId, self::CLEANUP_BATCH) as $orphan) {
+            $packages[$orphan['organization_id']][$orphan['package_name']][] = $orphan['storage_key'];
+        }
+
+        $deleted = [];
+        $kept    = [];
+        $failed  = [];
+        foreach ($packages as $organizationId => $organizationPackages) {
+            foreach ($organizationPackages as $packageName => $storageKeys) {
+                [$missing, $orphans, $needed] = $this->recheck($organizationId, $packageName, $storageKeys);
+                array_push($deleted, ...$missing);
+                array_push($kept, ...$needed);
+
+                foreach ($orphans as $storageKey) {
+                    try {
+                        $this->packageArchiveStorage->delete($storageKey);
+                        $deleted[] = $storageKey;
+                    } catch (Throwable $throwable) {
+                        $failed[] = $storageKey;
+                        $onDeleteFailure($storageKey, $throwable);
+                    }
+                }
+            }
+        }
+
+        if (! $this->storageMaintenanceRepository->settleCleanup($runId, $deleted, $kept, $failed)) {
+            return null;
+        }
+
+        // Refused while files are left in the list.
+        $this->storageMaintenanceRepository->completeCleanup($runId);
+
+        return $this->stateOfCleanup($runId);
     }
 
     /** False for a check or a cleanup that was interrupted: its job is gone. */
@@ -168,6 +258,48 @@ final readonly class ArchiveStorageMaintenanceService
         }
 
         return $rows;
+    }
+
+    /** Null unless the state belongs to the cleanup of this run, running or completed. */
+    private function stateOfCleanup(string $runId): ?StorageMaintenance
+    {
+        $state = $this->storageMaintenanceRepository->current();
+
+        return $state instanceof StorageMaintenance
+            && $state->runId() === $runId
+            && in_array($state->status(), [StorageMaintenance::STATUS_CLEANING, StorageMaintenance::STATUS_CLEANED], true)
+                ? $state
+                : null;
+    }
+
+    /**
+     * A file that is gone counts as deleted with its listed size: a step repeated after a crash
+     * cannot tell it from a file that the first attempt has deleted.
+     *
+     * @param list<string> $storageKeys listed files of this package
+     *
+     * @return array{list<string>, list<string>, list<string>} missing files, files to delete, files to keep
+     */
+    private function recheck(string $organizationId, string $packageName, array $storageKeys): array
+    {
+        $listed = array_fill_keys($storageKeys, true);
+        $files  = [];
+        foreach ($this->packageArchiveStorage->list($this->packageArchiveKeyGenerator->packageDistPrefix($organizationId, $packageName)) as $file) {
+            if (isset($listed[$file->key])) {
+                $files[$file->key] = $file;
+            }
+        }
+
+        $orphans = [];
+        foreach ($this->findOrphans($organizationId, $packageName, array_values($files), Chronos::now('UTC')) as $file) {
+            $orphans[$file->key] = $file;
+        }
+
+        return [
+            array_keys(array_diff_key($listed, $files)),
+            array_keys($orphans),
+            array_keys(array_diff_key($files, $orphans)),
+        ];
     }
 
     /**

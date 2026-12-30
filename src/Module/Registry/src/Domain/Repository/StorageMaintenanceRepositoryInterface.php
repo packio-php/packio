@@ -54,6 +54,7 @@ interface StorageMaintenanceRepositoryInterface
      */
     public function settleCleanup(string $runId, array $deletedKeys, array $keptKeys, array $failedKeys): bool;
 
+    /** Refused while files are left in the list. */
     public function completeCleanup(string $runId): bool;
 
     public function countOrphans(string $runId): int;

@@ -6,6 +6,7 @@ namespace PackioTest\Unit\Registry\Application\Service;
 
 use Cake\Chronos\Chronos;
 use Closure;
+use Packio\Registry\Api\Dto\ArchiveStorageCleanupStart;
 use Packio\Registry\Application\Port\JobSchedulerPort;
 use Packio\Registry\Application\Port\OrganizationStatusPort;
 use Packio\Registry\Application\Port\ReleaseStorageMetadataPort;
@@ -23,8 +24,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Throwable;
 
 use function array_column;
+use function array_map;
+use function array_values;
 use function strlen;
 
 #[CoversClass(ArchiveStorageMaintenanceService::class)]
@@ -44,6 +48,14 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
 
     /** @var list<string> */
     private array $deletingOrganizations = [];
+
+    /** @var list<string> */
+    private array $deleteFailures = [];
+
+    /** @var list<string> */
+    private array $calls = [];
+
+    private ?RuntimeException $releasesError = null;
 
     protected function setUp(): void
     {
@@ -317,6 +329,344 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
         self::assertNull($this->service($repository)->startCheck());
     }
 
+    #[Test]
+    public function aCleanupDeletesOnlyListedFilesThatAreStillOrphans(): void
+    {
+        $orphan    = $this->file('acme/one', '1.0.0', 'a');
+        $revived   = $this->file('acme/one', '2.0.0', 'b');
+        $rewritten = $this->file('acme/one', '3.0.0', 'c');
+        $unlisted  = $this->file('acme/one', '4.0.0', 'd');
+        $other     = $this->file('acme/two', '1.0.0', 'e');
+        $this->storage->setLastModified($rewritten, new Chronos('2026-12-30 11:00:00', 'UTC'));
+        $this->releases['acme/one'] = [$this->release('2.0.0', 'b')];
+
+        $settled = $this->cleaned([$orphan, $revived, $rewritten, $other]);
+
+        self::assertSame([[$orphan, $other], [$revived, $rewritten], []], $settled);
+        self::assertFalse($this->storage->exists($orphan));
+        self::assertFalse($this->storage->exists($other));
+        self::assertTrue($this->storage->exists($revived));
+        self::assertTrue($this->storage->exists($rewritten));
+        self::assertTrue($this->storage->exists($unlisted));
+    }
+
+    #[Test]
+    public function aCleanupKeepsFilesOfAnOrganizationBeingDeleted(): void
+    {
+        $key                         = $this->file('acme/one', '1.0.0', 'a');
+        $this->deletingOrganizations = [self::ORG];
+
+        self::assertSame([[], [$key], []], $this->cleaned([$key]));
+        self::assertTrue($this->storage->exists($key));
+    }
+
+    #[Test]
+    public function filesAreListedBeforeVersionsAndVersionsReadBeforeTheOrganizationStatus(): void
+    {
+        $key     = $this->keys->key(self::ORG, 'acme/one', '1.0.0', 'a');
+        $listing = function() use ($key): iterable {
+            $this->calls[] = 'files';
+
+            yield new ArchiveObject($key, 7, new Chronos('2026-01-01', 'UTC'));
+        };
+
+        self::assertSame([[$key], [], []], $this->cleaned([$key], $this->listingStorage($listing)));
+        // A deletion that has already removed the versions is then visible in the status.
+        self::assertSame(['files', 'versions', 'organization status'], $this->calls);
+    }
+
+    #[Test]
+    public function aMissingFileCountsAsDeletedWithoutADeletion(): void
+    {
+        $key     = $this->keys->key(self::ORG, 'acme/one', '1.0.0', 'a');
+        $storage = $this->createMock(PackageArchiveStorageInterface::class);
+        $storage->method('list')->willReturn([]);
+        // A version created after the listing may have just written it.
+        $storage->expects(self::never())->method('delete');
+
+        self::assertSame([[$key], [], []], $this->cleaned([$key], $storage));
+    }
+
+    #[Test]
+    public function aFileThatCannotBeDeletedDoesNotStopTheOthers(): void
+    {
+        $keys = [
+            $this->keys->key(self::ORG, 'acme/one', '1.0.0', 'a'),
+            $this->keys->key(self::ORG, 'acme/one', '2.0.0', 'b'),
+            $this->keys->key(self::ORG, 'acme/two', '1.0.0', 'c'),
+        ];
+        $storage = $this->createStub(PackageArchiveStorageInterface::class);
+        $storage->method('list')->willReturn(array_map(
+            static fn (string $key): ArchiveObject => new ArchiveObject($key, 7, new Chronos('2026-01-01', 'UTC')),
+            $keys,
+        ));
+        $storage->method('delete')->willReturnCallback(static function(string $key) use ($keys): void {
+            if ($key === $keys[0]) {
+                throw new RuntimeException('Access denied.');
+            }
+        });
+
+        self::assertSame([[$keys[1], $keys[2]], [], [$keys[0]]], $this->cleaned($keys, $storage));
+        self::assertSame([$keys[0] . ': Access denied.'], $this->deleteFailures);
+    }
+
+    #[Test]
+    #[DataProvider('brokenDependencies')]
+    public function aCleanupErrorLeavesTheWholeStepInTheList(bool $listingFails): void
+    {
+        $key     = $this->file('acme/one', '1.0.0', 'a');
+        $storage = null;
+        if ($listingFails) {
+            $storage = $this->createMock(PackageArchiveStorageInterface::class);
+            $storage->method('list')->willThrowException(new RuntimeException('Down.'));
+            $storage->expects(self::never())->method('delete');
+        } else {
+            $this->releasesError = new RuntimeException('Down.');
+        }
+
+        $repository = $this->cleaningRepository([$key]);
+        $repository->expects(self::never())->method('settleCleanup');
+        $repository->expects(self::never())->method('completeCleanup');
+
+        try {
+            $this->service($repository, $storage)->cleanup(self::RUN_ID, $this->neverFails());
+            self::fail('The error has been swallowed.');
+        } catch (RuntimeException $exception) {
+            self::assertSame('Down.', $exception->getMessage());
+        }
+
+        self::assertTrue($this->storage->exists($key));
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function brokenDependencies(): iterable
+    {
+        yield 'file listing' => [true];
+
+        yield 'versions' => [false];
+    }
+
+    #[Test]
+    public function aCleanupStopsWhenTheStateMovesOnDuringAStep(): void
+    {
+        $repository = $this->cleaningRepository([]);
+        $repository->method('settleCleanup')->willReturn(false);
+        $repository->expects(self::never())->method('completeCleanup');
+
+        self::assertNull($this->service($repository)->cleanup(self::RUN_ID, $this->neverFails()));
+    }
+
+    #[Test]
+    #[DataProvider('foreignCleanupStates')]
+    public function aCleanupOfAnotherRunOrStatusDeletesNothing(?StorageMaintenance $state): void
+    {
+        $repository = $this->createMock(StorageMaintenanceRepositoryInterface::class);
+        $repository->method('current')->willReturn($state);
+        $repository->expects(self::never())->method('orphans');
+        $repository->expects(self::never())->method('settleCleanup');
+        $repository->expects(self::never())->method('completeCleanup');
+
+        self::assertNull($this->service($repository)->cleanup(self::RUN_ID, $this->neverFails()));
+    }
+
+    /** @return iterable<string, array{null|StorageMaintenance}> */
+    public static function foreignCleanupStates(): iterable
+    {
+        yield 'no state' => [null];
+
+        yield 'another run' => [new StorageMaintenance('0197d9a0-0000-7000-8000-000000000002', StorageMaintenance::STATUS_CLEANING)];
+
+        yield 'another run, cleaned' => [new StorageMaintenance('0197d9a0-0000-7000-8000-000000000002', StorageMaintenance::STATUS_CLEANED)];
+
+        yield 'not confirmed' => [new StorageMaintenance(self::RUN_ID, StorageMaintenance::STATUS_READY)];
+
+        yield 'checking' => [new StorageMaintenance(self::RUN_ID)];
+    }
+
+    #[Test]
+    public function aRepeatedCompletedCleanupOnlyReturnsItsState(): void
+    {
+        $state      = new StorageMaintenance(self::RUN_ID, StorageMaintenance::STATUS_CLEANED);
+        $repository = $this->createMock(StorageMaintenanceRepositoryInterface::class);
+        $repository->method('current')->willReturn($state);
+        $repository->expects(self::never())->method('orphans');
+        $repository->expects(self::never())->method('completeCleanup');
+
+        self::assertSame($state, $this->service($repository)->cleanup(self::RUN_ID, $this->neverFails()));
+    }
+
+    #[Test]
+    public function itStartsACleanupOfTheConfirmedReport(): void
+    {
+        $enqueued  = null;
+        $scheduler = $this->createStub(JobSchedulerPort::class);
+        $scheduler->method('enqueue')->willReturnCallback(
+            static function(string $scope, string $type, array $payload, int $maxAttempts = 3) use (&$enqueued): string {
+                $enqueued = [$scope, $type, $payload, $maxAttempts];
+
+                return 'job';
+            },
+        );
+        $repository = $this->createStub(StorageMaintenanceRepositoryInterface::class);
+        $repository->method('current')->willReturn($this->readyState());
+        $repository->method('startCleanup')->willReturnCallback(
+            static fn (string $runId, callable $enqueue): bool => self::RUN_ID === $runId && 'job' === $enqueue(),
+        );
+
+        self::assertSame(ArchiveStorageCleanupStart::Started, $this->service($repository, scheduler: $scheduler)->startCleanup(self::RUN_ID));
+        self::assertSame([
+            'system:storage',
+            'storage.archives.cleanup',
+            [
+                'run_id' => self::RUN_ID,
+            ],
+            3,
+        ], $enqueued);
+    }
+
+    #[Test]
+    #[DataProvider('refusedCleanups')]
+    public function itRefusesACleanup(ArchiveStorageCleanupStart $expected, ?StorageMaintenance $state, bool $jobActive = false): void
+    {
+        $scheduler = $this->createStub(JobSchedulerPort::class);
+        $scheduler->method('isActive')->willReturn($jobActive);
+        $repository = $this->createMock(StorageMaintenanceRepositoryInterface::class);
+        $repository->method('current')->willReturn($state);
+        $repository->expects(self::never())->method('startCleanup');
+
+        self::assertSame($expected, $this->service($repository, scheduler: $scheduler)->startCleanup(self::RUN_ID));
+    }
+
+    /** @return iterable<string, array{0: ArchiveStorageCleanupStart, 1: null|StorageMaintenance, 2?: bool}> */
+    public static function refusedCleanups(): iterable
+    {
+        $fresh = new Chronos('2026-12-30 11:00:00', 'UTC');
+
+        yield 'never checked' => [ArchiveStorageCleanupStart::CheckRequired, null];
+
+        yield 'another report' => [ArchiveStorageCleanupStart::CheckRequired, new StorageMaintenance(
+            '0197d9a0-0000-7000-8000-000000000002',
+            StorageMaintenance::STATUS_READY,
+            checkedAt: $fresh,
+            foundCount: 1,
+        )];
+
+        yield 'older than 24 hours' => [ArchiveStorageCleanupStart::CheckRequired, new StorageMaintenance(
+            self::RUN_ID,
+            StorageMaintenance::STATUS_READY,
+            checkedAt: new Chronos('2026-12-29 11:59:59', 'UTC'),
+            foundCount: 1,
+        )];
+
+        yield 'nothing found' => [ArchiveStorageCleanupStart::CheckRequired, new StorageMaintenance(
+            self::RUN_ID,
+            StorageMaintenance::STATUS_READY,
+            checkedAt: $fresh,
+        )];
+
+        foreach ([StorageMaintenance::STATUS_CLEANED, StorageMaintenance::STATUS_CLEANING, StorageMaintenance::STATUS_FAILED] as $status) {
+            yield $status => [ArchiveStorageCleanupStart::CheckRequired, new StorageMaintenance(
+                self::RUN_ID,
+                $status,
+                'dead-job',
+                $fresh,
+                foundCount: 1,
+            )];
+        }
+
+        yield 'check running' => [ArchiveStorageCleanupStart::AlreadyRunning, new StorageMaintenance(
+            self::RUN_ID,
+            StorageMaintenance::STATUS_CHECKING,
+            'job',
+        ), true];
+
+        yield 'cleanup running' => [ArchiveStorageCleanupStart::AlreadyRunning, new StorageMaintenance(
+            self::RUN_ID,
+            StorageMaintenance::STATUS_CLEANING,
+            'job',
+            $fresh,
+            foundCount: 1,
+        ), true];
+    }
+
+    #[Test]
+    public function aCleanupStartLostToAnotherOneReportsARunningOperation(): void
+    {
+        $repository = $this->createStub(StorageMaintenanceRepositoryInterface::class);
+        $repository->method('current')->willReturn($this->readyState());
+        $repository->method('startCleanup')->willReturn(false);
+
+        self::assertSame(ArchiveStorageCleanupStart::AlreadyRunning, $this->service($repository)->startCleanup(self::RUN_ID));
+    }
+
+    /**
+     * Runs one step over the given list.
+     *
+     * @param list<string> $storageKeys
+     *
+     * @return array{list<string>, list<string>, list<string>} deleted, kept and failed paths
+     */
+    private function cleaned(array $storageKeys, ?PackageArchiveStorageInterface $storage = null): array
+    {
+        $settled    = null;
+        $repository = $this->cleaningRepository($storageKeys);
+        $repository->expects(self::once())->method('settleCleanup')->willReturnCallback(
+            static function(string $runId, array $deleted, array $kept, array $failed) use (&$settled): bool {
+                $settled = [array_values($deleted), array_values($kept), array_values($failed)];
+
+                return self::RUN_ID === $runId;
+            },
+        );
+        $repository->expects(self::once())->method('completeCleanup')->with(self::RUN_ID)->willReturn(true);
+
+        $state = $this->service($repository, $storage)->cleanup(
+            self::RUN_ID,
+            function(string $storageKey, Throwable $throwable): void {
+                $this->deleteFailures[] = $storageKey . ': ' . $throwable->getMessage();
+            },
+        );
+        self::assertInstanceOf(StorageMaintenance::class, $state);
+
+        return $settled ?? self::fail('The step has not been settled.');
+    }
+
+    /** @param list<string> $storageKeys */
+    private function cleaningRepository(array $storageKeys): MockObject&StorageMaintenanceRepositoryInterface
+    {
+        $repository = $this->createMock(StorageMaintenanceRepositoryInterface::class);
+        $repository->method('current')->willReturn(new StorageMaintenance(self::RUN_ID, StorageMaintenance::STATUS_CLEANING));
+        $repository->expects(self::atLeastOnce())->method('orphans')->with(self::RUN_ID, 500)->willReturn(array_map(
+            fn (string $key): array => [
+                'storage_key'     => $key,
+                'organization_id' => self::ORG,
+                'package_name'    => $this->keys->parse($key)['packageName'] ?? '',
+                'size'            => 7,
+            ],
+            $storageKeys,
+        ));
+
+        return $repository;
+    }
+
+    /** @return callable(string, Throwable): void */
+    private function neverFails(): callable
+    {
+        return static function(): void {
+            self::fail('No file deletion was expected to fail.');
+        };
+    }
+
+    private function readyState(): StorageMaintenance
+    {
+        return new StorageMaintenance(
+            self::RUN_ID,
+            StorageMaintenance::STATUS_READY,
+            'check-job',
+            new Chronos('2026-12-29 12:00:00', 'UTC'),
+            foundCount: 1,
+        );
+    }
+
     /** @return list<string> */
     private function checkedOrphans(?PackageArchiveStorageInterface $storage = null): array
     {
@@ -353,13 +703,21 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
             function(string $organizationId, string $packageName): array {
                 self::assertSame(self::ORG, $organizationId);
                 $this->loadedPackages[] = $packageName;
+                $this->calls[]          = 'versions';
+                if ($this->releasesError instanceof RuntimeException) {
+                    throw $this->releasesError;
+                }
 
                 return $this->releases[$packageName] ?? [];
             },
         );
         $organizations = $this->createStub(OrganizationStatusPort::class);
         $organizations->method('isDeleting')->willReturnCallback(
-            fn (string $organizationId): bool => [$organizationId] === $this->deletingOrganizations,
+            function(string $organizationId): bool {
+                $this->calls[] = 'organization status';
+
+                return [$organizationId] === $this->deletingOrganizations;
+            },
         );
 
         return new ArchiveStorageMaintenanceService(

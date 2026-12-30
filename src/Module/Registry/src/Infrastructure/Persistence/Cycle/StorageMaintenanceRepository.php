@@ -189,7 +189,8 @@ final class StorageMaintenanceRepository extends AbstractWriteRepository impleme
 
     public function completeCleanup(string $runId): bool
     {
-        return $this->transition($this->database(), $runId, StorageMaintenance::STATUS_CLEANING, [
+        // The list of a run only shrinks during its cleanup, so an empty one stays empty.
+        return 0 === $this->countOrphans($runId) && $this->transition($this->database(), $runId, StorageMaintenance::STATUS_CLEANING, [
             'status'     => StorageMaintenance::STATUS_CLEANED,
             'cleaned_at' => Chronos::now('UTC'),
         ]);

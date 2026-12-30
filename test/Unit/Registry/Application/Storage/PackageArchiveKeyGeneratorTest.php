@@ -90,6 +90,12 @@ final class PackageArchiveKeyGeneratorTest extends UnitTestCase
 
         yield 'organization is not a uuid' => ['pri.vate/org/org-1/dist/acme/tools/1.0_ref.zip'];
 
+        yield 'uppercase organization id' => ['pri.vate/org/018FD3A2-6C1E-7B3A-9F10-2A4B5C6D7E8F/dist/acme/tools/1.0_ref.zip'];
+
+        yield 'invalid utf-8 in the version' => [$base . "/acme/tools/1.0\xff_ref.zip"];
+
+        yield 'space in the reference' => [$base . '/acme/tools/1.0_re f.zip'];
+
         yield 'extra level' => [$base . '/acme/tools/extra/1.0_ref.zip'];
 
         yield 'missing level' => [$base . '/acme/1.0_ref.zip'];

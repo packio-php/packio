@@ -53,17 +53,22 @@ final readonly class PackageArchiveKeyGenerator
     }
 
     /**
-     * Reverse of key(): only the organization and the package are recovered.
+     * Reverse of key(): only the organization and the package are recovered. Names key()
+     * cannot produce are refused, and so is an upper case id: it would miss the versions of its organization.
      *
      * @return null|array{organizationId: string, packageName: string}
      */
     public function parse(string $path): ?array
     {
         $pattern = '#\A' . preg_quote($this->organizationsPrefix(), '#')
-            . '([^/]+)/dist/([a-z0-9_.-]+/[a-z0-9_.-]+)/[^/]+_[^/]+\.[a-z0-9]+\z#';
+            . '([^/]+)/dist/([a-z0-9_.-]+/[a-z0-9_.-]+)/[A-Za-z0-9._~+-]+_[A-Za-z0-9._~+-]+\.[a-z0-9]+\z#';
 
         // A local storage sidecar copied into a bucket is not an archive.
-        if (str_ends_with($path, '.metadata.json') || 1 !== preg_match($pattern, $path, $matches) || ! Uuid::isValid($matches[1])) {
+        if (str_ends_with($path, '.metadata.json') || 1 !== preg_match($pattern, $path, $matches)) {
+            return null;
+        }
+
+        if (! Uuid::isValid($matches[1]) || strtolower($matches[1]) !== $matches[1]) {
             return null;
         }
 

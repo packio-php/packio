@@ -15,11 +15,15 @@ use Packio\Registry\Application\Storage\ArchiveReadStream;
 use Packio\Registry\Application\Storage\PackageArchiveStorageInterface;
 use Packio\Registry\Application\Storage\StoredArchive;
 use Psr\Http\Message\StreamInterface;
+use RecursiveArrayIterator;
 use RecursiveDirectoryIterator;
+use RecursiveIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
+use UnexpectedValueException;
 
 use function array_diff;
+use function clearstatcache;
 use function dirname;
 use function explode;
 use function fclose;
@@ -72,9 +76,24 @@ final readonly class LocalPackageArchiveStorage implements PackageArchiveStorage
             return;
         }
 
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
-        );
+        // A directory removed mid-walk is skipped; one that exists but cannot be read still fails the listing.
+        $iterator = new class(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS)) extends RecursiveIteratorIterator {
+            /** @return RecursiveIterator<mixed, mixed> */
+            public function callGetChildren(): RecursiveIterator
+            {
+                try {
+                    return parent::callGetChildren();
+                } catch (UnexpectedValueException $exception) {
+                    $directory = (string) $this->current();
+                    clearstatcache(true, $directory);
+                    if (is_dir($directory)) {
+                        throw $exception;
+                    }
+
+                    return new RecursiveArrayIterator([]);
+                }
+            }
+        };
 
         foreach ($iterator as $item) {
             if (! $item->isFile()) {
@@ -86,9 +105,18 @@ final readonly class LocalPackageArchiveStorage implements PackageArchiveStorage
                 continue;
             }
 
+            try {
+                $size         = $item->getSize();
+                $modifiedTime = $item->getMTime();
+            } catch (RuntimeException) {
+                // The file vanished after it was listed.
+                continue;
+            }
+
             yield new ArchiveObject(
                 key: substr((string) $pathname, strlen($root) + 1),
-                size: $item->getSize(),
+                size: $size,
+                lastModified: false === $modifiedTime ? null : Chronos::createFromTimestamp($modifiedTime),
             );
         }
     }

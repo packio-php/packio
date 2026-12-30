@@ -8,17 +8,22 @@ use Packio\Registry\Application\Storage\ArchiveObjectMetadata;
 use Packio\Registry\Infrastructure\Storage\LocalPackageArchiveStorage;
 use PackioTest\Support\Base\UnitTestCase;
 use RuntimeException;
+use UnexpectedValueException;
 
+use function array_diff;
+use function chmod;
 use function fclose;
 use function fopen;
 use function fread;
 use function fwrite;
 use function hash;
 use function is_file;
+use function is_readable;
 use function iterator_to_array;
 use function mkdir;
 use function rewind;
 use function sys_get_temp_dir;
+use function touch;
 use function uniqid;
 
 final class LocalPackageArchiveStorageTest extends UnitTestCase
@@ -117,6 +122,60 @@ final class LocalPackageArchiveStorageTest extends UnitTestCase
         self::assertCount(1, $objects);
         self::assertSame($key, $objects[0]->key);
         self::assertSame(13, $objects[0]->size);
+    }
+
+    public function testListsFileAgeFromModificationTime(): void
+    {
+        $root                       = sys_get_temp_dir() . '/' . uniqid('packio-archives-', true);
+        $key                        = 'private/org/org-1/dist/acme/tools/1.0.0_ref.zip';
+        $localPackageArchiveStorage = new LocalPackageArchiveStorage($root);
+        $localPackageArchiveStorage->put($key, 'archive-bytes', new ArchiveObjectMetadata());
+        self::assertTrue(touch($root . '/' . $key, 1_700_000_000));
+
+        $objects = iterator_to_array($localPackageArchiveStorage->list('private/org/'), false);
+
+        self::assertCount(1, $objects);
+        self::assertSame(1_700_000_000, $objects[0]->lastModified?->getTimestamp());
+    }
+
+    public function testSkipsFilesAndDirectoriesThatVanishDuringListing(): void
+    {
+        $root                       = sys_get_temp_dir() . '/' . uniqid('packio-archives-', true);
+        $localPackageArchiveStorage = new LocalPackageArchiveStorage($root);
+        $keys                       = ['private/org/a/a_ref.zip', 'private/org/a/b_ref.zip', 'private/org/b/c_ref.zip'];
+        foreach ($keys as $key) {
+            $localPackageArchiveStorage->put($key, 'archive-bytes', new ArchiveObjectMetadata());
+        }
+
+        $listed = [];
+        foreach ($localPackageArchiveStorage->list('private/org/') as $object) {
+            $listed[] = $object->key;
+            foreach (array_diff($keys, $listed) as $other) {
+                $localPackageArchiveStorage->delete($other);
+            }
+        }
+
+        self::assertCount(1, $listed);
+    }
+
+    public function testFailsListingWhenDirectoryIsUnreadable(): void
+    {
+        $root                       = sys_get_temp_dir() . '/' . uniqid('packio-archives-', true);
+        $localPackageArchiveStorage = new LocalPackageArchiveStorage($root);
+        $localPackageArchiveStorage->put('private/org/a/a_ref.zip', 'archive-bytes', new ArchiveObjectMetadata());
+        self::assertTrue(chmod($root . '/private/org/a', 0o000));
+
+        try {
+            if (is_readable($root . '/private/org/a')) {
+                self::markTestSkipped('Permissions are not enforced for this user.');
+            }
+
+            $this->expectException(UnexpectedValueException::class);
+
+            iterator_to_array($localPackageArchiveStorage->list('private/org/'), false);
+        } finally {
+            chmod($root . '/private/org/a', 0o775);
+        }
     }
 
     public function testRejectsPathTraversalKeys(): void

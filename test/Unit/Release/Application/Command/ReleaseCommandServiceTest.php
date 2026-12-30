@@ -60,6 +60,11 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
+            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            {
+                return [];
+            }
+
             public function findPackageKeys(): array
             {
                 return [];
@@ -142,6 +147,11 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                 return 'vendor/package' === $packageName && '1.0.0' === $version && 'org-1' === $organizationId
                     ? $this->release
                     : null;
+            }
+
+            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            {
+                return [];
             }
 
             public function findPackageKeys(): array
@@ -237,6 +247,11 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
+            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            {
+                return [];
+            }
+
             public function findPackageKeys(): array
             {
                 return [];
@@ -296,6 +311,11 @@ final class ReleaseCommandServiceTest extends UnitTestCase
             public function findByPackageAndVersion(string $packageName, string $version, string $organizationId): ?Release
             {
                 return null;
+            }
+
+            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            {
+                return [];
             }
 
             public function findPackageKeys(): array
@@ -372,6 +392,11 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
+            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            {
+                return [];
+            }
+
             public function findPackageKeys(): array
             {
                 return [];
@@ -446,6 +471,11 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
+            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            {
+                return [];
+            }
+
             public function findPackageKeys(): array
             {
                 return [];
@@ -502,6 +532,11 @@ final class ReleaseCommandServiceTest extends UnitTestCase
             public function findByPackageAndVersion(string $packageName, string $version, string $organizationId): ?Release
             {
                 return null;
+            }
+
+            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            {
+                return [];
             }
 
             public function findPackageKeys(): array

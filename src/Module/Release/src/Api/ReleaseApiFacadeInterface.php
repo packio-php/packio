@@ -66,6 +66,14 @@ interface ReleaseApiFacadeInterface
     public function distStorageKeysForPackage(string $packageName, string $organizationId): array;
 
     /**
+     * Every release of the package, active or not. The name matches ignoring case and surrounding
+     * whitespace, as archive paths hold it lowercased and trimmed.
+     *
+     * @return list<array{version: string, reference: string, storage_key: ?string}>
+     */
+    public function archiveReferencesForPackage(string $packageName, string $organizationId): array;
+
+    /**
      * @param array<string, mixed> $storageData
      */
     public function updateDistStorageMetadata(

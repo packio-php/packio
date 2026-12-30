@@ -92,6 +92,17 @@ final readonly class ReleaseQueryService
     }
 
     /**
+     * @return list<array{version: string, reference: string, storage_key: ?string}>
+     */
+    public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+    {
+        return $this->releaseRepository->archiveReferencesForPackage(
+            $packageName,
+            $this->requireOrganizationId($organizationId),
+        );
+    }
+
+    /**
      * @return array<string, string> package name => highest active version
      */
     public function latestActiveVersions(string $organizationId): array

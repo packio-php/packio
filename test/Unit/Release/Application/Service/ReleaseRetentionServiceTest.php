@@ -172,6 +172,11 @@ final readonly class ReleaseRepositoryStub implements ReleaseRepositoryInterface
         return null;
     }
 
+    public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+    {
+        return [];
+    }
+
     public function findPackageKeys(): array
     {
         return [];

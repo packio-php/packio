@@ -10,6 +10,7 @@ use Cake\Chronos\Chronos;
 use Common\Persistence\Cycle\HasDatabaseAccessTrait;
 use Cycle\Database\DatabaseInterface;
 use Cycle\Database\Injection\Expression;
+use Cycle\Database\Injection\Fragment;
 use Cycle\Database\Query\OnConflict;
 use Cycle\ORM\Heap\Node;
 use Cycle\ORM\SchemaInterface;
@@ -25,7 +26,10 @@ use function array_values;
 use function is_array;
 use function is_string;
 use function iterator_to_array;
+use function json_decode;
 use function json_encode;
+use function strtolower;
+use function trim;
 
 /**
  * @extends AbstractWriteRepository<Release>
@@ -213,6 +217,33 @@ final class ReleaseRepository extends AbstractWriteRepository implements Release
             $result[] = [
                 'organization_id' => (string) $row['organization_id'],
                 'package_name'    => (string) $row['package_name'],
+            ];
+        }
+
+        return $result;
+    }
+
+    public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+    {
+        $rows = $this->database()
+            ->select(['version', 'reference', 'dist_data'])
+            ->from('releases')
+            ->where('organization_id', $organizationId)
+            // The same trim set and lowercasing as the archive key.
+            ->where(new Fragment("LOWER(BTRIM(package_name, E' \\t\\n\\r\\x0B'))"), strtolower(trim($packageName)))
+            ->fetchAll()
+        ;
+
+        $result = [];
+        foreach ($rows as $row) {
+            $distData = json_decode((string) $row['dist_data'], true);
+            $storage  = is_array($distData) ? ($distData['storage'] ?? null) : null;
+            $key      = is_array($storage) ? ($storage['key'] ?? null) : null;
+
+            $result[] = [
+                'version'     => (string) $row['version'],
+                'reference'   => (string) $row['reference'],
+                'storage_key' => is_string($key) && '' !== $key ? $key : null,
             ];
         }
 

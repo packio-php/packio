@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PackioTest\Integration\Release\Infrastructure\Facade;
+
+use Cycle\ORM\ORMInterface;
+use Packio\Release\Api\ReleaseApiFacadeInterface;
+use Packio\Release\Domain\Entity\Release;
+use Packio\Release\Domain\Repository\ReleaseRepositoryInterface;
+use PackioTest\Support\Base\IntegrationTestCase;
+use PackioTest\Support\Builder\ReleaseBuilder;
+use PHPUnit\Framework\Attributes\Test;
+use Traversable;
+
+use function array_column;
+use function iterator_count;
+use function usort;
+
+final class ReleaseArchiveReferencesTest extends IntegrationTestCase
+{
+    private const string ORG_A = 'org-refs-a';
+    private const string ORG_B = 'org-refs-b';
+
+    #[Test]
+    public function returnsEveryVersionWithItsRecordedStorageKey(): void
+    {
+        $this->publish('vendor/one', '1.0.0', [
+            'storage' => [
+                'key' => 'some/key.zip',
+            ],
+        ]);
+        $this->publish('vendor/one', '2.0.0', [
+            'storage' => 'garbage',
+        ]);
+        $this->publish('vendor/one', '3.0.0', [
+            'storage' => [
+                'key' => ['nested'],
+            ],
+        ]);
+        $this->publish('vendor/one', '4.0.0', []);
+        $this->publish('vendor/two', '5.0.0', []);
+        $this->publish('vendor/one', '6.0.0', [], self::ORG_B);
+        $this->deactivate('vendor/one', '1.0.0');
+
+        $references = $this->facade()->archiveReferencesForPackage('vendor/one', self::ORG_A);
+        usort($references, static fn (array $left, array $right): int => $left['version'] <=> $right['version']);
+
+        self::assertSame(['1.0.0', '2.0.0', '3.0.0', '4.0.0'], array_column($references, 'version'));
+        self::assertSame(['some/key.zip', null, null, null], array_column($references, 'storage_key'));
+        self::assertSame('ref-1.0.0', $references[0]['reference']);
+    }
+
+    #[Test]
+    public function matchesPackageNameIgnoringCaseAndSurroundingWhitespace(): void
+    {
+        $this->publish('Acme/Tool', '1.0.0', []);
+        $this->publish(" acme/tool\n", '2.0.0', []);
+
+        self::assertCount(2, $this->facade()->archiveReferencesForPackage('acme/tool', self::ORG_A));
+        self::assertCount(2, $this->facade()->archiveReferencesForPackage('ACME/TOOL', self::ORG_A));
+    }
+
+    #[Test]
+    public function loadsNoEntities(): void
+    {
+        $this->publish('vendor/one', '1.0.0', []);
+        $orm = $this->getService(ORMInterface::class);
+        self::assertInstanceOf(ORMInterface::class, $orm);
+        $heap = $orm->getHeap();
+        self::assertInstanceOf(Traversable::class, $heap);
+        self::assertGreaterThan(0, iterator_count($heap));
+        $heap->clean();
+
+        self::assertCount(1, $this->facade()->archiveReferencesForPackage('vendor/one', self::ORG_A));
+        self::assertSame(0, iterator_count($heap));
+    }
+
+    /**
+     * @param array<string, mixed> $dist
+     */
+    private function publish(string $packageName, string $version, array $dist, string $organizationId = self::ORG_A): void
+    {
+        $this->facade()->publish(ReleaseBuilder::make([
+            'packageName'    => $packageName,
+            'version'        => $version,
+            'reference'      => 'ref-' . $version,
+            'organizationId' => $organizationId,
+            'dist'           => $dist,
+        ]));
+    }
+
+    private function deactivate(string $packageName, string $version): void
+    {
+        $repository = $this->getService(ReleaseRepositoryInterface::class);
+        self::assertInstanceOf(ReleaseRepositoryInterface::class, $repository);
+        $release = $repository->findByPackageAndVersion($packageName, $version, self::ORG_A);
+        self::assertInstanceOf(Release::class, $release);
+        $release->deactivate();
+        $repository->save($release);
+    }
+
+    private function facade(): ReleaseApiFacadeInterface
+    {
+        $facade = $this->getService(ReleaseApiFacadeInterface::class);
+        self::assertInstanceOf(ReleaseApiFacadeInterface::class, $facade);
+
+        return $facade;
+    }
+}

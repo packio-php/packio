@@ -18,6 +18,7 @@ use Packio\Registry\Api\ArchiveStorageApiFacadeInterface;
 use Packio\Registry\Api\ArchiveStorageCleanupApiFacadeInterface;
 use Packio\Registry\Api\RegistryApiFacadeInterface;
 use Packio\Registry\Application\Port\JobSchedulerPort;
+use Packio\Registry\Application\Port\OrganizationStatusPort;
 use Packio\Registry\Application\Port\PackageQueryPort;
 use Packio\Registry\Application\Port\ReleaseQueryPort;
 use Packio\Registry\Application\Port\ReleaseStorageMetadataPort;
@@ -33,6 +34,7 @@ use Packio\Registry\Application\Service\TokenPermissionEvaluatorInterface;
 use Packio\Registry\Application\Storage\PackageArchiveKeyGenerator;
 use Packio\Registry\Application\Storage\PackageArchiveStorageInterface;
 use Packio\Registry\Domain\Repository\StorageMaintenanceRepositoryInterface;
+use Packio\Registry\Infrastructure\Adapter\OrganizationApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\PackageApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\ReleaseApiFacadeAdapter;
 use Packio\Registry\Infrastructure\Adapter\SourceApiFacadeAdapter;
@@ -84,6 +86,7 @@ return [
             ArchiveStorageApiFacadeInterface::class             => ArchiveStorageApiFacade::class,
             DistArchiveFetcherInterface::class                  => DistArchiveFetcher::class,
             JobSchedulerPort::class                             => WorkerJobSchedulerAdapter::class,
+            OrganizationStatusPort::class                       => OrganizationApiFacadeAdapter::class,
             PackageQueryPort::class                             => PackageApiFacadeAdapter::class,
             ReleaseArchiveDescriptorInterface::class            => RegistryQueryService::class,
             ReleaseQueryPort::class                             => ReleaseApiFacadeAdapter::class,
@@ -106,6 +109,7 @@ return [
             RegistryQueryService::class                                 => ConfigAbstractFactory::class,
             RegistryOrganizationResolver::class                         => ConfigAbstractFactory::class,
             WorkerJobSchedulerAdapter::class                            => ConfigAbstractFactory::class,
+            OrganizationApiFacadeAdapter::class                         => ConfigAbstractFactory::class,
             PackageApiFacadeAdapter::class                              => ConfigAbstractFactory::class,
             ReleaseApiFacadeAdapter::class                              => ConfigAbstractFactory::class,
             SourceApiFacadeAdapter::class                               => ConfigAbstractFactory::class,
@@ -146,6 +150,9 @@ return [
             PackageQueryPort::class,
             ReleaseQueryPort::class,
             SourceQueryPort::class,
+        ],
+        OrganizationApiFacadeAdapter::class                         => [
+            OrganizationApiFacadeInterface::class,
         ],
         PackageApiFacadeAdapter::class                              => [
             PackageApiFacadeInterface::class,

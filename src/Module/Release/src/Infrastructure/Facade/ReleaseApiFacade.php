@@ -151,9 +151,9 @@ final readonly class ReleaseApiFacade implements ReleaseApiFacadeInterface
         return $this->releaseQueryService->distStorageKeysForPackage($packageName, $organizationId);
     }
 
-    public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+    public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
     {
-        return $this->releaseQueryService->archiveReferencesForPackage($packageName, $organizationId);
+        return $this->releaseQueryService->archiveReferencesForPackages($packageNames, $organizationId);
     }
 
     public function updateDistStorageMetadata(string $packageName, string $version, string $organizationId, array $storageData): ?ReleaseDto

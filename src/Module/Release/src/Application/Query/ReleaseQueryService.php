@@ -92,12 +92,14 @@ final readonly class ReleaseQueryService
     }
 
     /**
-     * @return list<array{version: string, reference: string, storage_key: ?string}>
+     * @param list<string> $packageNames
+     *
+     * @return list<array{package_name: string, version: string, reference: string, storage_key: ?string}>
      */
-    public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+    public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
     {
-        return $this->releaseRepository->archiveReferencesForPackage(
-            $packageName,
+        return $this->releaseRepository->archiveReferencesForPackages(
+            $packageNames,
             $this->requireOrganizationId($organizationId),
         );
     }

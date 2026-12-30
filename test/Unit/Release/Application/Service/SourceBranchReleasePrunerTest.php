@@ -186,7 +186,7 @@ final class PrunerRepositoryStub implements ReleaseRepositoryInterface
         return null;
     }
 
-    public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+    public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
     {
         return [];
     }

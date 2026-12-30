@@ -47,9 +47,9 @@ final readonly class ReleaseApiFacadeAdapter implements ReleaseQueryPort, Releas
         return $this->releaseApiFacade->distStorageKeysForPackage($packageName, $organizationId);
     }
 
-    public function archiveReferencesForPackage(string $organizationId, string $packageName): array
+    public function archiveReferencesForPackages(string $organizationId, array $packageNames): array
     {
-        return $this->releaseApiFacade->archiveReferencesForPackage($packageName, $organizationId);
+        return $this->releaseApiFacade->archiveReferencesForPackages($packageNames, $organizationId);
     }
 
     public function updateDistStorageMetadata(

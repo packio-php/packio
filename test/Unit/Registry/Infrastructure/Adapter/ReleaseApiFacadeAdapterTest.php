@@ -14,22 +14,23 @@ use PHPUnit\Framework\TestCase;
 final class ReleaseApiFacadeAdapterTest extends TestCase
 {
     #[Test]
-    public function returnsArchiveReferencesOfThePackage(): void
+    public function returnsArchiveReferencesOfThePackages(): void
     {
         $references = [[
-            'version'     => '1.0.0',
-            'reference'   => 'ref',
-            'storage_key' => null,
+            'package_name' => 'vendor/package',
+            'version'      => '1.0.0',
+            'reference'    => 'ref',
+            'storage_key'  => null,
         ]];
         $facade     = $this->createMock(ReleaseApiFacadeInterface::class);
-        $facade->expects(self::once())->method('archiveReferencesForPackage')
-            ->with('vendor/package', 'org-1')
+        $facade->expects(self::once())->method('archiveReferencesForPackages')
+            ->with(['vendor/package', 'vendor/other'], 'org-1')
             ->willReturn($references)
         ;
 
         self::assertSame(
             $references,
-            new ReleaseApiFacadeAdapter($facade)->archiveReferencesForPackage('org-1', 'vendor/package'),
+            new ReleaseApiFacadeAdapter($facade)->archiveReferencesForPackages('org-1', ['vendor/package', 'vendor/other']),
         );
     }
 }

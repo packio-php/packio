@@ -363,7 +363,7 @@ final readonly class FakeReleaseStorageMetadataPort implements ReleaseStorageMet
         return [];
     }
 
-    public function archiveReferencesForPackage(string $organizationId, string $packageName): array
+    public function archiveReferencesForPackages(string $organizationId, array $packageNames): array
     {
         return [];
     }

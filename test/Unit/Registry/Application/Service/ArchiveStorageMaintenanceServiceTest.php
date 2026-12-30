@@ -6,6 +6,7 @@ namespace PackioTest\Unit\Registry\Application\Service;
 
 use Cake\Chronos\Chronos;
 use Closure;
+use InvalidArgumentException;
 use Packio\Registry\Api\Dto\ArchiveStorageCleanupStart;
 use Packio\Registry\Application\Port\JobSchedulerPort;
 use Packio\Registry\Application\Port\OrganizationStatusPort;
@@ -29,7 +30,9 @@ use Throwable;
 use function array_column;
 use function array_diff;
 use function array_map;
+use function array_sum;
 use function array_values;
+use function count;
 use function sprintf;
 use function strlen;
 
@@ -37,6 +40,7 @@ use function strlen;
 final class ArchiveStorageMaintenanceServiceTest extends TestCase
 {
     private const string ORG    = '018fd3a2-6c1e-7b3a-9f10-2a4b5c6d7e8f';
+    private const string ORG_B  = '018fd3a2-6c1e-7b3a-9f10-2a4b5c6d7e90';
     private const string RUN_ID = '0197d9a0-0000-7000-8000-000000000001';
 
     private InMemoryPackageArchiveStorage $storage;
@@ -45,8 +49,11 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
     /** @var array<string, list<array{version: string, reference: string, storage_key: null|string}>> */
     private array $releases = [];
 
-    /** @var list<string> */
-    private array $loadedPackages = [];
+    /** @var array<string, string> names as stored, where they differ from the path */
+    private array $storedNames = [];
+
+    /** @var list<array{string, list<string>}> */
+    private array $versionReads = [];
 
     /** @var list<string> */
     private array $deletingOrganizations = [];
@@ -155,7 +162,7 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
     }
 
     #[Test]
-    public function itLoadsVersionsOncePerPackage(): void
+    public function itLoadsVersionsOfSeveralPackagesTogether(): void
     {
         $this->file('acme/one', '1.0.0', 'a');
         $this->file('acme/one', '2.0.0', 'b');
@@ -163,7 +170,133 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
 
         $this->checkedOrphans();
 
-        self::assertSame(['acme/one', 'acme/two'], $this->loadedPackages);
+        self::assertSame([[self::ORG, ['acme/one', 'acme/two']]], $this->versionReads);
+    }
+
+    #[Test]
+    #[DataProvider('packageCounts')]
+    public function itReadsVersionsOncePerGroupOfPackages(int $packages, int $reads): void
+    {
+        $orphans = [];
+        for ($i = 0; $i < $packages; ++$i) {
+            $name = sprintf('acme/p%04d', $i);
+            $this->file($name, '1.0.0', 'live');
+            $orphans[]             = $this->file($name, '1.0.0', 'gone');
+            $this->releases[$name] = [$this->release('1.0.0', 'live')];
+        }
+
+        self::assertSame($orphans, $this->checkedOrphans());
+        self::assertCount($reads, $this->versionReads);
+        self::assertSame($packages, array_sum(array_map(static fn (array $read): int => count($read[1]), $this->versionReads)));
+    }
+
+    /** @return iterable<string, array{int, int}> */
+    public static function packageCounts(): iterable
+    {
+        yield 'a full group' => [200, 1];
+
+        yield 'one more' => [201, 2];
+
+        yield 'several groups' => [450, 3];
+    }
+
+    #[Test]
+    public function aPackageThatShowsUpAgainInALaterGroupIsReadAgain(): void
+    {
+        $this->file('acme/one', '1.0.0', 'live');
+        for ($i = 0; $i < 200; ++$i) {
+            $name = sprintf('acme/p%04d', $i);
+            $this->file($name, '1.0.0', 'live');
+            $this->releases[$name] = [$this->release('1.0.0', 'live')];
+        }
+        $this->file('acme/one', '2.0.0', 'live');
+        $orphan                     = $this->file('acme/one', '3.0.0', 'gone');
+        $this->releases['acme/one'] = [$this->release('1.0.0', 'live'), $this->release('2.0.0', 'live')];
+
+        self::assertSame([$orphan], $this->checkedOrphans());
+        self::assertCount(2, $this->versionReads);
+    }
+
+    #[Test]
+    public function aLargePackageIsReadOnce(): void
+    {
+        for ($i = 0; $i < 1000; ++$i) {
+            $this->file('acme/one', '1.0.' . $i, 'live');
+            $this->releases['acme/one'][] = $this->release('1.0.' . $i, 'live');
+        }
+        $orphan = $this->file('acme/one', '2.0.0', 'gone');
+
+        self::assertSame([$orphan], $this->checkedOrphans());
+        self::assertSame([[self::ORG, ['acme/one']]], $this->versionReads);
+    }
+
+    #[Test]
+    public function neighbouringOrganizationsAreJudgedSeparately(): void
+    {
+        $this->file('acme/one', '1.0.0', 'live');
+        $orphan                     = $this->put($this->keys->key(self::ORG_B, 'acme/one', '1.0.0', 'live'));
+        $this->releases['acme/one'] = [$this->release('1.0.0', 'live')];
+
+        self::assertSame([$orphan], $this->checkedOrphans());
+        self::assertSame([[self::ORG, ['acme/one']], [self::ORG_B, ['acme/one']]], $this->versionReads);
+    }
+
+    #[Test]
+    public function anOrganizationBeingDeletedDoesNotHideItsNeighbour(): void
+    {
+        $this->file('acme/one', '1.0.0', 'gone');
+        $orphan                      = $this->put($this->keys->key(self::ORG_B, 'acme/one', '1.0.0', 'gone'));
+        $this->deletingOrganizations = [self::ORG];
+
+        self::assertSame([$orphan], $this->checkedOrphans());
+    }
+
+    #[Test]
+    public function aStoredNameInAnotherCaseProtectsItsFiles(): void
+    {
+        $this->file('acme/one', '1.0.0', 'live');
+        $this->file('acme/two', '1.0.0', 'live');
+        $orphan            = $this->file('acme/two', '1.0.0', 'gone');
+        $this->storedNames = [
+            'acme/two' => " Acme/Two\n",
+        ];
+        $this->releases = [
+            'acme/one' => [$this->release('1.0.0', 'live')],
+            'acme/two' => [$this->release('1.0.0', 'live')],
+        ];
+
+        self::assertSame([$orphan], $this->checkedOrphans());
+    }
+
+    #[Test]
+    public function aVersionWithoutAReferenceDoesNotHideOtherPackages(): void
+    {
+        $this->file('acme/two', '1.0.0', 'live');
+        $orphan         = $this->file('acme/one', '1.0.0', 'gone');
+        $this->releases = [
+            'acme/one' => [$this->release('1.0.0', '')],
+            'acme/two' => [$this->release('1.0.0', 'live')],
+        ];
+
+        self::assertSame([$orphan], $this->checkedOrphans());
+    }
+
+    #[Test]
+    public function aStoredNameWithoutAPathFailsTheCheck(): void
+    {
+        $this->file('acme/one', '1.0.0', 'live');
+        $this->storedNames = [
+            'acme/one' => 'broken',
+        ];
+        $this->releases['acme/one'] = [$this->release('1.0.0', 'live')];
+
+        $repository = $this->repository();
+        $repository->expects(self::never())->method('completeCheck');
+        $repository->expects(self::once())->method('failCheck')->willReturn(true);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->service($repository)->check(self::RUN_ID);
     }
 
     #[Test]
@@ -739,16 +872,25 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
         ?JobSchedulerPort $scheduler = null,
     ): ArchiveStorageMaintenanceService {
         $releases = $this->createStub(ReleaseStorageMetadataPort::class);
-        $releases->method('archiveReferencesForPackage')->willReturnCallback(
-            function(string $organizationId, string $packageName): array {
-                self::assertSame(self::ORG, $organizationId);
-                $this->loadedPackages[] = $packageName;
-                $this->calls[]          = 'versions';
+        $releases->method('archiveReferencesForPackages')->willReturnCallback(
+            function(string $organizationId, array $packageNames): array {
+                $this->versionReads[] = [$organizationId, array_values($packageNames)];
+                $this->calls[]        = 'versions';
                 if ($this->releasesError instanceof RuntimeException) {
                     throw $this->releasesError;
                 }
 
-                return $this->releases[$packageName] ?? [];
+                $rows = [];
+                foreach (self::ORG === $organizationId ? $packageNames : [] as $packageName) {
+                    foreach ($this->releases[$packageName] ?? [] as $release) {
+                        $rows[] = [
+                            'package_name' => $this->storedNames[$packageName] ?? $packageName,
+                            ...$release,
+                        ];
+                    }
+                }
+
+                return $rows;
             },
         );
         $organizations = $this->createStub(OrganizationStatusPort::class);

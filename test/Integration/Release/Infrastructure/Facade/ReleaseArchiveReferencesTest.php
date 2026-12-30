@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Traversable;
 
 use function array_column;
+use function array_map;
 use function iterator_count;
 use function json_encode;
 use function usort;
@@ -46,7 +47,7 @@ final class ReleaseArchiveReferencesTest extends IntegrationTestCase
         $this->publish('vendor/one', '6.0.0', [], self::ORG_B);
         $this->deactivate('vendor/one', '1.0.0');
 
-        $references = $this->facade()->archiveReferencesForPackage('vendor/one', self::ORG_A);
+        $references = $this->facade()->archiveReferencesForPackages(['vendor/one'], self::ORG_A);
         usort($references, static fn (array $left, array $right): int => $left['version'] <=> $right['version']);
 
         self::assertSame(['1.0.0', '2.0.0', '3.0.0', '4.0.0'], array_column($references, 'version'));
@@ -60,8 +61,24 @@ final class ReleaseArchiveReferencesTest extends IntegrationTestCase
         $this->publish('Acme/Tool', '1.0.0', []);
         $this->publish(" acme/tool\n", '2.0.0', []);
 
-        self::assertCount(2, $this->facade()->archiveReferencesForPackage('acme/tool', self::ORG_A));
-        self::assertCount(2, $this->facade()->archiveReferencesForPackage('ACME/TOOL', self::ORG_A));
+        self::assertCount(2, $this->facade()->archiveReferencesForPackages(['acme/tool'], self::ORG_A));
+        self::assertCount(2, $this->facade()->archiveReferencesForPackages(['ACME/TOOL'], self::ORG_A));
+    }
+
+    #[Test]
+    public function returnsSeveralPackagesWithTheirStoredNames(): void
+    {
+        $this->publish('Acme/Tool', '1.0.0', []);
+        $this->publish('vendor/one', '2.0.0', []);
+        $this->publish('vendor/two', '3.0.0', []);
+
+        $references = $this->facade()->archiveReferencesForPackages(['acme/tool', 'vendor/two', 'vendor/none'], self::ORG_A);
+
+        self::assertEqualsCanonicalizing(
+            [['Acme/Tool', '1.0.0'], ['vendor/two', '3.0.0']],
+            array_map(static fn (array $row): array => [$row['package_name'], $row['version']], $references),
+        );
+        self::assertSame([], $this->facade()->archiveReferencesForPackages([], self::ORG_A));
     }
 
     #[Test]
@@ -69,7 +86,7 @@ final class ReleaseArchiveReferencesTest extends IntegrationTestCase
     {
         $this->publish("Acme/\u{C9}", '1.0.0', []);
 
-        self::assertCount(1, $this->facade()->archiveReferencesForPackage("acme/\u{C9}", self::ORG_A));
+        self::assertCount(1, $this->facade()->archiveReferencesForPackages(["acme/\u{C9}"], self::ORG_A));
     }
 
     #[Test]
@@ -97,7 +114,7 @@ final class ReleaseArchiveReferencesTest extends IntegrationTestCase
 
         $this->expectException(JsonException::class);
 
-        $this->facade()->archiveReferencesForPackage('vendor/one', self::ORG_A);
+        $this->facade()->archiveReferencesForPackages(['vendor/one'], self::ORG_A);
     }
 
     #[Test]
@@ -111,7 +128,7 @@ final class ReleaseArchiveReferencesTest extends IntegrationTestCase
         self::assertGreaterThan(0, iterator_count($heap));
         $heap->clean();
 
-        self::assertCount(1, $this->facade()->archiveReferencesForPackage('vendor/one', self::ORG_A));
+        self::assertCount(1, $this->facade()->archiveReferencesForPackages(['vendor/one'], self::ORG_A));
         self::assertSame(0, iterator_count($heap));
     }
 

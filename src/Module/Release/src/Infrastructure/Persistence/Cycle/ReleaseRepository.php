@@ -11,6 +11,7 @@ use Common\Persistence\Cycle\HasDatabaseAccessTrait;
 use Cycle\Database\DatabaseInterface;
 use Cycle\Database\Injection\Expression;
 use Cycle\Database\Injection\Fragment;
+use Cycle\Database\Injection\Parameter;
 use Cycle\Database\Query\OnConflict;
 use Cycle\ORM\Heap\Node;
 use Cycle\ORM\SchemaInterface;
@@ -22,6 +23,7 @@ use Sirix\Cycle\Extension\Repository\AbstractWriteRepository;
 use Throwable;
 
 use function array_key_exists;
+use function array_map;
 use function array_values;
 use function is_array;
 use function is_string;
@@ -223,14 +225,22 @@ final class ReleaseRepository extends AbstractWriteRepository implements Release
         return $result;
     }
 
-    public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+    public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
     {
+        if ([] === $packageNames) {
+            return [];
+        }
+
         $rows = $this->database()
-            ->select(['version', 'reference', 'dist_data'])
+            ->select(['package_name', 'version', 'reference', 'dist_data'])
             ->from('releases')
             ->where('organization_id', $organizationId)
             // The same trim set and lowercasing as the archive key: "C" keeps LOWER() ASCII-only, like strtolower().
-            ->where(new Fragment("LOWER(BTRIM(package_name, E' \\t\\n\\r\\x0B') COLLATE \"C\")"), strtolower(trim($packageName)))
+            ->where(
+                new Fragment("LOWER(BTRIM(package_name, E' \\t\\n\\r\\x0B') COLLATE \"C\")"),
+                'IN',
+                new Parameter(array_map(static fn (string $packageName): string => strtolower(trim($packageName)), $packageNames)),
+            )
             ->fetchAll()
         ;
 
@@ -241,9 +251,10 @@ final class ReleaseRepository extends AbstractWriteRepository implements Release
             $key      = is_array($storage) ? ($storage['key'] ?? null) : null;
 
             $result[] = [
-                'version'     => (string) $row['version'],
-                'reference'   => (string) $row['reference'],
-                'storage_key' => is_string($key) && '' !== $key ? $key : null,
+                'package_name' => (string) $row['package_name'],
+                'version'      => (string) $row['version'],
+                'reference'    => (string) $row['reference'],
+                'storage_key'  => is_string($key) && '' !== $key ? $key : null,
             ];
         }
 

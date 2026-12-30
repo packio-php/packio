@@ -40,6 +40,9 @@ final readonly class ArchiveStorageMaintenanceService
     /** Both the least age of an orphan and the longest life of a report. */
     private const int THRESHOLD_HOURS = 24;
 
+    /** Packages whose versions are read by one query: reading them one by one scans the organization each time. */
+    private const int PACKAGES_PER_READ = 200;
+
     /** Files per job step: a step has to stay far below the 30 minutes after which the worker gives a job up. */
     private const int CLEANUP_BATCH = 500;
 
@@ -175,7 +178,7 @@ final readonly class ArchiveStorageMaintenanceService
                 }
 
                 foreach (array_chunk($files, self::RECHECK_CHUNK) as $chunk) {
-                    $orphans = $this->findOrphans($organizationId, $packageName, $chunk, Chronos::now('UTC'));
+                    $orphans = $this->findOrphans($organizationId, [$packageName], $chunk, Chronos::now('UTC'));
                     foreach ($chunk as $file) {
                         if (! in_array($file, $orphans, true)) {
                             $kept[] = $file->key;
@@ -229,8 +232,9 @@ final readonly class ArchiveStorageMaintenanceService
         $now               = Chronos::now('UTC');
         $orphans           = [];
         $unrecognizedCount = 0;
-        $package           = null;
+        $organizationId    = '';
         $files             = [];
+        $packageNames      = [];
 
         foreach ($this->packageArchiveStorage->list($this->packageArchiveKeyGenerator->organizationsPrefix()) as $file) {
             $owner = $this->packageArchiveKeyGenerator->parse($file->key);
@@ -240,39 +244,42 @@ final readonly class ArchiveStorageMaintenanceService
                 continue;
             }
 
-            // Files of one package follow each other; if they do not, its versions are only loaded again.
-            if ($owner !== $package) {
-                $orphans += $this->orphanRows($package, $files, $now);
-                $package = $owner;
-                $files   = [];
+            // A package whose files do not follow each other may span two groups: its versions are only read again.
+            $isGroupFull = ! isset($packageNames[$owner['packageName']]) && self::PACKAGES_PER_READ === count($packageNames);
+            if ($owner['organizationId'] !== $organizationId || $isGroupFull) {
+                $orphans += $this->orphanRows($organizationId, $packageNames, $files, $now);
+                $organizationId = $owner['organizationId'];
+                $files          = [];
+                $packageNames   = [];
             }
 
-            $files[] = $file;
+            $files[]                             = $file;
+            $packageNames[$owner['packageName']] = true;
         }
 
-        $orphans += $this->orphanRows($package, $files, $now);
+        $orphans += $this->orphanRows($organizationId, $packageNames, $files, $now);
 
         return [array_values($orphans), $unrecognizedCount];
     }
 
     /**
-     * @param null|array{organizationId: string, packageName: string} $package
-     * @param list<ArchiveObject>                                     $files
+     * @param array<string, true> $packageNames
+     * @param list<ArchiveObject> $files
      *
      * @return array<string, array{storage_key: string, organization_id: string, package_name: string, size: int}>
      */
-    private function orphanRows(?array $package, array $files, Chronos $now): array
+    private function orphanRows(string $organizationId, array $packageNames, array $files, Chronos $now): array
     {
-        if (null === $package) {
+        if ([] === $files) {
             return [];
         }
 
         $rows = [];
-        foreach ($this->findOrphans($package['organizationId'], $package['packageName'], $files, $now) as $file) {
+        foreach ($this->findOrphans($organizationId, array_keys($packageNames), $files, $now) as $file) {
             $rows[$file->key] = [
                 'storage_key'     => $file->key,
-                'organization_id' => $package['organizationId'],
-                'package_name'    => $package['packageName'],
+                'organization_id' => $organizationId,
+                'package_name'    => $this->packageArchiveKeyGenerator->parse($file->key)['packageName'] ?? '',
                 'size'            => $file->size ?? 0,
             ];
         }
@@ -314,23 +321,25 @@ final readonly class ArchiveStorageMaintenanceService
      * The only rule that makes a file deletable. The files have to be listed before the call:
      * versions read earlier could miss one created in between.
      *
-     * @param list<ArchiveObject> $files files of this package
+     * @param list<string>        $packageNames
+     * @param list<ArchiveObject> $files        files of these packages
      *
      * @return list<ArchiveObject>
      */
-    private function findOrphans(string $organizationId, string $packageName, array $files, Chronos $now): array
+    private function findOrphans(string $organizationId, array $packageNames, array $files, Chronos $now): array
     {
         $livePaths = [];
-        foreach ($this->releaseStorageMetadataPort->archiveReferencesForPackage($organizationId, $packageName) as $version) {
+        foreach ($this->releaseStorageMetadataPort->archiveReferencesForPackages($organizationId, $packageNames) as $version) {
             if (null !== $version['storage_key']) {
                 $livePaths[$version['storage_key']] = true;
             }
 
-            // Without a reference there is no computed path.
+            // Without a reference there is no computed path. Any other error of key() has to fail the caller:
+            // a skipped version would leave its file unprotected.
             if ('' !== trim($version['reference'])) {
                 $livePaths[$this->packageArchiveKeyGenerator->key(
                     $organizationId,
-                    $packageName,
+                    $version['package_name'],
                     $version['version'],
                     $version['reference'],
                 )] = true;

@@ -60,7 +60,7 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
-            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
             {
                 return [];
             }
@@ -149,7 +149,7 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
-            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
             {
                 return [];
             }
@@ -247,7 +247,7 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
-            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
             {
                 return [];
             }
@@ -313,7 +313,7 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                 return null;
             }
 
-            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
             {
                 return [];
             }
@@ -392,7 +392,7 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
-            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
             {
                 return [];
             }
@@ -471,7 +471,7 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                     : null;
             }
 
-            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
             {
                 return [];
             }
@@ -534,7 +534,7 @@ final class ReleaseCommandServiceTest extends UnitTestCase
                 return null;
             }
 
-            public function archiveReferencesForPackage(string $packageName, string $organizationId): array
+            public function archiveReferencesForPackages(array $packageNames, string $organizationId): array
             {
                 return [];
             }

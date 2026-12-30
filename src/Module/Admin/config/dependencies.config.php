@@ -35,6 +35,7 @@ use Packio\Admin\Infrastructure\Handler\AdminSourceDeletionPreviewHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceForceFinalizeDeleteHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceForceRequeueDeleteHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceRequeueDeleteHandler;
+use Packio\Admin\Infrastructure\Handler\AdminSourceResyncHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourcesHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUserBanHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUsersHandler;
@@ -100,6 +101,7 @@ return [
             AdminPackagesHandler::class                   => ConfigAbstractFactory::class,
             AdminSourcesHandler::class                    => ConfigAbstractFactory::class,
             AdminSourceRequeueDeleteHandler::class        => ConfigAbstractFactory::class,
+            AdminSourceResyncHandler::class               => ConfigAbstractFactory::class,
             AdminSourceForceRequeueDeleteHandler::class   => ConfigAbstractFactory::class,
             AdminSourceCancelDeleteHandler::class         => ConfigAbstractFactory::class,
             AdminSourceDeleteHandler::class               => ConfigAbstractFactory::class,
@@ -225,6 +227,13 @@ return [
         ],
         AdminSourceRequeueDeleteHandler::class        => [
             SourceDeletionRecoveryService::class,
+            InertiaNotificationMessenger::class,
+        ],
+        AdminSourceResyncHandler::class               => [
+            OrganizationApiFacadeInterface::class,
+            SourceApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
+            LoggerInterface::class,
             InertiaNotificationMessenger::class,
         ],
         AdminSourceForceRequeueDeleteHandler::class   => [

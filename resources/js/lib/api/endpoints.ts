@@ -16,6 +16,8 @@ export const Endpoints = {
     verifyUser: (userUuid: string): string => `/admin/users/${userUuid}/verify`,
     packages: (): string => "/admin/packages",
     sources: (): string => "/admin/sources",
+    resyncSource: (sourceId: string): string =>
+      `/admin/sources/${sourceId}/resync`,
     requeueSourceDelete: (sourceId: string): string =>
       `/admin/sources/${sourceId}/requeue-delete`,
     forceRequeueSourceDelete: (sourceId: string): string =>

@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
+import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import { router } from "@/test/inertia";
 import AdminSources from "./Sources.svelte";
@@ -451,5 +452,65 @@ describe("Admin sources page", () => {
         preserveScroll: true,
       }),
     );
+  });
+
+  it.each(["table", "grid"] as const)(
+    "posts one re-sync per source with the return URL in %s view",
+    async (mode) => {
+      render(AdminSources, {
+        props: {
+          filters,
+          initial_list_view_mode: mode,
+          organizations: [organization],
+          pagination,
+          sources: [activeSource, { ...activeSource, id: "source-other" }],
+        },
+      });
+
+      const [first, second] = screen.getAllByRole("button", {
+        name: "Re-sync",
+      });
+      await fireEvent.click(first);
+      await fireEvent.click(first);
+
+      expect(router.post).toHaveBeenCalledTimes(1);
+      expect(first).toBeDisabled();
+      expect(second).toBeEnabled();
+
+      const url = router.post.mock.calls[0][0] as string;
+      expect(url).toContain("/admin/sources/source-active/resync?return_to=");
+      expect(decodeURIComponent(url)).toContain(
+        "return_to=/admin/sources?delete_health[]=stale_without_job",
+      );
+
+      router.post.mock.calls[0][2].onFinish();
+      await tick();
+
+      expect(first).toBeEnabled();
+    },
+  );
+
+  it.each([
+    ["inactive", { active: false, logical_status: "inactive" }],
+    ["archived", { archived: true, logical_status: "archived" }],
+    ["deleting", { status: "deleting", logical_status: "deleting" }],
+    [
+      "in a deleting organization",
+      { organization: { ...organization, status: "deleting" } },
+    ],
+  ])("has no re-sync button for a source that is %s", (_, overrides) => {
+    render(AdminSources, {
+      props: {
+        filters,
+        initial_list_view_mode: "table",
+        organizations: [organization],
+        pagination,
+        sources: [{ ...activeSource, ...overrides }],
+      },
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Re-sync" }),
+    ).not.toBeInTheDocument();
   });
 });

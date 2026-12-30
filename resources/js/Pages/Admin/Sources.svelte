@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { router } from "@inertiajs/svelte";
+  import { SvelteSet } from "svelte/reactivity";
   import {
     ChevronDown,
     ExternalLink,
@@ -104,6 +105,7 @@
   let listViewModeInitialized = $state(false);
   let recoveryModalSource: AdminSourcePayload | null = $state(null);
   let recoveryModalAction: RecoveryModalAction | null = $state(null);
+  const resyncingIds = new SvelteSet<string>();
   let currentSort = $derived(filters?.sort ?? "created_at");
   let currentDirection = $derived(filters?.direction ?? "desc");
 
@@ -362,6 +364,27 @@
   function closeRecoveryModal(): void {
     recoveryModalSource = null;
     recoveryModalAction = null;
+  }
+
+  function canResync(item: AdminSourcePayload): boolean {
+    return (
+      item.logical_status === "active" &&
+      item.organization?.status !== "deleting"
+    );
+  }
+
+  function resyncSource(id: string): void {
+    if (resyncingIds.has(id)) return;
+
+    resyncingIds.add(id);
+    router.post(
+      `${Endpoints.admin.resyncSource(id)}?return_to=${encodeURIComponent(adminSourcesReturnUrl())}`,
+      {},
+      {
+        preserveScroll: true,
+        onFinish: () => resyncingIds.delete(id),
+      },
+    );
   }
 
   function adminSourcesReturnUrl(): string {
@@ -867,6 +890,18 @@
                 </div>
               {:else}
                 <div class="mt-4 flex flex-wrap gap-2">
+                  {#if canResync(item)}
+                    <Button
+                      className="gap-2 rounded-full"
+                      disabled={resyncingIds.has(item.id)}
+                      type="button"
+                      variant="soft"
+                      onclick={() => resyncSource(item.id)}
+                    >
+                      <RefreshCw aria-hidden="true" size={15} />
+                      Re-sync
+                    </Button>
+                  {/if}
                   <Button
                     className="gap-2 rounded-full"
                     type="button"
@@ -1051,16 +1086,31 @@
                       </Button>
                     </div>
                   {:else}
-                    <Button
-                      aria-label="Delete source"
-                      className="h-9 w-9 justify-center rounded-full px-0"
-                      title="Delete source"
-                      type="button"
-                      variant="dangerSoft"
-                      onclick={() => openRecoveryModal(item, "delete")}
-                    >
-                      <Trash2 aria-hidden="true" size={15} />
-                    </Button>
+                    <div class="flex flex-wrap gap-2">
+                      {#if canResync(item)}
+                        <Button
+                          aria-label="Re-sync"
+                          className="h-9 w-9 justify-center rounded-full px-0"
+                          disabled={resyncingIds.has(item.id)}
+                          title="Re-sync"
+                          type="button"
+                          variant="soft"
+                          onclick={() => resyncSource(item.id)}
+                        >
+                          <RefreshCw aria-hidden="true" size={15} />
+                        </Button>
+                      {/if}
+                      <Button
+                        aria-label="Delete source"
+                        className="h-9 w-9 justify-center rounded-full px-0"
+                        title="Delete source"
+                        type="button"
+                        variant="dangerSoft"
+                        onclick={() => openRecoveryModal(item, "delete")}
+                      >
+                        <Trash2 aria-hidden="true" size={15} />
+                      </Button>
+                    </div>
                   {/if}
                 </td>
               </tr>

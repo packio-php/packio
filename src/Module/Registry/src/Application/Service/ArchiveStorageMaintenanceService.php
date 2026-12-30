@@ -17,11 +17,13 @@ use Packio\Registry\Domain\Repository\StorageMaintenanceRepositoryInterface;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 
-use function array_diff_key;
+use function array_chunk;
+use function array_diff;
 use function array_fill_keys;
 use function array_keys;
 use function array_push;
 use function array_values;
+use function count;
 use function in_array;
 use function trim;
 
@@ -40,6 +42,9 @@ final readonly class ArchiveStorageMaintenanceService
 
     /** Files per job step: a step has to stay far below the 30 minutes after which the worker gives a job up. */
     private const int CLEANUP_BATCH = 500;
+
+    /** Files deleted by one reading of the versions: a version that appears meanwhile must not lose its file. */
+    private const int RECHECK_CHUNK = 20;
 
     public function __construct(
         private StorageMaintenanceRepositoryInterface $storageMaintenanceRepository,
@@ -139,10 +144,11 @@ final readonly class ArchiveStorageMaintenanceService
      * and only the rows really removed from the list are counted.
      *
      * @param callable(string, Throwable): void $onDeleteFailure receives the path that could not be deleted
+     * @param callable(int): void               $onMissing       receives the number of files that were already gone
      *
      * @return null|StorageMaintenance the state after the step, null when it is no longer the cleanup of this run
      */
-    public function cleanup(string $runId, callable $onDeleteFailure): ?StorageMaintenance
+    public function cleanup(string $runId, callable $onDeleteFailure, callable $onMissing): ?StorageMaintenance
     {
         $state = $this->stateOfCleanup($runId);
         if (! $state instanceof StorageMaintenance || StorageMaintenance::STATUS_CLEANED === $state->status()) {
@@ -159,17 +165,31 @@ final readonly class ArchiveStorageMaintenanceService
         $failed  = [];
         foreach ($packages as $organizationId => $organizationPackages) {
             foreach ($organizationPackages as $packageName => $storageKeys) {
-                [$missing, $orphans, $needed] = $this->recheck($organizationId, $packageName, $storageKeys);
-                array_push($deleted, ...$missing);
-                array_push($kept, ...$needed);
+                $files   = $this->storedFiles($organizationId, $packageName, $storageKeys);
+                $missing = array_values(array_diff($storageKeys, array_keys($files)));
+                if ([] !== $missing) {
+                    // Counted as deleted: a step repeated after a crash cannot tell such a file
+                    // from one that the first attempt has deleted.
+                    array_push($deleted, ...$missing);
+                    $onMissing(count($missing));
+                }
 
-                foreach ($orphans as $storageKey) {
-                    try {
-                        $this->packageArchiveStorage->delete($storageKey);
-                        $deleted[] = $storageKey;
-                    } catch (Throwable $throwable) {
-                        $failed[] = $storageKey;
-                        $onDeleteFailure($storageKey, $throwable);
+                foreach (array_chunk($files, self::RECHECK_CHUNK) as $chunk) {
+                    $orphans = $this->findOrphans($organizationId, $packageName, $chunk, Chronos::now('UTC'));
+                    foreach ($chunk as $file) {
+                        if (! in_array($file, $orphans, true)) {
+                            $kept[] = $file->key;
+
+                            continue;
+                        }
+
+                        try {
+                            $this->packageArchiveStorage->delete($file->key);
+                            $deleted[] = $file->key;
+                        } catch (Throwable $throwable) {
+                            $failed[] = $file->key;
+                            $onDeleteFailure($file->key, $throwable);
+                        }
                     }
                 }
             }
@@ -273,14 +293,11 @@ final readonly class ArchiveStorageMaintenanceService
     }
 
     /**
-     * A file that is gone counts as deleted with its listed size: a step repeated after a crash
-     * cannot tell it from a file that the first attempt has deleted.
-     *
      * @param list<string> $storageKeys listed files of this package
      *
-     * @return array{list<string>, list<string>, list<string>} missing files, files to delete, files to keep
+     * @return array<string, ArchiveObject> those that are still in the storage, by path
      */
-    private function recheck(string $organizationId, string $packageName, array $storageKeys): array
+    private function storedFiles(string $organizationId, string $packageName, array $storageKeys): array
     {
         $listed = array_fill_keys($storageKeys, true);
         $files  = [];
@@ -290,16 +307,7 @@ final readonly class ArchiveStorageMaintenanceService
             }
         }
 
-        $orphans = [];
-        foreach ($this->findOrphans($organizationId, $packageName, array_values($files), Chronos::now('UTC')) as $file) {
-            $orphans[$file->key] = $file;
-        }
-
-        return [
-            array_keys(array_diff_key($listed, $files)),
-            array_keys($orphans),
-            array_keys(array_diff_key($files, $orphans)),
-        ];
+        return $files;
     }
 
     /**

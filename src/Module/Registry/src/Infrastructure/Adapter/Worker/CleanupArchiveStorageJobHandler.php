@@ -38,25 +38,40 @@ final readonly class CleanupArchiveStorageJobHandler implements JobHandlerInterf
         $failed     = 0;
         $firstPath  = '';
         $firstError = '';
+        $missing    = 0;
 
         try {
-            $state = $this->archiveStorageMaintenanceService->cleanup(
-                $runId,
-                static function(string $storageKey, Throwable $throwable) use (&$failed, &$firstPath, &$firstError): void {
-                    if (0 === $failed++) {
-                        $firstPath  = $storageKey;
-                        $firstError = $throwable->getMessage();
-                    }
-                },
-            );
+            try {
+                $state = $this->archiveStorageMaintenanceService->cleanup(
+                    $runId,
+                    static function(string $storageKey, Throwable $throwable) use (&$failed, &$firstPath, &$firstError): void {
+                        if (0 === $failed++) {
+                            $firstPath  = $storageKey;
+                            $firstError = $throwable->getMessage();
+                        }
+                    },
+                    static function(int $count) use (&$missing): void {
+                        $missing += $count;
+                    },
+                );
+            } finally {
+                // Also when a later package has broken the step.
+                if (0 < $failed) {
+                    $jobLogger->warning('Some archives could not be deleted.', [
+                        'run_id'      => $runId,
+                        'failed'      => $failed,
+                        'first_path'  => $firstPath,
+                        'first_error' => $firstError,
+                    ]);
+                }
 
-            if (0 < $failed) {
-                $jobLogger->warning('Some archives could not be deleted.', [
-                    'run_id'      => $runId,
-                    'failed'      => $failed,
-                    'first_path'  => $firstPath,
-                    'first_error' => $firstError,
-                ]);
+                // Expected after an interrupted step; otherwise the storage may be unmounted or misconfigured.
+                if (0 < $missing) {
+                    $jobLogger->warning('Some listed archives were already missing in the storage.', [
+                        'run_id'  => $runId,
+                        'missing' => $missing,
+                    ]);
+                }
             }
 
             if (! $state instanceof StorageMaintenance) {

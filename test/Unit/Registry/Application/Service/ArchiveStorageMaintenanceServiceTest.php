@@ -27,8 +27,10 @@ use RuntimeException;
 use Throwable;
 
 use function array_column;
+use function array_diff;
 use function array_map;
 use function array_values;
+use function sprintf;
 use function strlen;
 
 #[CoversClass(ArchiveStorageMaintenanceService::class)]
@@ -51,6 +53,8 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
 
     /** @var list<string> */
     private array $deleteFailures = [];
+
+    private int $missingFiles = 0;
 
     /** @var list<string> */
     private array $calls = [];
@@ -376,6 +380,39 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
     }
 
     #[Test]
+    public function aVersionThatAppearsDuringTheDeletionKeepsItsFile(): void
+    {
+        $files = [];
+        for ($i = 0; $i < 41; ++$i) {
+            $files[] = new ArchiveObject(
+                $this->keys->key(self::ORG, 'acme/one', '1.0.0', sprintf('ref-%02d', $i)),
+                7,
+                new Chronos('2026-01-01', 'UTC'),
+            );
+        }
+
+        $keys     = array_column($files, 'key');
+        $revived  = $keys[20];
+        $deleted  = [];
+        $listings = 0;
+        $storage  = $this->createStub(PackageArchiveStorageInterface::class);
+        $storage->method('list')->willReturnCallback(static function() use ($files, &$listings): array {
+            ++$listings;
+
+            return $files;
+        });
+        $storage->method('delete')->willReturnCallback(function(string $key) use (&$deleted): void {
+            $deleted[]                  = $key;
+            $this->releases['acme/one'] = [$this->release('1.0.0', 'ref-20')];
+        });
+
+        $expected = array_values(array_diff($keys, [$revived]));
+        self::assertSame([$expected, [$revived], []], $this->cleaned($keys, $storage));
+        self::assertSame($expected, $deleted);
+        self::assertSame(1, $listings);
+    }
+
+    #[Test]
     public function aMissingFileCountsAsDeletedWithoutADeletion(): void
     {
         $key     = $this->keys->key(self::ORG, 'acme/one', '1.0.0', 'a');
@@ -385,6 +422,7 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
         $storage->expects(self::never())->method('delete');
 
         self::assertSame([[$key], [], []], $this->cleaned([$key], $storage));
+        self::assertSame(1, $this->missingFiles);
     }
 
     #[Test]
@@ -429,7 +467,7 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
         $repository->expects(self::never())->method('completeCleanup');
 
         try {
-            $this->service($repository, $storage)->cleanup(self::RUN_ID, $this->neverFails());
+            $this->service($repository, $storage)->cleanup(self::RUN_ID, $this->neverFails(), static function(): void {});
             self::fail('The error has been swallowed.');
         } catch (RuntimeException $exception) {
             self::assertSame('Down.', $exception->getMessage());
@@ -453,7 +491,7 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
         $repository->method('settleCleanup')->willReturn(false);
         $repository->expects(self::never())->method('completeCleanup');
 
-        self::assertNull($this->service($repository)->cleanup(self::RUN_ID, $this->neverFails()));
+        self::assertNull($this->service($repository)->cleanup(self::RUN_ID, $this->neverFails(), static function(): void {}));
     }
 
     #[Test]
@@ -466,7 +504,7 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
         $repository->expects(self::never())->method('settleCleanup');
         $repository->expects(self::never())->method('completeCleanup');
 
-        self::assertNull($this->service($repository)->cleanup(self::RUN_ID, $this->neverFails()));
+        self::assertNull($this->service($repository)->cleanup(self::RUN_ID, $this->neverFails(), static function(): void {}));
     }
 
     /** @return iterable<string, array{null|StorageMaintenance}> */
@@ -492,7 +530,7 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
         $repository->expects(self::never())->method('orphans');
         $repository->expects(self::never())->method('completeCleanup');
 
-        self::assertSame($state, $this->service($repository)->cleanup(self::RUN_ID, $this->neverFails()));
+        self::assertSame($state, $this->service($repository)->cleanup(self::RUN_ID, $this->neverFails(), static function(): void {}));
     }
 
     #[Test]
@@ -623,6 +661,9 @@ final class ArchiveStorageMaintenanceServiceTest extends TestCase
             self::RUN_ID,
             function(string $storageKey, Throwable $throwable): void {
                 $this->deleteFailures[] = $storageKey . ': ' . $throwable->getMessage();
+            },
+            function(int $count): void {
+                $this->missingFiles += $count;
             },
         );
         self::assertInstanceOf(StorageMaintenance::class, $state);

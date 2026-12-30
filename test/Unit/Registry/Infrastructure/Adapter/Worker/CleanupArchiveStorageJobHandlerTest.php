@@ -24,6 +24,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
+use function str_ends_with;
+
 #[CoversClass(CleanupArchiveStorageJobHandler::class)]
 final class CleanupArchiveStorageJobHandlerTest extends TestCase
 {
@@ -124,7 +126,46 @@ final class CleanupArchiveStorageJobHandlerTest extends TestCase
         $storage->method('list')->willReturn([
             new ArchiveObject($this->key('a'), 7, new Chronos('2026-01-01', 'UTC')),
             new ArchiveObject($this->key('b'), 7, new Chronos('2026-01-01', 'UTC')),
+            new ArchiveObject($this->key('c', 'acme/later'), 7, new Chronos('2026-01-01', 'UTC')),
         ]);
+        $storage->method('delete')->willThrowException(new RuntimeException('Access denied.'));
+        $jobLogger = $this->createMock(JobLoggerInterface::class);
+        $jobLogger->expects(self::once())->method('warning')->with('Some archives could not be deleted.', [
+            'run_id'      => self::RUN_ID,
+            'failed'      => 3,
+            'first_path'  => $this->key('a'),
+            'first_error' => 'Access denied.',
+        ]);
+
+        self::assertSame(1, $this->handle([
+            'run_id' => self::RUN_ID,
+        ], StorageMaintenance::STATUS_CLEANING, $storage, jobLogger: $jobLogger)->deferSeconds());
+    }
+
+    #[Test]
+    public function itLogsFilesThatWereAlreadyMissing(): void
+    {
+        $jobLogger = $this->createMock(JobLoggerInterface::class);
+        $jobLogger->expects(self::once())->method('warning')->with('Some listed archives were already missing in the storage.', [
+            'run_id'  => self::RUN_ID,
+            'missing' => 3,
+        ]);
+
+        $this->handle([
+            'run_id' => self::RUN_ID,
+        ], StorageMaintenance::STATUS_CLEANING, jobLogger: $jobLogger);
+    }
+
+    #[Test]
+    public function itLogsFailedDeletionsWhenALaterPackageBreaksTheStep(): void
+    {
+        $storage = $this->createStub(PackageArchiveStorageInterface::class);
+        $storage->method('list')->willReturnCallback(fn (string $prefix): array => str_ends_with($prefix, '/acme/demo/')
+            ? [
+                new ArchiveObject($this->key('a'), 7, new Chronos('2026-01-01', 'UTC')),
+                new ArchiveObject($this->key('b'), 7, new Chronos('2026-01-01', 'UTC')),
+            ]
+            : throw new RuntimeException('Storage is down.'));
         $storage->method('delete')->willThrowException(new RuntimeException('Access denied.'));
         $jobLogger = $this->createMock(JobLoggerInterface::class);
         $jobLogger->expects(self::once())->method('warning')->with('Some archives could not be deleted.', [
@@ -134,9 +175,12 @@ final class CleanupArchiveStorageJobHandlerTest extends TestCase
             'first_error' => 'Access denied.',
         ]);
 
-        self::assertSame(1, $this->handle([
+        $jobResult = $this->handle([
             'run_id' => self::RUN_ID,
-        ], StorageMaintenance::STATUS_CLEANING, $storage, jobLogger: $jobLogger)->deferSeconds());
+        ], StorageMaintenance::STATUS_CLEANING, $storage, jobLogger: $jobLogger);
+
+        self::assertTrue($jobResult->shouldRetry());
+        self::assertSame('Storage is down.', $jobResult->getErrorMessage());
     }
 
     /** @param array<string, mixed> $payload */
@@ -156,7 +200,7 @@ final class CleanupArchiveStorageJobHandlerTest extends TestCase
             keptCount: 2,
             failedCount: 1,
         ));
-        $repository->method('orphans')->willReturn([$this->orphan('a'), $this->orphan('b')]);
+        $repository->method('orphans')->willReturn([$this->orphan('a'), $this->orphan('b'), $this->orphan('c', 'acme/later')]);
         $repository->method('settleCleanup')->willReturn(true);
 
         return new CleanupArchiveStorageJobHandler(new ArchiveStorageMaintenanceService(
@@ -172,18 +216,18 @@ final class CleanupArchiveStorageJobHandlerTest extends TestCase
     }
 
     /** @return array{storage_key: string, organization_id: string, package_name: string, size: int} */
-    private function orphan(string $reference): array
+    private function orphan(string $reference, string $packageName = 'acme/demo'): array
     {
         return [
-            'storage_key'     => $this->key($reference),
+            'storage_key'     => $this->key($reference, $packageName),
             'organization_id' => self::ORG,
-            'package_name'    => 'acme/demo',
+            'package_name'    => $packageName,
             'size'            => 7,
         ];
     }
 
-    private function key(string $reference): string
+    private function key(string $reference, string $packageName = 'acme/demo'): string
     {
-        return new PackageArchiveKeyGenerator('private')->key(self::ORG, 'acme/demo', '1.0.0', $reference);
+        return new PackageArchiveKeyGenerator('private')->key(self::ORG, $packageName, '1.0.0', $reference);
     }
 }

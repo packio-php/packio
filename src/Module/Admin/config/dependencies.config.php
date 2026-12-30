@@ -38,6 +38,7 @@ use Packio\Admin\Infrastructure\Handler\AdminSourceRequeueDeleteHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourceResyncHandler;
 use Packio\Admin\Infrastructure\Handler\AdminSourcesHandler;
 use Packio\Admin\Infrastructure\Handler\AdminStorageCheckHandler;
+use Packio\Admin\Infrastructure\Handler\AdminStorageCleanupHandler;
 use Packio\Admin\Infrastructure\Handler\AdminStorageHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUserBanHandler;
 use Packio\Admin\Infrastructure\Handler\AdminUsersHandler;
@@ -121,6 +122,7 @@ return [
             AdminSettingsUpdateHandler::class             => ConfigAbstractFactory::class,
             AdminStorageHandler::class                    => ConfigAbstractFactory::class,
             AdminStorageCheckHandler::class               => ConfigAbstractFactory::class,
+            AdminStorageCleanupHandler::class             => ConfigAbstractFactory::class,
             AdminStoragePageDataBuilder::class            => ConfigAbstractFactory::class,
             AdminUsersHandler::class                      => ConfigAbstractFactory::class,
             AdminUserBanHandler::class                    => ConfigAbstractFactory::class,
@@ -317,6 +319,12 @@ return [
             AdminStoragePageDataBuilder::class,
         ],
         AdminStorageCheckHandler::class               => [
+            ArchiveStorageMaintenanceApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
+            LoggerInterface::class,
+            InertiaNotificationMessenger::class,
+        ],
+        AdminStorageCleanupHandler::class             => [
             ArchiveStorageMaintenanceApiFacadeInterface::class,
             AuditApiFacadeInterface::class,
             LoggerInterface::class,

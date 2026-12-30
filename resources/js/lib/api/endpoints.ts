@@ -30,6 +30,8 @@ export const Endpoints = {
       `/admin/sources/${sourceId}/delete`,
     sourceDeletionPreview: (sourceId: string): string =>
       `/admin/sources/${sourceId}/deletion-preview`,
+    storage: (): string => "/admin/storage",
+    checkStorage: (): string => "/admin/storage/check",
     jobs: (): string => "/admin/jobs",
     job: (jobId: string): string => `/admin/jobs/${jobId}`,
     restartJob: (jobId: string): string => `/admin/jobs/${jobId}/restart`,

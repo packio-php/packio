@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Updated `egulias/email-validator`, `league/commonmark`, `nette/php-generator` and `nette/utils` to versions that fix newly published security advisories.
+
 ## [0.13.0] - 2026-12-26
 
 ### Added

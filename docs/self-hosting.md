@@ -168,6 +168,17 @@ The app applies database migrations on start. Read [Upgrade and rollback](operat
 
 Back up the database, the package archives, and `.env` (it holds the encryption key). The commands for the files in `deploy/` are in [Backup and restore](operations/backup-restore.md).
 
+## Cleaning up archive storage
+
+The admin **Storage** page (`/admin/storage`) finds orphaned archives: files that no package version uses, for example of deleted versions, packages and organizations. Hidden versions count as used, and files younger than 24 hours are never reported. The check and the deletion run in the `workers` container.
+
+1. Re-sync your sources first, from the admin Sources list or an organization's admin page, so that versions that no longer exist upstream are removed. Wait for the jobs to finish.
+2. Click **Check storage**. The check deletes nothing and shows the number and size of orphaned files by organization and package.
+3. Before the first cleanup, take a fresh [backup](#backups) of the archive storage. Deletion cannot be undone.
+4. Click **Delete orphaned files** and confirm. A report can be used for 24 hours; after that, run a new check.
+
+Do not delete anything if the database was restored from a backup older than the archive storage, or if another Packio installation uses the same storage: files that are still needed look orphaned.
+
 ## External PostgreSQL and S3 archives
 
 PostgreSQL: `compose.yaml` runs its own PostgreSQL 17 and fixes `DATABASE_HOST` to it, so `.env` cannot point the app at another database. To use your own server:

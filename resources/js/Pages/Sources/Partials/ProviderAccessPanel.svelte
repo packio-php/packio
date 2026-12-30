@@ -171,7 +171,7 @@
               {authorization.account_name || authorization.auth_strategy}
             </span>
             <span
-              class={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+              class={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                 isAuthorizationReconnectRequired(authorization)
                   ? "ui-badge-danger"
                   : "ui-badge-accent"

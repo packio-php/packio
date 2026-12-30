@@ -565,12 +565,12 @@
         </p>
         <div class="flex flex-wrap gap-2 pt-1">
           <span
-            class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
+            class="ui-badge-muted rounded-full px-2.5 py-1 text-xs font-medium"
           >
             {statusLabel(providerInstancePendingDelete.status)}
           </span>
           <span
-            class="ui-badge-muted rounded-full px-2.5 py-1 text-[11px] font-medium"
+            class="ui-badge-muted rounded-full px-2.5 py-1 text-xs font-medium"
           >
             {authModeLabels[providerInstancePendingDelete.auth_mode]}
           </span>

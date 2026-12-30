@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-30
+
+### Changed
+
+- The interface uses the Inter font, which also covers Cyrillic text. Page titles, package and source names, statistics and README headings are smaller, and the smallest labels are larger.
+
+### Security
+
+- Updated `egulias/email-validator`, `league/commonmark`, `nette/php-generator` and `nette/utils` to versions that fix newly published security advisories.
+
 ## [0.13.0] - 2026-12-26
 
 ### Added

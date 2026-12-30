@@ -348,7 +348,7 @@
           ? "ui-badge-accent"
           : "ui-badge-gold";
 
-    return `inline-flex w-fit items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 ${toneClass}`;
+    return `inline-flex w-fit items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium leading-4 ${toneClass}`;
   }
 
   function openRecoveryModal(
@@ -386,28 +386,28 @@
 
       <div class="grid gap-3 md:grid-cols-5">
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Sources</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Sources</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {source_stats.total}
           </p>
         </div>
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Active</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Active</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {source_stats.active} / {source_stats.inactive} inactive
           </p>
         </div>
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Archived</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Archived</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {source_stats.archived} / {source_stats.deleting} deleting
           </p>
         </div>
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">
+          <p class="text-xs uppercase tracking-wider ui-muted">
             Delete recovery
           </p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="mt-2 text-xl font-semibold ui-title">
             {source_stats.deleting_missing_jobs} / {source_stats.deleting_failed}
           </p>
           <p class="mt-1 text-xs ui-muted">
@@ -415,8 +415,8 @@
           </p>
         </div>
         <div class="ui-inset rounded-xl border p-4 theme-border">
-          <p class="text-xs uppercase tracking-[0.18em] ui-muted">Visibility</p>
-          <p class="mt-2 text-2xl font-semibold ui-title">
+          <p class="text-xs uppercase tracking-wider ui-muted">Visibility</p>
+          <p class="mt-2 text-xl font-semibold ui-title">
             {source_stats.public} / {source_stats.private}
           </p>
         </div>
@@ -445,7 +445,7 @@
                 </Button>
                 {#if activeFilterCount() > 0}
                   <span
-                    class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+                    class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
                     style="background-color: var(--accent); color: var(--button-primary-text);"
                   >
                     {activeFilterCount()}
@@ -633,7 +633,7 @@
                     <span>Advanced filters</span>
                     {#if activeAdvancedFilterCount() > 0}
                       <span
-                        class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold"
+                        class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold"
                         style="background-color: var(--accent); color: var(--button-primary-text);"
                       >
                         {activeAdvancedFilterCount()}

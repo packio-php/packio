@@ -16,7 +16,7 @@
   );
 </script>
 
-<span class="text-[10px] tracking-[0.14em] opacity-75">
+<span class="text-xs tracking-wider opacity-75">
   {#if releaseUrl}
     <a
       class="hover:underline"

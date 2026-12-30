@@ -129,10 +129,10 @@
             class="ui-inset rounded-xl border p-4 theme-border"
             href={tile.href}
           >
-            <p class="text-xs uppercase tracking-[0.18em] ui-muted">
+            <p class="text-xs uppercase tracking-wider ui-muted">
               {tile.label}
             </p>
-            <p class="mt-2 text-2xl font-semibold ui-title">
+            <p class="mt-2 text-xl font-semibold ui-title">
               {tile.value ?? 0}
             </p>
           </Link>

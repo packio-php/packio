@@ -414,11 +414,7 @@
         >
           <span class="font-medium">{item.name}</span>
           {#if item.slug === organization?.slug}
-            <span
-              class={`${mobile ? "text-xs" : "text-[11px]"} uppercase tracking-[0.18em]`}
-            >
-              current
-            </span>
+            <span class="text-xs uppercase tracking-wider"> current </span>
           {/if}
         </button>
       {/each}
@@ -539,7 +535,7 @@
         {#if mobile}
           <span>
             <span
-              class="block text-[11px] font-medium uppercase tracking-[0.24em] ui-muted"
+              class="block text-xs font-medium uppercase tracking-wider ui-muted"
             >
               Organization
             </span>
@@ -548,9 +544,7 @@
             </span>
           </span>
         {:else}
-          <span class="uppercase tracking-[0.22em] text-xs ui-muted">
-            Org
-          </span>
+          <span class="uppercase tracking-wider text-xs ui-muted"> Org </span>
           <span class="max-w-40 truncate text-sm font-semibold">
             {organizationButtonLabel}
           </span>
@@ -586,9 +580,7 @@
             class="border-b px-4 py-3"
             style="border-color: var(--panel-border);"
           >
-            <p
-              class="text-[11px] font-medium uppercase tracking-[0.24em] ui-muted"
-            >
+            <p class="text-xs font-medium uppercase tracking-wider ui-muted">
               Organizations
             </p>
           </div>
@@ -632,7 +624,7 @@
           <BrandMark className="size-9 rounded-xl" svgClassName="size-9" />
           <div>
             <p
-              class="text-xs uppercase tracking-[0.32em]"
+              class="text-xs uppercase tracking-wider"
               style="color: var(--page-muted);"
             >
               {branding.domain}

@@ -37,7 +37,7 @@
 
 <AppShell title="Profile" {auth}>
   <section class="grid grid-cols-1 gap-6">
-    <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
+    <h2 class="text-2xl font-semibold" style="color: var(--page-ink);">
       Profile
     </h2>
 
@@ -57,7 +57,7 @@
               </Badge>
             {/each}
           </div>
-          <div class="mt-1 break-words text-[15px] ui-muted">
+          <div class="mt-1 break-words text-sm ui-muted">
             {profile?.email ?? ""}
           </div>
           <p class="mt-4 text-sm ui-muted">

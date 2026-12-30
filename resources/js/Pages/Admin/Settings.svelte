@@ -359,25 +359,25 @@
           <div class="mt-6 grid grid-cols-2 gap-3">
             <div class="ui-inset rounded-xl p-3">
               <p class="text-xs font-medium ui-muted">Total settings</p>
-              <p class="mt-1 text-2xl font-semibold ui-title">
+              <p class="mt-1 text-xl font-semibold ui-title">
                 {runtimeTotals.total}
               </p>
             </div>
             <div class="ui-inset rounded-xl p-3">
               <p class="text-xs font-medium ui-muted">Forced overrides</p>
-              <p class="mt-1 text-2xl font-semibold ui-title">
+              <p class="mt-1 text-xl font-semibold ui-title">
                 {runtimeTotals.forced}
               </p>
             </div>
             <div class="ui-inset rounded-xl p-3">
               <p class="text-xs font-medium ui-muted">Effective enabled</p>
-              <p class="mt-1 text-2xl font-semibold ui-title">
+              <p class="mt-1 text-xl font-semibold ui-title">
                 {runtimeTotals.enabled}
               </p>
             </div>
             <div class="ui-inset rounded-xl p-3">
               <p class="text-xs font-medium ui-muted">Effective disabled</p>
-              <p class="mt-1 text-2xl font-semibold ui-title">
+              <p class="mt-1 text-xl font-semibold ui-title">
                 {runtimeTotals.disabled}
               </p>
             </div>

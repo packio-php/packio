@@ -219,7 +219,7 @@ RUN groupadd --gid 1000 node \
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-runtime /usr/local/LICENSE /usr/local/LICENSE
 COPY --from=release-source --chown=node:node /app/LICENSE /app/THIRD_PARTY_NOTICES.md /app/
-COPY --from=release-source --chown=node:node /app/public/fonts/LICENSE-JetBrainsMono.txt /app/public/fonts/LICENSE-PlusJakartaSans.txt /app/public/fonts/
+COPY --from=release-source --chown=node:node /app/public/fonts/LICENSE-JetBrainsMono.txt /app/public/fonts/LICENSE-Inter.txt /app/public/fonts/
 COPY --from=frontend-build --chown=node:node /app/public/api-doc/assets/LICENSE /app/public/api-doc/assets/NOTICE /app/public/api-doc/assets/THIRD_PARTY_NOTICES.md /app/public/api-doc/assets/
 COPY --from=frontend-build --chown=node:node /app/public/api-doc/assets/swagger-ui-bundle.js.LICENSE.txt /app/public/api-doc/assets/swagger-ui-standalone-preset.js.LICENSE.txt /app/public/api-doc/assets/
 COPY --from=frontend-build --chown=node:node /app/data/ssr /app/data/ssr

@@ -26,7 +26,7 @@
 </script>
 
 <Card as="article" className="flex h-full flex-col rounded-[1.75rem] p-6">
-  <p class="ui-title text-2xl font-semibold truncate">
+  <p class="ui-title text-base font-semibold truncate">
     <Link class="ui-link-accent" href={packageDetailsUrl(section)}>
       {section.name}
     </Link>

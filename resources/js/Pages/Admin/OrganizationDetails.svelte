@@ -162,13 +162,13 @@
             </div>
             <div class="ui-inset rounded-xl border p-4 theme-border">
               <p class="ui-eyebrow">Members</p>
-              <p class="mt-2 text-2xl font-semibold ui-title">
+              <p class="mt-2 text-xl font-semibold ui-title">
                 {organization_record.members_count}
               </p>
             </div>
             <div class="ui-inset rounded-xl border p-4 theme-border">
               <p class="ui-eyebrow">Invitations</p>
-              <p class="mt-2 text-2xl font-semibold ui-title">
+              <p class="mt-2 text-xl font-semibold ui-title">
                 {organization_record.invitations_count}
               </p>
             </div>

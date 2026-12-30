@@ -109,7 +109,7 @@
 <AppShell title="Setup" {auth} width="4xl">
   <section class="grid gap-6">
     <div>
-      <h2 class="text-3xl font-semibold" style="color: var(--page-ink);">
+      <h2 class="text-2xl font-semibold" style="color: var(--page-ink);">
         Composer setup
       </h2>
       <p class="mt-2 text-sm ui-muted">

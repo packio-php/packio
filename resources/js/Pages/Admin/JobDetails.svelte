@@ -155,26 +155,26 @@
 
         <div class="mt-6 grid gap-4 lg:grid-cols-4">
           <div class="ui-inset rounded-xl border p-4 theme-border">
-            <p class="text-xs uppercase tracking-[0.18em] ui-muted">Status</p>
+            <p class="text-xs uppercase tracking-wider ui-muted">Status</p>
             <p class="mt-3">
               <Badge tone={jobStatusTone(job.status)}>{job.status}</Badge>
             </p>
           </div>
           <div class="ui-inset rounded-xl border p-4 theme-border">
-            <p class="text-xs uppercase tracking-[0.18em] ui-muted">Attempts</p>
-            <p class="mt-2 text-2xl font-semibold ui-title">
+            <p class="text-xs uppercase tracking-wider ui-muted">Attempts</p>
+            <p class="mt-2 text-xl font-semibold ui-title">
               {job.attemptCount}/{job.maxAttempts}
             </p>
           </div>
           <div class="ui-inset rounded-xl border p-4 theme-border">
-            <p class="text-xs uppercase tracking-[0.18em] ui-muted">Priority</p>
-            <p class="mt-2 text-2xl font-semibold ui-title">
+            <p class="text-xs uppercase tracking-wider ui-muted">Priority</p>
+            <p class="mt-2 text-xl font-semibold ui-title">
               {job.priority}
             </p>
           </div>
           <div class="ui-inset rounded-xl border p-4 theme-border">
-            <p class="text-xs uppercase tracking-[0.18em] ui-muted">Duration</p>
-            <p class="mt-2 text-2xl font-semibold ui-title">
+            <p class="text-xs uppercase tracking-wider ui-muted">Duration</p>
+            <p class="mt-2 text-xl font-semibold ui-title">
               {formatDuration(job.durationSeconds)}
             </p>
           </div>

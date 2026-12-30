@@ -12,6 +12,7 @@ use function preg_match;
 use function preg_quote;
 use function sprintf;
 use function str_contains;
+use function str_ends_with;
 use function strtolower;
 use function trim;
 
@@ -61,7 +62,8 @@ final readonly class PackageArchiveKeyGenerator
         $pattern = '#\A' . preg_quote($this->organizationsPrefix(), '#')
             . '([^/]+)/dist/([a-z0-9_.-]+/[a-z0-9_.-]+)/[^/]+_[^/]+\.[a-z0-9]+\z#';
 
-        if (1 !== preg_match($pattern, $path, $matches) || ! Uuid::isValid($matches[1])) {
+        // A local storage sidecar copied into a bucket is not an archive.
+        if (str_ends_with($path, '.metadata.json') || 1 !== preg_match($pattern, $path, $matches) || ! Uuid::isValid($matches[1])) {
             return null;
         }
 

@@ -100,6 +100,8 @@ final class PackageArchiveKeyGeneratorTest extends UnitTestCase
 
         yield 'uppercase package' => [$base . '/Acme/tools/1.0_ref.zip'];
 
+        yield 'metadata sidecar' => [$base . '/acme/tools/1.0_ref.zip.metadata.json'];
+
         yield 'no underscore' => [$base . '/acme/tools/1.0-ref.zip'];
 
         yield 'no extension' => [$base . '/acme/tools/1_ref'];

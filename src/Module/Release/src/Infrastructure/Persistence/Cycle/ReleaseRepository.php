@@ -229,14 +229,14 @@ final class ReleaseRepository extends AbstractWriteRepository implements Release
             ->select(['version', 'reference', 'dist_data'])
             ->from('releases')
             ->where('organization_id', $organizationId)
-            // The same trim set and lowercasing as the archive key.
-            ->where(new Fragment("LOWER(BTRIM(package_name, E' \\t\\n\\r\\x0B'))"), strtolower(trim($packageName)))
+            // The same trim set and lowercasing as the archive key: "C" keeps LOWER() ASCII-only, like strtolower().
+            ->where(new Fragment("LOWER(BTRIM(package_name, E' \\t\\n\\r\\x0B') COLLATE \"C\")"), strtolower(trim($packageName)))
             ->fetchAll()
         ;
 
         $result = [];
         foreach ($rows as $row) {
-            $distData = json_decode((string) $row['dist_data'], true);
+            $distData = json_decode((string) $row['dist_data'], true, flags: JSON_THROW_ON_ERROR);
             $storage  = is_array($distData) ? ($distData['storage'] ?? null) : null;
             $key      = is_array($storage) ? ($storage['key'] ?? null) : null;
 

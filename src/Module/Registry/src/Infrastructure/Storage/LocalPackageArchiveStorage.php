@@ -108,7 +108,12 @@ final readonly class LocalPackageArchiveStorage implements PackageArchiveStorage
             try {
                 $size         = $item->getSize();
                 $modifiedTime = $item->getMTime();
-            } catch (RuntimeException) {
+            } catch (RuntimeException $exception) {
+                clearstatcache(true, (string) $pathname);
+                if (file_exists((string) $pathname)) {
+                    throw $exception;
+                }
+
                 // The file vanished after it was listed.
                 continue;
             }

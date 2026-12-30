@@ -39,6 +39,8 @@ use PHPUnit\Framework\Attributes\Test;
 use function array_column;
 use function array_filter;
 use function array_first;
+use function array_flip;
+use function array_intersect_key;
 use function array_keys;
 use function array_values;
 use function bin2hex;
@@ -46,8 +48,10 @@ use function file_put_contents;
 use function in_array;
 use function is_array;
 use function json_encode;
+use function ksort;
 use function random_bytes;
 use function rawurlencode;
+use function sort;
 use function str_replace;
 use function str_starts_with;
 use function sys_get_temp_dir;
@@ -841,6 +845,123 @@ final class AdminFeatureTest extends FeatureTestCase
         $this->withCsrf()->post('/admin/organizations/some-org-id/delete', [
             'confirmationName' => 'some-org',
         ])->assertStatus(403);
+        $this->withCsrf()->post('/admin/organizations/some-org-id/resync-sources')->assertStatus(403);
+    }
+
+    #[Test]
+    public function itResyncsEveryActiveSourceOfAnOrganizationOnce(): void
+    {
+        $admin           = $this->createUser('resync-admin', ['admin']);
+        $owner           = $this->createUser('resync-owner');
+        $organizationDto = $this->createOrganization($owner);
+        $otherDto        = $this->createOrganization($owner);
+        $first           = $this->createSource($organizationDto, 'resync-first');
+        $second          = $this->createSource($organizationDto, 'resync-second');
+        $inactive        = $this->createSource($organizationDto, 'resync-inactive');
+        $archived        = $this->createSource($organizationDto, 'resync-archived');
+        $deleting        = $this->createSource($organizationDto, 'resync-deleting');
+        $pending         = $this->createSource($organizationDto, 'resync-pending');
+        $this->createSource($otherDto, 'resync-other');
+
+        /** @var SourceRepositoryInterface $sources */
+        $sources = $this->getService(SourceRepositoryInterface::class);
+        foreach ([[$inactive, 'deactivate'], [$archived, 'archive']] as [$sourceDto, $method]) {
+            $source = $sources->findByIdInOrganization($sourceDto->id, $organizationDto->id);
+            self::assertInstanceOf(Source::class, $source);
+            $source->{$method}();
+            $sources->save($source);
+        }
+        $this->markSourceDeletingWithoutRetainedJob($deleting);
+
+        /** @var SourceApiFacadeInterface $sourceApi */
+        $sourceApi = $this->getService(SourceApiFacadeInterface::class);
+        $sourceApi->scheduleSourceSync($pending->id, $organizationDto->id, 5);
+
+        $url = '/admin/organizations/' . $organizationDto->id;
+        $this->logIn($admin->email);
+        $this->withCsrf()->post($url . '/resync-sources')->assertRedirect($url);
+        self::assertSame('Re-sync: 2 queued, 4 skipped.', $this->adminOrganizationFlash($url, 'success'));
+
+        /** @var JobRepositoryInterface $jobs */
+        $jobs   = $this->getService(JobRepositoryInterface::class);
+        $queued = static function() use ($jobs, $organizationDto): array {
+            $priorities = [];
+            foreach ($jobs->findByOrganization($organizationDto->id, [
+                'type' => 'source.sync',
+            ]) as $job) {
+                $priorities[$job->payload()['source_id']][] = $job->priority();
+            }
+            ksort($priorities);
+
+            return $priorities;
+        };
+        $expected = [
+            $first->id   => [0],
+            $second->id  => [0],
+            $pending->id => [5],
+        ];
+        ksort($expected);
+        self::assertSame($expected, $queued());
+        self::assertCount(0, $jobs->findByOrganization($otherDto->id, [
+            'type' => 'source.sync',
+        ]));
+
+        $auditEntryDto = $this->latestOrganizationAuditEntry($organizationDto->id, 'organization.sources.resync_requested_by_admin');
+        self::assertSame($admin->id, $auditEntryDto->actorId);
+        self::assertEquals([
+            'admin_user_id'   => $admin->id,
+            'organization_id' => $organizationDto->id,
+            'queued'          => 2,
+            'skipped'         => 4,
+            'failed'          => 0,
+        ], array_intersect_key($auditEntryDto->context, array_flip(['admin_user_id', 'organization_id', 'queued', 'skipped', 'failed'])));
+
+        $this->withCsrf()->post($url . '/resync-sources')->assertRedirect($url);
+        self::assertSame($expected, $queued());
+
+        /** @var AuditApiFacadeInterface $audit */
+        $audit  = $this->getService(AuditApiFacadeInterface::class);
+        $counts = [];
+        foreach ($audit->recentBySubject('organization', $organizationDto->id, 20) as $entry) {
+            if ('organization.sources.resync_requested_by_admin' === $entry->event) {
+                $counts[] = $entry->context['queued'];
+            }
+        }
+        sort($counts);
+        self::assertSame([0, 2], $counts);
+    }
+
+    #[Test]
+    public function itRejectsResyncForDeletingAndMissingOrganizations(): void
+    {
+        $admin           = $this->createUser('resync-reject-admin', ['admin']);
+        $organizationDto = $this->createOrganization($this->createUser('resync-reject-owner'));
+        $this->createSource($organizationDto, 'resync-reject');
+        $url = '/admin/organizations/' . $organizationDto->id;
+        $this->logIn($admin->email);
+        $this->withCsrf()->post($url . '/delete', [
+            'confirmationName' => $organizationDto->name,
+        ])->assertRedirect('/admin/organizations');
+
+        $this->withCsrf()->post($url . '/resync-sources')->assertRedirect($url);
+        self::assertSame('Organization is being deleted.', $this->adminOrganizationFlash($url, 'error'));
+
+        foreach (['0b9a4c3e-1d2f-4a5b-8c6d-7e8f9a0b1c2d', 'not-a-uuid'] as $missing) {
+            $this->withCsrf()->post('/admin/organizations/' . $missing . '/resync-sources')->assertRedirect('/admin/organizations');
+            self::assertSame('Organization not found.', $this->adminOrganizationFlash('/admin/organizations', 'error'));
+        }
+
+        /** @var JobRepositoryInterface $jobs */
+        $jobs = $this->getService(JobRepositoryInterface::class);
+        self::assertCount(0, $jobs->findByOrganization($organizationDto->id, [
+            'type' => 'source.sync',
+        ]));
+
+        /** @var AuditApiFacadeInterface $audit */
+        $audit = $this->getService(AuditApiFacadeInterface::class);
+        foreach ($audit->recentBySubject('organization', $organizationDto->id, 20) as $auditEntryDto) {
+            self::assertNotSame('organization.sources.resync_requested_by_admin', $auditEntryDto->event);
+        }
     }
 
     #[Test]

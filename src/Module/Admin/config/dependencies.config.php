@@ -22,6 +22,7 @@ use Packio\Admin\Infrastructure\Handler\AdminJobRestartHandler;
 use Packio\Admin\Infrastructure\Handler\AdminJobsHandler;
 use Packio\Admin\Infrastructure\Handler\AdminJobShowHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationDeleteHandler;
+use Packio\Admin\Infrastructure\Handler\AdminOrganizationResyncSourcesHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationsHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationShowHandler;
 use Packio\Admin\Infrastructure\Handler\AdminOrganizationUpdateHandler;
@@ -92,6 +93,7 @@ return [
             AdminOrganizationShowHandler::class           => ConfigAbstractFactory::class,
             AdminOrganizationUpdateHandler::class         => ConfigAbstractFactory::class,
             AdminOrganizationDeleteHandler::class         => ConfigAbstractFactory::class,
+            AdminOrganizationResyncSourcesHandler::class  => ConfigAbstractFactory::class,
             AdminDashboardPageDataBuilder::class          => ConfigAbstractFactory::class,
             AdminPackagesPageDataBuilder::class           => ConfigAbstractFactory::class,
             AdminSourcesPageDataBuilder::class            => ConfigAbstractFactory::class,
@@ -191,6 +193,13 @@ return [
         ],
         AdminOrganizationDeleteHandler::class         => [
             OrganizationApiFacadeInterface::class,
+            LoggerInterface::class,
+            InertiaNotificationMessenger::class,
+        ],
+        AdminOrganizationResyncSourcesHandler::class  => [
+            OrganizationApiFacadeInterface::class,
+            SourceApiFacadeInterface::class,
+            AuditApiFacadeInterface::class,
             LoggerInterface::class,
             InertiaNotificationMessenger::class,
         ],

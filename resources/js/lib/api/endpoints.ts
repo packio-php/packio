@@ -31,6 +31,8 @@ export const Endpoints = {
     jobs: (): string => "/admin/jobs",
     job: (jobId: string): string => `/admin/jobs/${jobId}`,
     restartJob: (jobId: string): string => `/admin/jobs/${jobId}/restart`,
+    organizationResyncSources: (orgId: string): string =>
+      `/admin/organizations/${orgId}/resync-sources`,
     organizationDelete: (orgId: string): string =>
       `/admin/organizations/${orgId}/delete`,
   },

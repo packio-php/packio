@@ -56,6 +56,10 @@ final class WorkerJobSchedulerAdapterTest extends TestCase
 
         yield 'canceled' => ['canceled', false];
 
+        yield 'held' => ['held', false];
+
+        yield 'audited' => ['audited', false];
+
         yield 'missing' => [null, false];
     }
 

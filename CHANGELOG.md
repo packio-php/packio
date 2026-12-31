@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The View and Restart actions in the admin Jobs list are icon buttons, like those in the admin Sources list.
+- The REST API block on the landing page shows request examples and, when the API documentation is public, a link to it.
 
 ### Fixed
 

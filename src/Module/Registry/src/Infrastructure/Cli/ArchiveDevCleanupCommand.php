@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Packio\Registry\Infrastructure\Cli;
 
+use Cake\Chronos\Chronos;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
-use Packio\Registry\Application\Dto\PackageData;
 use Packio\Registry\Application\Port\PackageQueryPort;
-use Packio\Registry\Application\Port\ReleaseQueryPort;
+use Packio\Registry\Application\Service\ArchiveStorageMaintenanceService;
 use Packio\Registry\Application\Storage\PackageArchiveKeyGenerator;
 use Packio\Registry\Application\Storage\PackageArchiveStorageInterface;
 use Packio\Shared\Api\Dto\OrganizationDto;
@@ -16,7 +16,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
+use function array_chunk;
 use function basename;
+use function count;
 use function sprintf;
 use function str_contains;
 use function str_ends_with;
@@ -31,9 +33,9 @@ final class ArchiveDevCleanupCommand extends Command
     public function __construct(
         private readonly OrganizationApiFacadeInterface $organizationApiFacade,
         private readonly PackageQueryPort $packageQueryPort,
-        private readonly ReleaseQueryPort $releaseQueryPort,
         private readonly PackageArchiveStorageInterface $packageArchiveStorage,
         private readonly PackageArchiveKeyGenerator $packageArchiveKeyGenerator,
+        private readonly ArchiveStorageMaintenanceService $archiveStorageMaintenanceService,
     ) {
         parent::__construct('storage:archives:cleanup-dev');
         $this->setDescription('Clean stale dev release archive objects');
@@ -103,7 +105,7 @@ final class ArchiveDevCleanupCommand extends Command
             'objects'         => 0,
             'candidates'      => 0,
             'deleted'         => 0,
-            'kept_current'    => 0,
+            'kept'            => 0,
             'skipped_public'  => 0,
             'skipped_non_dev' => 0,
         ];
@@ -125,69 +127,48 @@ final class ArchiveDevCleanupCommand extends Command
                 continue;
             }
 
-            $currentKeys = $this->currentArchiveKeys($organization->id, $package);
-            $prefix      = $this->packageArchiveKeyGenerator->packageDistPrefix($organization->id, $package->name);
-
-            foreach ($this->packageArchiveStorage->list($prefix) as $object) {
+            $prefix = $this->packageArchiveKeyGenerator->packageDistPrefix($organization->id, $package->name);
+            $files  = [];
+            foreach ($this->packageArchiveStorage->list($prefix) as $file) {
                 ++$stats['objects'];
 
-                if (isset($currentKeys[$object->key])) {
-                    ++$stats['kept_current'];
-
-                    continue;
-                }
-
-                if (! $this->isDevArchiveKey($object->key)) {
+                if (! $this->isDevArchiveKey($file->key)) {
                     ++$stats['skipped_non_dev'];
 
                     continue;
                 }
 
-                ++$stats['candidates'];
-                if ($delete) {
-                    $this->packageArchiveStorage->delete($object->key);
-                    ++$stats['deleted'];
-                    $output->writeln(sprintf('  <info>deleted</info> %s', $object->key));
+                $files[] = $file;
+            }
 
-                    continue;
+            foreach (array_chunk($files, ArchiveStorageMaintenanceService::RECHECK_CHUNK) as $chunk) {
+                $orphans = $this->archiveStorageMaintenanceService->findOrphans($organization->id, [$package->name], $chunk, Chronos::now('UTC'));
+                $stats['kept'] += count($chunk) - count($orphans);
+
+                foreach ($orphans as $orphan) {
+                    ++$stats['candidates'];
+                    if ($delete) {
+                        $this->packageArchiveStorage->delete($orphan->key);
+                        ++$stats['deleted'];
+                    }
+
+                    $output->writeln(sprintf('  <info>%s</info> %s', $delete ? 'deleted' : 'dry-run delete', $orphan->key));
                 }
-
-                $output->writeln(sprintf('  <info>dry-run delete</info> %s', $object->key));
             }
         }
 
         $output->writeln(sprintf(
-            '<info>Done.</info> packages=%d objects=%d candidates=%d deleted=%d kept_current=%d skipped_public=%d skipped_non_dev=%d',
+            '<info>Done.</info> packages=%d objects=%d candidates=%d deleted=%d kept=%d skipped_public=%d skipped_non_dev=%d',
             $stats['packages'],
             $stats['objects'],
             $stats['candidates'],
             $stats['deleted'],
-            $stats['kept_current'],
+            $stats['kept'],
             $stats['skipped_public'],
             $stats['skipped_non_dev'],
         ));
 
         return Command::SUCCESS;
-    }
-
-    /**
-     * @return array<string, true>
-     */
-    private function currentArchiveKeys(string $organizationId, PackageData $packageData): array
-    {
-        $keys = [];
-
-        foreach ($this->releaseQueryPort->releasesForPackage($organizationId, $packageData->name) as $releaseData) {
-            $keys[$this->packageArchiveKeyGenerator->key(
-                $organizationId,
-                $packageData->name,
-                $releaseData->version,
-                $releaseData->reference,
-                'zip',
-            )] = true;
-        }
-
-        return $keys;
     }
 
     private function isDevArchiveKey(string $key): bool

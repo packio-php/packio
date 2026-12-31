@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The View and Restart actions in the admin Jobs list are icon buttons, like those in the admin Sources list.
 - The README link on the package page is in the top card, next to the source, and is shown only when the package has a README.
+
+### Fixed
+
+- `storage:archives:cleanup-dev --delete` no longer deletes archives of hidden dev versions, archives stored under a recorded path, or files younger than 24 hours. The `kept_current` counter in its output is now `kept`.
 
 ## [0.14.0] - 2026-12-31
 

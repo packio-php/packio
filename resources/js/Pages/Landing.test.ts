@@ -18,6 +18,29 @@ describe("Landing", () => {
     expect(container.textContent).not.toContain("Packio");
   });
 
+  it("shows API examples for this installation", () => {
+    const { container } = render(Landing, {
+      app_base_url: "https://acme.test/",
+    });
+
+    expect(container.textContent).toContain(
+      "https://acme.test/api/v1/organizations/acme/packages",
+    );
+  });
+
+  it("links to the API documentation only when it is public", () => {
+    const { unmount } = render(Landing, { api_docs_public: true });
+    expect(
+      screen.getByRole("link", { name: "API documentation" }),
+    ).toHaveAttribute("href", "/api/doc");
+    unmount();
+
+    render(Landing, { api_docs_public: false });
+    expect(
+      screen.queryByRole("link", { name: "API documentation" }),
+    ).toBeNull();
+  });
+
   it("shows the legal notice only with OAuth providers", () => {
     setPageProps({
       legal: { privacy_url: "/privacy", terms_url: "/terms" },

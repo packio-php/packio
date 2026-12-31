@@ -6,6 +6,7 @@ namespace Packio\Application\Infrastructure\Handler;
 
 use Common\Branding\BrandingConfig;
 use Laminas\Diactoros\Response\RedirectResponse;
+use Packio\Admin\Api\ProjectSettingsApiFacadeInterface;
 use Packio\Identity\Api\Dto\OAuthProviderAvailability;
 use Packio\Identity\Api\OAuthApiFacadeInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -23,9 +24,14 @@ use function array_values;
 #[Get('/', name: 'root')]
 final readonly class RootRedirectHandler implements RequestHandlerInterface
 {
+    /**
+     * @param array{enabled?: bool, public?: bool} $docsConfig
+     */
     public function __construct(
         private OAuthApiFacadeInterface $oauthApiFacade,
         private BrandingConfig $brandingConfig,
+        private ProjectSettingsApiFacadeInterface $projectSettingsApiFacade,
+        private array $docsConfig = [],
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -49,6 +55,11 @@ final readonly class RootRedirectHandler implements RequestHandlerInterface
                     static fn (OAuthProviderAvailability $oAuthProviderAvailability): bool => $oAuthProviderAvailability->visibleOnAuthPages,
                 )),
             ),
+            'api_docs_public' => ($this->docsConfig['enabled'] ?? true)
+                && $this->projectSettingsApiFacade->booleanValue(
+                    ProjectSettingsApiFacadeInterface::API_DOCS_PUBLIC,
+                    $this->docsConfig['public'] ?? true,
+                ),
         ]);
     }
 }

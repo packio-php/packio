@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The View and Restart actions in the admin Jobs list are icon buttons, like those in the admin Sources list.
+- The README link on the package page is in the top card, next to the source, and is shown only when the package has a README.
 
 ### Fixed
 

@@ -2,9 +2,11 @@
   import { router } from "@inertiajs/svelte";
   import {
     ChevronDown,
+    Eye,
     FilterX,
     ListFilter,
     RefreshCw,
+    RotateCcw,
     Search,
   } from "@lucide/svelte";
   import Link from "@/Components/core/Link.svelte";
@@ -964,20 +966,24 @@
                     {/if}
                   </td>
                   <td class="px-4 py-3">
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex gap-2">
                       <Link
-                        class="ui-button-secondary inline-flex h-9 items-center rounded-full px-4 text-xs font-semibold no-underline"
+                        aria-label="View"
+                        class="ui-button-secondary inline-flex h-9 w-9 items-center justify-center rounded-full border text-sm font-medium transition"
                         href={jobDetailsUrl(job.id)}
+                        title="View"
                       >
-                        View
+                        <Eye aria-hidden="true" size={15} />
                       </Link>
                       <Button
-                        className="h-9 rounded-full px-4 text-xs"
+                        aria-label="Restart"
+                        className="h-9 w-9 justify-center rounded-full px-0"
+                        title="Restart"
                         type="button"
                         variant="dangerSoft"
                         onclick={() => restartJob(job)}
                       >
-                        Restart
+                        <RotateCcw aria-hidden="true" size={15} />
                       </Button>
                     </div>
                   </td>

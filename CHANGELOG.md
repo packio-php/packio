@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The README link on the package page is in the top card, next to the source, and is shown only when the package has a README.
+
 ## [0.14.0] - 2026-12-31
 
 ### Added

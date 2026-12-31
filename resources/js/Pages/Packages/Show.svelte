@@ -8,7 +8,7 @@
   import Button from "@/Components/ui/Button.svelte";
   import Card from "@/Components/ui/Card.svelte";
   import ConfirmationModal from "@/Components/ui/ConfirmationModal.svelte";
-  import { ChevronRight } from "@lucide/svelte";
+  import { ArrowDown, ChevronRight } from "@lucide/svelte";
   import CopyButton from "@/Components/ui/CopyButton.svelte";
   import InsetCard from "@/Components/ui/InsetCard.svelte";
   import Pagination from "@/Components/ui/Pagination.svelte";
@@ -197,27 +197,38 @@
         </InsetCard>
       {/if}
 
-      {#if pkg.source_summary}
+      {#if pkg.source_summary || pkg.readme_html}
         <div class="mt-6 flex flex-wrap items-center gap-2 text-sm">
-          <span class="ui-muted">Source</span>
-          <Link
-            class="ui-link-accent min-w-0 break-all font-medium"
-            href={withOrganization(`/sources/${pkg.source_summary.id}`)}
-          >
-            {pkg.source_summary.name}
-          </Link>
-          {#if sourceProblem}
-            <Badge tone="danger">{sourceProblem}</Badge>
+          {#if pkg.source_summary}
+            <span class="ui-muted">Source</span>
+            <Link
+              class="ui-link-accent min-w-0 break-all font-medium"
+              href={withOrganization(`/sources/${pkg.source_summary.id}`)}
+            >
+              {pkg.source_summary.name}
+            </Link>
+            {#if sourceProblem}
+              <Badge tone="danger">{sourceProblem}</Badge>
+            {/if}
+          {/if}
+          {#if pkg.readme_html}
+            <a
+              class="ui-link-accent ml-auto inline-flex items-center gap-1 font-medium"
+              href="#readme"
+            >
+              README
+              <ArrowDown aria-hidden="true" class="size-4 shrink-0" />
+            </a>
           {/if}
         </div>
-        {#if pkg.source_summary.last_sync_error}
-          <p
-            class="mt-2 break-all text-sm"
-            style="color: var(--flash-error-text);"
-          >
-            {pkg.source_summary.last_sync_error}
-          </p>
-        {/if}
+      {/if}
+      {#if pkg.source_summary?.last_sync_error}
+        <p
+          class="mt-2 break-all text-sm"
+          style="color: var(--flash-error-text);"
+        >
+          {pkg.source_summary.last_sync_error}
+        </p>
       {/if}
     </Card>
 
@@ -274,12 +285,6 @@
         {/if}
       </dl>
     </Card>
-
-    <nav aria-label="Package sections" class="flex flex-wrap gap-3 text-sm">
-      <a class="ui-button-secondary rounded-full px-4 py-2" href="#readme">
-        README
-      </a>
-    </nav>
   </section>
 
   <div id="versions" class="scroll-mt-[calc(var(--admin-header-h,5rem)+1rem)]">

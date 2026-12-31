@@ -199,7 +199,11 @@ describe("Package summary", () => {
 
   it("jumps to the README and lists Versions before it", () => {
     render(PackagesShow, {
-      props: { organization, packageData, releases: [release("1.2.3")] },
+      props: {
+        organization,
+        packageData: { ...packageData, readme_html: "<p>Docs</p>" },
+        releases: [release("1.2.3")],
+      },
     });
 
     expect(screen.queryByRole("link", { name: "Versions" })).toBeNull();
@@ -227,6 +231,7 @@ describe("Package summary", () => {
     expect(document.getElementById("readme")).toHaveTextContent(
       "This package has no README.",
     );
+    expect(screen.queryByRole("link", { name: "README" })).toBeNull();
   });
 });
 

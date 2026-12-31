@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace PackioTest\Unit\Registry\Infrastructure\Cli;
 
+use Cake\Chronos\Chronos;
 use Packio\Organization\Api\OrganizationApiFacadeInterface;
 use Packio\Registry\Application\Dto\PackageData;
 use Packio\Registry\Application\Dto\ReleaseData;
+use Packio\Registry\Application\Port\JobSchedulerPort;
+use Packio\Registry\Application\Port\OrganizationStatusPort;
 use Packio\Registry\Application\Port\PackageQueryPort;
 use Packio\Registry\Application\Port\ReleaseQueryPort;
 use Packio\Registry\Application\Port\ReleaseStorageMetadataPort;
+use Packio\Registry\Application\Service\ArchiveStorageMaintenanceService;
 use Packio\Registry\Application\Storage\ArchiveObjectMetadata;
 use Packio\Registry\Application\Storage\PackageArchiveKeyGenerator;
+use Packio\Registry\Domain\Repository\StorageMaintenanceRepositoryInterface;
 use Packio\Registry\Infrastructure\Adapter\Worker\StoreReleaseArchiveJobHandler;
 use Packio\Registry\Infrastructure\Cli\ArchiveBackfillCommand;
 use Packio\Registry\Infrastructure\Cli\ArchiveDevCleanupCommand;
@@ -209,6 +214,9 @@ final class ArchiveBackfillCommandTest extends TestCase
         self::assertFalse($inMemoryPackageArchiveStorage->exists('private/org/org-1/dist/vendor/private/2.0.x-dev_ref-old.zip'));
         self::assertTrue($inMemoryPackageArchiveStorage->exists('private/org/org-1/dist/vendor/private/dev-main_ref-current.zip'));
         self::assertTrue($inMemoryPackageArchiveStorage->exists('private/org/org-1/dist/vendor/private/1.0.0_ref-old.zip'));
+        self::assertTrue($inMemoryPackageArchiveStorage->exists('private/org/org-1/dist/vendor/private/dev-hidden_ref-hidden.zip'));
+        self::assertTrue($inMemoryPackageArchiveStorage->exists('private/org/org-1/dist/vendor/private/dev-recorded_ref-new.zip'));
+        self::assertTrue($inMemoryPackageArchiveStorage->exists('private/org/org-1/dist/vendor/private/dev-main_ref-fresh.zip'));
     }
 
     private function organizationFacade(?OrganizationDto $organizationDto): OrganizationApiFacadeInterface
@@ -230,46 +238,62 @@ final class ArchiveBackfillCommandTest extends TestCase
 
     private function cleanupCommand(InMemoryPackageArchiveStorage $inMemoryPackageArchiveStorage): ArchiveDevCleanupCommand
     {
+        $keys = new PackageArchiveKeyGenerator('private');
+
         return new ArchiveDevCleanupCommand(
             $this->organizationFacade(new OrganizationDto('org-1', 'acme', 'Acme')),
             new FakePackageQueryPort([
                 $this->package('vendor/private', 'private'),
             ]),
-            new FakeReleaseQueryPort([
-                'vendor/private' => [
-                    $this->release('vendor/private', 'dev-main', 'ref-current'),
-                ],
-            ]),
             $inMemoryPackageArchiveStorage,
-            new PackageArchiveKeyGenerator('private'),
+            $keys,
+            new ArchiveStorageMaintenanceService(
+                $this->createStub(StorageMaintenanceRepositoryInterface::class),
+                $inMemoryPackageArchiveStorage,
+                $keys,
+                // Like the real port, it also returns versions that are hidden from the package pages.
+                new FakeReleaseStorageMetadataPort(references: [
+                    $this->reference('dev-main', 'ref-current'),
+                    $this->reference('dev-hidden', 'ref-hidden'),
+                    $this->reference('dev-renamed', 'ref-new', 'private/org/org-1/dist/vendor/private/dev-recorded_ref-new.zip'),
+                ]),
+                $this->createStub(OrganizationStatusPort::class),
+                $this->createStub(JobSchedulerPort::class),
+            ),
         );
     }
 
     private function cleanupStorage(): InMemoryPackageArchiveStorage
     {
         $inMemoryPackageArchiveStorage = new InMemoryPackageArchiveStorage();
-        $inMemoryPackageArchiveStorage->put(
-            'private/org/org-1/dist/vendor/private/dev-main_ref-current.zip',
-            'current-dev',
-            new ArchiveObjectMetadata(),
-        );
-        $inMemoryPackageArchiveStorage->put(
-            'private/org/org-1/dist/vendor/private/dev-main_ref-old.zip',
-            'old-dev',
-            new ArchiveObjectMetadata(),
-        );
-        $inMemoryPackageArchiveStorage->put(
-            'private/org/org-1/dist/vendor/private/2.0.x-dev_ref-old.zip',
-            'old-branch-alias',
-            new ArchiveObjectMetadata(),
-        );
-        $inMemoryPackageArchiveStorage->put(
-            'private/org/org-1/dist/vendor/private/1.0.0_ref-old.zip',
-            'old-stable',
-            new ArchiveObjectMetadata(),
-        );
+        foreach ([
+            'dev-main_ref-current',
+            'dev-main_ref-old',
+            '2.0.x-dev_ref-old',
+            '1.0.0_ref-old',
+            'dev-hidden_ref-hidden',
+            'dev-recorded_ref-new',
+        ] as $file) {
+            $key = 'private/org/org-1/dist/vendor/private/' . $file . '.zip';
+            $inMemoryPackageArchiveStorage->put($key, 'archive', new ArchiveObjectMetadata());
+            $inMemoryPackageArchiveStorage->setLastModified($key, new Chronos('-2 days', 'UTC'));
+        }
+
+        // Uploaded just now: its version may not be saved yet.
+        $inMemoryPackageArchiveStorage->put('private/org/org-1/dist/vendor/private/dev-main_ref-fresh.zip', 'archive', new ArchiveObjectMetadata());
 
         return $inMemoryPackageArchiveStorage;
+    }
+
+    /** @return array{package_name: string, version: string, reference: string, storage_key: null|string} */
+    private function reference(string $version, string $reference, ?string $storageKey = null): array
+    {
+        return [
+            'package_name' => 'vendor/private',
+            'version'      => $version,
+            'reference'    => $reference,
+            'storage_key'  => $storageKey,
+        ];
     }
 
     private function package(string $name, string $visibility): PackageData
@@ -350,8 +374,11 @@ final readonly class FakeReleaseQueryPort implements ReleaseQueryPort
 
 final readonly class FakeReleaseStorageMetadataPort implements ReleaseStorageMetadataPort
 {
-    /** @param array<string, array<string, mixed>> $metadata */
-    public function __construct(private array $metadata = []) {}
+    /**
+     * @param array<string, array<string, mixed>>                                                             $metadata
+     * @param list<array{package_name: string, version: string, reference: string, storage_key: null|string}> $references
+     */
+    public function __construct(private array $metadata = [], private array $references = []) {}
 
     public function findDistStorageMetadata(string $organizationId, string $packageName, string $version): ?array
     {
@@ -365,7 +392,7 @@ final readonly class FakeReleaseStorageMetadataPort implements ReleaseStorageMet
 
     public function archiveReferencesForPackages(string $organizationId, array $packageNames): array
     {
-        return [];
+        return $this->references;
     }
 
     public function updateDistStorageMetadata(

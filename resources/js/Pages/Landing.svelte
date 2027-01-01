@@ -349,7 +349,7 @@
         </div>
       </section>
 
-      <section class="grid gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+      <section class="grid gap-5 lg:grid-cols-2">
         <Card className="p-6" padding="">
           <div class="grid gap-4">
             <div>

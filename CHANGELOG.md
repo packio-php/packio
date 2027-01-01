@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2027-01-01
+
 ### Changed
 
 - The View and Restart actions in the admin Jobs list are icon buttons, like those in the admin Sources list.

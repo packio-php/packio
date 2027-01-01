@@ -269,9 +269,9 @@ return [
         ArchiveDevCleanupCommand::class                             => [
             OrganizationApiFacadeInterface::class,
             PackageQueryPort::class,
-            ReleaseQueryPort::class,
             PackageArchiveStorageInterface::class,
             PackageArchiveKeyGenerator::class,
+            ArchiveStorageMaintenanceService::class,
         ],
         RegistryPackagesHandler::class                              => [
             RegistryApiFacadeInterface::class,

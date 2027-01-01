@@ -3,6 +3,7 @@
   import { type Snippet, tick } from "svelte";
   import Button from "@/Components/ui/Button.svelte";
   import Card from "@/Components/ui/Card.svelte";
+  import { lockPageScroll } from "@/lib/scrollLock";
 
   type ConfirmVariant = "danger" | "primary";
 
@@ -62,6 +63,12 @@
     };
   });
 
+  $effect(() => {
+    if (open) {
+      return lockPageScroll();
+    }
+  });
+
   function cancel(): void {
     if (confirming) {
       return;
@@ -115,13 +122,14 @@
   >
     <div
       bind:this={dialog}
-      class="mx-auto flex min-h-full w-full max-w-lg items-start py-3 sm:items-center sm:py-4"
+      class="mx-auto flex min-h-full w-full max-w-lg items-start sm:items-center"
       aria-modal="true"
       aria-labelledby="confirmation-modal-title"
       role="dialog"
     >
       <Card
-        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-[1.4rem] p-0 sm:max-h-[calc(100dvh-2rem)]"
+        padding="p-0"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-[1.4rem] sm:max-h-[calc(100dvh-2rem)]"
       >
         <div class="flex min-h-0 flex-col gap-5 p-5 sm:p-6">
           <div class="flex shrink-0 items-start justify-between gap-4">
@@ -152,7 +160,9 @@
           </div>
 
           {#if children}
-            <div class="grid min-h-0 gap-5 overflow-y-auto">
+            <div
+              class="-mx-5 grid min-h-0 gap-5 overflow-y-auto px-5 sm:-mx-6 sm:px-6"
+            >
               {@render children()}
             </div>
           {/if}

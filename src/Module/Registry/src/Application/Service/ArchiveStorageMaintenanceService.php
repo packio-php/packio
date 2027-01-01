@@ -35,6 +35,9 @@ final readonly class ArchiveStorageMaintenanceService
     public const string CHECK_JOB_TYPE   = 'storage.archives.check';
     public const string CLEANUP_JOB_TYPE = 'storage.archives.cleanup';
 
+    /** Files deleted by one reading of the versions: a version that appears meanwhile must not lose its file. */
+    public const int RECHECK_CHUNK = 20;
+
     private const string SYSTEM_SCOPE = 'system:storage';
 
     /** Both the least age of an orphan and the longest life of a report. */
@@ -45,9 +48,6 @@ final readonly class ArchiveStorageMaintenanceService
 
     /** Files per job step: a step has to stay far below the 30 minutes after which the worker gives a job up. */
     private const int CLEANUP_BATCH = 500;
-
-    /** Files deleted by one reading of the versions: a version that appears meanwhile must not lose its file. */
-    private const int RECHECK_CHUNK = 20;
 
     public function __construct(
         private StorageMaintenanceRepositoryInterface $storageMaintenanceRepository,
@@ -225,6 +225,51 @@ final readonly class ArchiveStorageMaintenanceService
     }
 
     /**
+     * The only rule that makes a file deletable. The files have to be listed before the call:
+     * versions read earlier could miss one created in between.
+     *
+     * @param list<string>        $packageNames
+     * @param list<ArchiveObject> $files        files of these packages
+     *
+     * @return list<ArchiveObject>
+     */
+    public function findOrphans(string $organizationId, array $packageNames, array $files, Chronos $now): array
+    {
+        $livePaths = [];
+        foreach ($this->releaseStorageMetadataPort->archiveReferencesForPackages($organizationId, $packageNames) as $version) {
+            if (null !== $version['storage_key']) {
+                $livePaths[$version['storage_key']] = true;
+            }
+
+            // Without a reference there is no computed path. Any other error of key() has to fail the caller:
+            // a skipped version would leave its file unprotected.
+            if ('' !== trim($version['reference'])) {
+                $livePaths[$this->packageArchiveKeyGenerator->key(
+                    $organizationId,
+                    $version['package_name'],
+                    $version['version'],
+                    $version['reference'],
+                )] = true;
+            }
+        }
+
+        // Asked after the versions: a deletion that has already removed them is then visible.
+        if ($this->organizationStatusPort->isDeleting($organizationId)) {
+            return [];
+        }
+
+        $newestAllowed = $now->subHours(self::THRESHOLD_HOURS);
+        $orphans       = [];
+        foreach ($files as $file) {
+            if (! isset($livePaths[$file->key]) && true === $file->lastModified?->lessThanOrEquals($newestAllowed)) {
+                $orphans[] = $file;
+            }
+        }
+
+        return $orphans;
+    }
+
+    /**
      * @return array{list<array{storage_key: string, organization_id: string, package_name: string, size: int}>, int}
      */
     private function scan(): array
@@ -315,50 +360,5 @@ final readonly class ArchiveStorageMaintenanceService
         }
 
         return $files;
-    }
-
-    /**
-     * The only rule that makes a file deletable. The files have to be listed before the call:
-     * versions read earlier could miss one created in between.
-     *
-     * @param list<string>        $packageNames
-     * @param list<ArchiveObject> $files        files of these packages
-     *
-     * @return list<ArchiveObject>
-     */
-    private function findOrphans(string $organizationId, array $packageNames, array $files, Chronos $now): array
-    {
-        $livePaths = [];
-        foreach ($this->releaseStorageMetadataPort->archiveReferencesForPackages($organizationId, $packageNames) as $version) {
-            if (null !== $version['storage_key']) {
-                $livePaths[$version['storage_key']] = true;
-            }
-
-            // Without a reference there is no computed path. Any other error of key() has to fail the caller:
-            // a skipped version would leave its file unprotected.
-            if ('' !== trim($version['reference'])) {
-                $livePaths[$this->packageArchiveKeyGenerator->key(
-                    $organizationId,
-                    $version['package_name'],
-                    $version['version'],
-                    $version['reference'],
-                )] = true;
-            }
-        }
-
-        // Asked after the versions: a deletion that has already removed them is then visible.
-        if ($this->organizationStatusPort->isDeleting($organizationId)) {
-            return [];
-        }
-
-        $newestAllowed = $now->subHours(self::THRESHOLD_HOURS);
-        $orphans       = [];
-        foreach ($files as $file) {
-            if (! isset($livePaths[$file->key]) && true === $file->lastModified?->lessThanOrEquals($newestAllowed)) {
-                $orphans[] = $file;
-            }
-        }
-
-        return $orphans;
     }
 }

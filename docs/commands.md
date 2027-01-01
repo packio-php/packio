@@ -127,7 +127,7 @@ Options:
 | `--include-public`     |       no | Include public packages. By default only private packages are scanned.                   |
 | `--delete`             |       no | Delete matching stale dev archive objects. Without this option the command is a dry run. |
 
-This command covers only dev archives of existing packages in one organization. To find and delete unused archives across the whole storage, including those of deleted packages and organizations, use the admin [Storage page](self-hosting.md#cleaning-up-archive-storage).
+This command covers only dev archives of existing packages in one organization. Like the Storage page, it keeps the archives of hidden versions and files younger than 24 hours. To find and delete unused archives across the whole storage, including those of deleted packages and organizations, use the admin [Storage page](self-hosting.md#cleaning-up-archive-storage).
 
 ### `source:oauth:refresh-maintenance`
 

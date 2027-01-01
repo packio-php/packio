@@ -1,12 +1,13 @@
 <script lang="ts">
   import { usePage } from "@inertiajs/svelte";
-  import { onDestroy, onMount, tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import { router } from "@inertiajs/svelte";
   import AppShell from "@/Layouts/AppShell.svelte";
   import Button from "@/Components/ui/Button.svelte";
   import Pagination from "@/Components/ui/Pagination.svelte";
   import Badge from "@/Components/ui/Badge.svelte";
   import Card from "@/Components/ui/Card.svelte";
+  import { lockPageScroll } from "@/lib/scrollLock";
   import SourcesGrid from "./Partials/SourcesGrid.svelte";
   import SourcesTable from "./Partials/SourcesTable.svelte";
   import { activeFilterChips, clearFiltersQuery } from "./sourceFilters";
@@ -133,42 +134,6 @@
   let connectResult = $state<
     PackioFlashPayload["source_connect_result"] | null
   >(null);
-  let scrollLockApplied = false;
-  let previousBodyOverflow = "";
-  let previousBodyPaddingRight = "";
-  let previousHtmlOverflow = "";
-
-  function syncPageScrollLock(locked: boolean): void {
-    if (typeof document === "undefined") {
-      return;
-    }
-
-    if (locked && !scrollLockApplied) {
-      const scrollbarWidth =
-        window.innerWidth - document.documentElement.clientWidth;
-
-      previousBodyOverflow = document.body.style.overflow;
-      previousBodyPaddingRight = document.body.style.paddingRight;
-      previousHtmlOverflow = document.documentElement.style.overflow;
-
-      document.body.style.overflow = "hidden";
-      document.documentElement.style.overflow = "hidden";
-
-      if (scrollbarWidth > 0) {
-        document.body.style.paddingRight = `${scrollbarWidth}px`;
-      }
-
-      scrollLockApplied = true;
-      return;
-    }
-
-    if (!locked && scrollLockApplied) {
-      document.body.style.overflow = previousBodyOverflow;
-      document.body.style.paddingRight = previousBodyPaddingRight;
-      document.documentElement.style.overflow = previousHtmlOverflow;
-      scrollLockApplied = false;
-    }
-  }
 
   // Restore modal state from sessionStorage after OAuth returns
   onMount(() => {
@@ -334,10 +299,6 @@
     deleteOpener = null;
   }
 
-  onDestroy(() => {
-    syncPageScrollLock(false);
-  });
-
   function submitDelete(
     event: SubmitEvent & { currentTarget: EventTarget & HTMLFormElement },
   ): void {
@@ -488,9 +449,9 @@
     ),
   );
   $effect(() => {
-    syncPageScrollLock(
-      activeModal !== null || deleteModal.authorization !== null,
-    );
+    if (activeModal !== null || deleteModal.authorization !== null) {
+      return lockPageScroll();
+    }
   });
 </script>
 

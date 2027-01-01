@@ -140,6 +140,7 @@
   import Card from "@/Components/ui/Card.svelte";
   import { apiClient } from "@/lib/api";
   import { formatDate } from "@/lib/date";
+  import { lockPageScroll } from "@/lib/scrollLock";
   import type { SourceDeletionPreviewPayload } from "@/types/pages";
 
   interface Props {
@@ -285,6 +286,8 @@
     return days === 1 ? "1 day" : `${days} days`;
   }
 
+  onMount(lockPageScroll);
+
   onMount(() => {
     if (action === "delete") {
       void loadDeletePreview(source.id);
@@ -315,13 +318,14 @@
   }}
 >
   <div
-    class="mx-auto flex min-h-full w-full max-w-3xl items-start py-3 sm:items-center sm:py-4"
+    class="mx-auto flex min-h-full w-full max-w-3xl items-start sm:items-center"
     aria-modal="true"
     aria-labelledby="source-recovery-modal-title"
     role="dialog"
   >
     <Card
-      className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-[1.4rem] p-0 sm:max-h-[calc(100dvh-2rem)]"
+      padding="p-0"
+      className="max-h-[calc(100dvh-1.5rem)] w-full overflow-y-auto rounded-[1.4rem] sm:max-h-[calc(100dvh-2rem)]"
     >
       <div class="grid gap-5 p-5 sm:p-6">
         <div class="flex items-start justify-between gap-4">

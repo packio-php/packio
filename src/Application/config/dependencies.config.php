@@ -180,6 +180,8 @@ return [
         RootRedirectHandler::class                             => [
             OAuthApiFacadeInterface::class,
             BrandingConfig::class,
+            ProjectSettingsApiFacadeInterface::class,
+            'config.api.docs',
         ],
         SitemapHandler::class                                  => [
             BrandingConfig::class,

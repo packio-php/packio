@@ -30,6 +30,28 @@ const emptyFilters = {
   per_page: 20,
 };
 
+const systemJob = {
+  id: "job-1",
+  organizationId: "system:identity",
+  organization: null,
+  type: "identity.sign_in_geolocation",
+  payload: {},
+  deletionRunId: null,
+  idempotencyKey: null,
+  status: "completed",
+  priority: 0,
+  scheduledAt: "2026-12-09T10:00:00+00:00",
+  startedAt: null,
+  completedAt: null,
+  attemptCount: 1,
+  maxAttempts: 3,
+  errorMessage: null,
+  workerId: null,
+  createdAt: "2026-12-09T10:00:00+00:00",
+  durationSeconds: null,
+  warningCount: 0,
+};
+
 describe("Admin jobs page", () => {
   it("shows queue health without duplicating status counts", async () => {
     const { rerender } = render(AdminJobs, {
@@ -147,31 +169,20 @@ describe("Admin jobs page", () => {
   });
 
   it("shows System instead of the scope id for system jobs", () => {
-    const job = {
-      id: "job-1",
-      organizationId: "system:identity",
-      organization: null,
-      type: "identity.sign_in_geolocation",
-      payload: {},
-      deletionRunId: null,
-      idempotencyKey: null,
-      status: "completed",
-      priority: 0,
-      scheduledAt: "2026-12-09T10:00:00+00:00",
-      startedAt: null,
-      completedAt: null,
-      attemptCount: 1,
-      maxAttempts: 3,
-      errorMessage: null,
-      workerId: null,
-      createdAt: "2026-12-09T10:00:00+00:00",
-      durationSeconds: null,
-      warningCount: 0,
-    };
-    render(AdminJobs, { props: { jobs: [job] } });
+    render(AdminJobs, { props: { jobs: [systemJob] } });
 
     expect(screen.getByText("System")).toBeInTheDocument();
     expect(screen.queryByText("system:identity")).not.toBeInTheDocument();
+  });
+
+  it("names the icon actions and opens the job", () => {
+    render(AdminJobs, { props: { jobs: [systemJob] } });
+
+    expect(screen.getByRole("link", { name: "View" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/admin/jobs/job-1?"),
+    );
+    expect(screen.getByRole("button", { name: "Restart" })).toBeEnabled();
   });
 
   it("trims text filters before navigating", async () => {

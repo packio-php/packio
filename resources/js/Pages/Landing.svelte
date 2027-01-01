@@ -4,6 +4,7 @@
   import LegalNotice from "@/Components/ui/LegalNotice.svelte";
   import InsetCard from "@/Components/ui/InsetCard.svelte";
   import Link from "@/Components/core/Link.svelte";
+  import { ExternalLink } from "@lucide/svelte";
   import SnippetBlock from "@/Components/ui/SnippetBlock.svelte";
   import OAuthIcon from "@/Components/ui/OAuthIcon.svelte";
   import { mergeBranding } from "@/lib/branding";
@@ -17,6 +18,7 @@
     app_base_url?: string;
     auth?: AuthPayload;
     oauth_providers?: OAuthProviderConfig[];
+    api_docs_public?: boolean;
   }
 
   let {
@@ -26,6 +28,7 @@
     app_base_url = "",
     auth = {},
     oauth_providers = [],
+    api_docs_public = false,
   }: Props = $props();
 
   let branding = $derived(
@@ -96,6 +99,18 @@
     "Sources, webhooks, packages, and releases",
     "Registry tokens, provider authorizations, and admin operations",
   ];
+
+  let organizationApiUrl = $derived(
+    `${(app_base_url || `https://${domain || "packio.local"}`).replace(/\/+$/, "")}/api/v1/organizations/acme`,
+  );
+
+  let listPackagesSnippet =
+    $derived(`curl -H "Authorization: Bearer $API_TOKEN" \\
+  ${organizationApiUrl}/packages`);
+
+  let syncSourceSnippet =
+    $derived(`curl -X POST -H "Authorization: Bearer $API_TOKEN" \\
+  ${organizationApiUrl}/sources/<source-id>/sync`);
 
   const providerCoverage = [
     {
@@ -334,7 +349,7 @@
         </div>
       </section>
 
-      <section class="grid gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+      <section class="grid gap-5 lg:grid-cols-2">
         <Card className="p-6" padding="">
           <div class="grid gap-4">
             <div>
@@ -356,6 +371,27 @@
                 </div>
               {/each}
             </div>
+            <SnippetBlock
+              title="List packages"
+              content={listPackagesSnippet}
+              multiline={true}
+            />
+            <SnippetBlock
+              title="Sync a source from CI"
+              content={syncSourceSnippet}
+              multiline={true}
+            />
+            {#if api_docs_public}
+              <a
+                class="ui-button-secondary inline-flex h-11 items-center gap-1.5 justify-self-start rounded-lg px-5 text-sm font-semibold"
+                href="/api/doc"
+                rel="external noopener noreferrer"
+                target="_blank"
+              >
+                API documentation
+                <ExternalLink class="size-3.5" aria-hidden="true" />
+              </a>
+            {/if}
           </div>
         </Card>
 

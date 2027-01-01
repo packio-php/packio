@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The View and Restart actions in the admin Jobs list are icon buttons, like those in the admin Sources list.
 - The REST API block on the landing page shows request examples and, when the API documentation is public, a link to it.
 - The README link on the package page is in the top card, next to the source, and is shown only when the package has a README.
+- Scrollbars are thin, rounded and follow the color theme.
 
 ### Fixed
 
 - `storage:archives:cleanup-dev --delete` no longer deletes archives of hidden dev versions, archives stored under a recorded path, or files younger than 24 hours. The `kept_current` counter in its output is now `kept`.
+- Dialogs no longer show up to three nested scrollbars: the page behind an open dialog does not scroll, and a tall dialog fits the screen.
 
 ## [0.14.0] - 2026-12-31
 

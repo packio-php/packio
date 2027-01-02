@@ -213,7 +213,7 @@
           {/if}
           {#if pkg.readme_html}
             <a
-              class="ui-link-accent ml-auto inline-flex items-center gap-1 font-medium"
+              class="ui-link-accent inline-flex w-full items-center gap-1 font-medium sm:ml-auto sm:w-auto"
               href="#readme"
             >
               README

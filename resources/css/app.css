@@ -145,6 +145,23 @@ html {
   background-color: var(--page-muted);
 }
 
+/*
+ * The page scrollbar starts below the sticky header, and its empty top part
+ * continues the header. Chromium takes the page scrollbar styles from body.
+ * The 50vh cap keeps the thumb usable when the mobile menu makes the header tall.
+ */
+body::-webkit-scrollbar {
+  background:
+    linear-gradient(var(--panel-border) 0 0) 0
+      calc(var(--page-header-h, 0px) - 1px) / 100% 1px no-repeat,
+    linear-gradient(var(--header-bg) 0 0) 0 0 / 100% var(--page-header-h, 0px)
+      no-repeat;
+}
+
+body::-webkit-scrollbar-track {
+  margin-top: min(var(--page-header-h, 0px), 50vh);
+}
+
 /* Firefox only: in Chromium these properties would disable the rules above. */
 @supports not selector(::-webkit-scrollbar) {
   * {

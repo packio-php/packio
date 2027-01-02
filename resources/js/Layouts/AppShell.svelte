@@ -21,6 +21,7 @@
   import Button from "@/Components/ui/Button.svelte";
   import Input from "@/Components/ui/Input.svelte";
   import ScrollTopButton from "@/Components/ui/ScrollTopButton.svelte";
+  import { insetPageScrollbar } from "@/lib/pageScrollbar";
   import { mergeBranding } from "@/lib/branding";
   import {
     applyTheme as applyDocumentTheme,
@@ -90,6 +91,7 @@
   let stickyHeight = $derived(
     headerHeight + (hasFlashMessage ? flashBarHeight : 0),
   );
+  $effect(() => insetPageScrollbar(headerHeight));
   let branding = $derived(mergeBranding(pageProps.branding ?? {}) as Branding);
   let appVersion = $derived(pageProps.app?.version ?? null);
   let organization = $derived(

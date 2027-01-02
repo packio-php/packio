@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The page scrollbar starts below the header instead of leaving an empty strip next to it.
+- On narrow screens the README link on the package page is on its own line, aligned to the left.
 
 ## [0.15.0] - 2027-01-01
 

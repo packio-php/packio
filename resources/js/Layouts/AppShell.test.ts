@@ -267,13 +267,19 @@ describe("AppShell", () => {
     Object.assign(page, { flash: { success: "Saved" } });
 
     try {
-      const { container } = render(AppShell, {
+      const { container, unmount } = render(AppShell, {
         props: { title: "Packages", auth },
       });
       await tick();
 
       const root = container.querySelector("header")?.parentElement;
       expect(root?.style.getPropertyValue("--admin-header-h")).toBe("110px");
+
+      // The page scrollbar starts below the header only.
+      const pageStyle = document.documentElement.style;
+      expect(pageStyle.getPropertyValue("--page-header-h")).toBe("60px");
+      unmount();
+      expect(pageStyle.getPropertyValue("--page-header-h")).toBe("");
     } finally {
       delete (page as unknown as { flash?: unknown }).flash;
       vi.restoreAllMocks();

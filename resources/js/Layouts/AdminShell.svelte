@@ -11,6 +11,7 @@
   import Link from "@/Components/core/Link.svelte";
   import Button from "@/Components/ui/Button.svelte";
   import ScrollTopButton from "@/Components/ui/ScrollTopButton.svelte";
+  import { insetPageScrollbar } from "@/lib/pageScrollbar";
   import { mergeBranding } from "@/lib/branding";
   import {
     applyTheme as applyDocumentTheme,
@@ -112,6 +113,7 @@
       closeMobileMenu();
     }
   });
+  $effect(() => insetPageScrollbar(headerHeight));
   let branding = $derived(mergeBranding(pageProps.branding ?? {}) as Branding);
   let appVersion = $derived(pageProps.app?.version ?? null);
   let pageTitle = $derived(title || "Admin");
